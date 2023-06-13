@@ -46,7 +46,7 @@ export class AuthController {
   @SerializeOptions({
     groups: ['me'],
   })
-  @Post('admin/email/login')
+  @Post('admin/login')
   @HttpCode(HttpStatus.OK)
   public adminLogin(
     @Body() loginDTO: AuthEmailLoginDto,
