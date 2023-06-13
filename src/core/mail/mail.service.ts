@@ -4,7 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { I18nContext } from 'nestjs-i18n';
 import { MailData } from './interfaces/mail-data.interface';
 import { AllConfigType } from 'src/shared/config/config.type';
-import { MaybeType } from '../../shared/utils/types/maybe.type';
+import { MaybeType } from '../../shared/types/maybe.type';
 
 @Injectable()
 export class MailService {

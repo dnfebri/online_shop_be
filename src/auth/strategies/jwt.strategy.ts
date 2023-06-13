@@ -3,8 +3,8 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PassportStrategy } from '@nestjs/passport';
 import { ConfigService } from '@nestjs/config';
-import { JwtPayloadType } from '../../shared/utils/types/auth/jwt-payload.type';
-import { OrNeverType } from '../../shared/utils/types/or-never.type';
+import { JwtPayloadType } from '../../shared/types/auth/jwt-payload.type';
+import { OrNeverType } from '../../shared/types/or-never.type';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {

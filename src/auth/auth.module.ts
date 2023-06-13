@@ -8,8 +8,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AnonymousStrategy } from './strategies/anonymous.strategy';
 import { UsersModule } from 'src/app-store/user/user.module';
 import { MailModule } from 'src/core/mail/mail.module';
-import { IsExist } from 'src/shared/utils/validators/is-exists.validator';
-import { IsNotExist } from 'src/shared/utils/validators/is-not-exists.validator';
+import { IsExist } from 'src/shared/validators/is-exists.validator';
+import { IsNotExist } from 'src/shared/validators/is-not-exists.validator';
 
 @Module({
   imports: [

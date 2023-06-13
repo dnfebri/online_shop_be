@@ -20,9 +20,9 @@ import { AuthResetPasswordDto } from './dto/auth-reset-password.dto';
 import { AuthUpdateDto } from './dto/auth-update.dto';
 import { AuthGuard } from '@nestjs/passport';
 import { AuthRegisterLoginDto } from './dto/auth-register-login.dto';
-import { LoginResponseType } from '../shared/utils/types/auth/login-response.type';
+import { LoginResponseType } from '../shared/types/auth/login-response.type';
 import { User } from '../app-store/user/entities/user.entity';
-import { NullableType } from '../shared/utils/types/nullable.type';
+import { NullableType } from '../shared/types/nullable.type';
 
 @ApiTags('Auth')
 @Controller({

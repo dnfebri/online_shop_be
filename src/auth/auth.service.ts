@@ -8,12 +8,12 @@ import { randomStringGenerator } from '@nestjs/common/utils/random-string-genera
 import * as crypto from 'crypto';
 
 import { AuthProvidersEnum } from './auth-providers.enum';
-import { SocialInterface } from 'src/auth-social/interfaces/social.interface';
+import { SocialInterface } from 'src/auth-socials/interfaces/social.interface';
 import { AuthRegisterLoginDto } from './dto/auth-register-login.dto';
 import { UsersService } from 'src/app-store/user/users.service';
 import { MailService } from 'src/core/mail/mail.service';
-import { NullableType } from '../shared/utils/types/nullable.type';
-import { LoginResponseType } from '../shared/utils/types/auth/login-response.type';
+import { NullableType } from '../shared/types/nullable.type';
+import { LoginResponseType } from '../shared/types/auth/login-response.type';
 import { UserStatus } from 'src/app-store/user/status.enum';
 
 @Injectable()

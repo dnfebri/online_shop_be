@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsNotEmpty, IsOptional, MinLength, Validate } from 'class-validator';
-import { IsExist } from '../../shared/utils/validators/is-exists.validator';
+import { IsExist } from '../../shared/validators/is-exists.validator';
 import { FileEntity } from '../../core/file/entities/file.entity';
 
 export class AuthUpdateDto {

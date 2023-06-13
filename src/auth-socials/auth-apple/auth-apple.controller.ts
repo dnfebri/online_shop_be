@@ -3,7 +3,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { AuthService } from 'src/auth/auth.service';
 import { AuthAppleService } from './auth-apple.service';
 import { AuthAppleLoginDto } from './dto/auth-apple-login.dto';
-import { LoginResponseType } from '../../shared/utils/types/auth/login-response.type';
+import { LoginResponseType } from '../../shared/types/auth/login-response.type';
 
 @ApiTags('Auth')
 @Controller({
