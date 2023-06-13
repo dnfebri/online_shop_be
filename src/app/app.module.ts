@@ -1,0 +1,89 @@
+import { Module } from '@nestjs/common';
+import { UsersModule } from '../app-store/user/user.module';
+import { FilesModule } from '../core/file/file.module';
+import { AuthModule } from '../auth/auth.module';
+import databaseConfig from '../shared/config/database.config';
+import authConfig from '../shared/config/auth.config';
+import appConfig from '../shared/config/app.config';
+import mailConfig from '../shared/config/mail.config';
+import fileConfig from '../shared/config/file.config';
+import facebookConfig from '../shared/config/facebook.config';
+import googleConfig from '../shared/config/google.config';
+import appleConfig from '../shared/config/apple.config';
+import * as path from 'path';
+import { MailerModule } from '@nestjs-modules/mailer';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { AuthAppleModule } from '../auth-social/auth-apple/auth-apple.module';
+import { AuthFacebookModule } from '../auth-social/auth-facebook/auth-facebook.module';
+import { AuthGoogleModule } from '../auth-social/auth-google/auth-google.module';
+import { I18nModule } from 'nestjs-i18n/dist/i18n.module';
+import { HeaderResolver } from 'nestjs-i18n';
+import { TypeOrmConfigService } from '../database/typeorm-config.service';
+import { MailConfigService } from '../core/mail/mail-config.service';
+import { MailModule } from '../core/mail/mail.module';
+import { DataSource, DataSourceOptions } from 'typeorm';
+import { AllConfigType } from '../shared/config/config.type';
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      load: [
+        databaseConfig,
+        authConfig,
+        appConfig,
+        mailConfig,
+        fileConfig,
+        facebookConfig,
+        googleConfig,
+        appleConfig,
+      ],
+      envFilePath: ['.env'],
+    }),
+    I18nModule.forRootAsync({
+      useFactory: (configService: ConfigService<AllConfigType>) => ({
+        fallbackLanguage: configService.getOrThrow('app.fallbackLanguage', {
+          infer: true,
+        }),
+        loaderOptions: {
+          path: path.join(__dirname, '../i18n/'),
+          watch: true,
+          includeSubfolders: true,
+        },
+      }),
+      resolvers: [
+        {
+          use: HeaderResolver,
+          useFactory: (configService: ConfigService) => {
+            return [configService.get('app.headerLanguage')];
+          },
+          inject: [ConfigService],
+        },
+      ],
+      imports: [ConfigModule],
+      inject: [ConfigService],
+    }),
+    TypeOrmModule.forRootAsync({
+      useClass: TypeOrmConfigService,
+      dataSourceFactory: async (options: DataSourceOptions) => {
+        return new DataSource(options).initialize();
+      },
+    }),
+    MailerModule.forRootAsync({
+      useClass: MailConfigService,
+    }),
+    UsersModule,
+    FilesModule,
+    AuthModule,
+    AuthFacebookModule,
+    AuthGoogleModule,
+    AuthAppleModule,
+    MailModule,
+  ],
+  controllers: [AppController],
+  providers: [AppService],
+})
+export class AppModule {}
