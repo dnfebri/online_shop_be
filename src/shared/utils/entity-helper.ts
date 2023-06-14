@@ -9,11 +9,11 @@ import {
 } from 'typeorm';
 
 export class EntityHelper extends BaseEntity {
-  __entity?: string;
+  __typename?: string;
 
   @AfterLoad()
   setEntityName() {
-    this.__entity = this.constructor.name;
+    this.__typename = this.constructor.name;
   }
 
   toJSON() {

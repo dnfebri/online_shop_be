@@ -1,4 +1,4 @@
-import { HttpException, HttpStatus, Module } from '@nestjs/common';
+import { HttpStatus, Module } from '@nestjs/common';
 import { FilesController } from './file.controller';
 import { MulterModule } from '@nestjs/platform-express';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -10,6 +10,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { FileEntity } from './entities/file.entity';
 import { FilesService } from './file.service';
 import { AllConfigType } from 'src/shared/config/config.type';
+import { ErrorException } from 'src/shared/exceptions/error.exception';
 
 @Module({
   imports: [
@@ -70,12 +71,9 @@ import { AllConfigType } from 'src/shared/config/config.type';
           fileFilter: (request, file, callback) => {
             if (!file.originalname.match(/\.(jpg|jpeg|png|gif)$/i)) {
               return callback(
-                new HttpException(
+                new ErrorException(
                   {
-                    statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
-                    errors: {
-                      file: `cantUploadFileType`,
-                    },
+                    file: `cantUploadFileType`,
                   },
                   HttpStatus.UNPROCESSABLE_ENTITY,
                 ),

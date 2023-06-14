@@ -1,9 +1,10 @@
-import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { FileEntity } from './entities/file.entity';
 import { Repository } from 'typeorm';
 import { AllConfigType } from 'src/shared/config/config.type';
+import { ErrorException } from 'src/shared/exceptions/error.exception';
 
 @Injectable()
 export class FilesService {
@@ -17,12 +18,9 @@ export class FilesService {
     file: Express.Multer.File | Express.MulterS3.File,
   ): Promise<FileEntity> {
     if (!file) {
-      throw new HttpException(
+      throw new ErrorException(
         {
-          statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
-          errors: {
-            file: 'selectFile',
-          },
+          file: 'selectFile',
         },
         HttpStatus.UNPROCESSABLE_ENTITY,
       );

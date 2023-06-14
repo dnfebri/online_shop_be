@@ -1,9 +1,10 @@
-import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OAuth2Client } from 'google-auth-library';
 import { SocialInterface } from '../interfaces/social.interface';
 import { AuthGoogleLoginDto } from './dto/auth-google-login.dto';
 import { AllConfigType } from 'src/shared/config/config.type';
+import { ErrorException } from 'src/shared/exceptions/error.exception';
 
 @Injectable()
 export class AuthGoogleService {
@@ -29,12 +30,9 @@ export class AuthGoogleService {
     const data = ticket.getPayload();
 
     if (!data) {
-      throw new HttpException(
+      throw new ErrorException(
         {
-          statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
-          errors: {
-            user: 'wrongToken',
-          },
+          user: 'wrongToken',
         },
         HttpStatus.UNPROCESSABLE_ENTITY,
       );
