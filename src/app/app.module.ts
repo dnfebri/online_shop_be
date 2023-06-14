@@ -10,6 +10,7 @@ import fileConfig from '../shared/config/file.config';
 import facebookConfig from '../shared/config/facebook.config';
 import googleConfig from '../shared/config/google.config';
 import appleConfig from '../shared/config/apple.config';
+import cacheConfig from 'src/shared/config/cache.config';
 import * as path from 'path';
 import { MailerModule } from '@nestjs-modules/mailer';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -23,10 +24,14 @@ import { TypeOrmConfigService } from '../database/typeorm-config.service';
 import { MailConfigService } from '../core/mail/mail-config.service';
 import { MailModule } from '../core/mail/mail.module';
 import { DataSource, DataSourceOptions } from 'typeorm';
-import { AllConfigType } from '../shared/config/config.type';
+import { AllConfigType, CacheConfig } from '../shared/config/config.type';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { VendorModule } from 'src/vendor/vendor.module';
+import { CacheModule } from '@nestjs/cache-manager';
+import { SettingModule } from 'src/core/setting/setting.module';
+import { AppCacheModule } from 'src/core/cache/cache.module';
+import type { RedisClientOptions } from 'redis';
 
 @Module({
   imports: [
@@ -41,8 +46,24 @@ import { VendorModule } from 'src/vendor/vendor.module';
         facebookConfig,
         googleConfig,
         appleConfig,
+        cacheConfig,
       ],
       envFilePath: ['.env'],
+    }),
+    CacheModule.registerAsync<RedisClientOptions>({
+      isGlobal: true,
+      useFactory: (configService: ConfigService<CacheConfig>) => ({
+        isGlobal: true,
+        store: require('cache-manager-redis-store'),
+        host: configService.get('host'),
+        max: configService.get('max'),
+        ttl: configService.get('ttl'),
+        port: configService.get('port'),
+        auth_pass: configService.get('auth_pass'),
+        db: configService.get('db'),
+      }),
+      imports: [ConfigModule],
+      inject: [ConfigService],
     }),
     I18nModule.forRootAsync({
       useFactory: (configService: ConfigService<AllConfigType>) => ({
@@ -84,6 +105,8 @@ import { VendorModule } from 'src/vendor/vendor.module';
     FilesModule,
     MailModule,
     VendorModule,
+    AppCacheModule,
+    SettingModule,
   ],
   controllers: [AppController],
   providers: [AppService],

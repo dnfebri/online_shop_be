@@ -118,7 +118,7 @@ export class AuthController {
   @Post('/user/logout')
   @UseGuards(AuthGuard('jwt'))
   @HttpCode(HttpStatus.NO_CONTENT)
-  logout(): Promise<OkResponse<void>> {
-    throw new Error('Method not implemented.');
+  async logout(@SessionUser() user: User): Promise<OkResponse<void>> {
+    return okTransform(await this.service.logout(user.id));
   }
 }

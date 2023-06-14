@@ -33,6 +33,7 @@ async function bootstrap() {
   app.useGlobalPipes(new ValidationPipe(validationOptions));
   app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
   // Use helmet
+  app.use(helmet.hidePoweredBy());
   app.use(
     helmet({
       xPoweredBy: false,

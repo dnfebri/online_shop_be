@@ -1,12 +1,16 @@
-import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  HttpStatus,
+  Inject,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { User } from '../app-store/user/entities/user.entity';
-import * as bcrypt from 'bcryptjs';
 import { AuthEmailLoginDto } from './dto/auth-email-login.dto';
 import { AuthUpdateDto } from './dto/auth-update.dto';
 import { randomStringGenerator } from '@nestjs/common/utils/random-string-generator.util';
-import * as crypto from 'crypto';
-
 import { AuthProvidersEnum } from './auth-providers.enum';
 import { SocialInterface } from 'src/auth-socials/interfaces/social.interface';
 import { AuthRegisterLoginDto } from './dto/auth-register-login.dto';
@@ -14,13 +18,45 @@ import { UsersService } from 'src/app-store/user/users.service';
 import { NullableType } from '../shared/types/nullable.type';
 import { LoginResponseType } from '../shared/types/auth/login-response.type';
 import { UserStatus } from 'src/app-store/user/status.enum';
+import { CacheService } from 'src/core/cache/cache.service';
+import { CACHE_KEY_AUTH } from 'src/shared/constants';
+import { formatString } from 'src/shared/utils/string';
+import authConfig from 'src/shared/config/auth.config';
+import { ConfigType } from '@nestjs/config';
+import { parseTimeToSeconds } from 'src/shared/utils/date';
+import { createHash } from 'crypto';
+import { compare } from 'bcryptjs';
+import { ErrorException } from 'src/shared/exceptions/error.exception';
 
 @Injectable()
 export class AuthService {
   constructor(
+    @Inject(authConfig.KEY)
+    private config: ConfigType<typeof authConfig>,
     private jwtService: JwtService,
     private usersService: UsersService,
+    private cacheService: CacheService,
   ) {}
+
+  generateHash(): string {
+    return createHash('sha256').update(randomStringGenerator()).digest('hex');
+  }
+
+  async register(dto: AuthRegisterLoginDto): Promise<void> {
+    const hash = this.generateHash();
+
+    await this.cacheService.set(
+      formatString(CACHE_KEY_AUTH.CONFIRMATION, hash),
+      true,
+      parseTimeToSeconds(this.config.tokenExpires ?? '1d'),
+    );
+
+    await this.usersService.create({
+      ...dto,
+      hash,
+    });
+    // TODO send whatsapp link
+  }
 
   async validateUserLogin(
     loginDto: AuthEmailLoginDto,
@@ -30,49 +66,64 @@ export class AuthService {
     });
 
     if (!user) {
-      throw new HttpException(
+      throw new ErrorException(
         {
-          statusCode: HttpStatus.NOT_FOUND,
-          errors: {
-            email: 'notFound',
-          },
+          email: 'notFound',
         },
         HttpStatus.NOT_FOUND,
       );
     }
 
     if (user.provider !== AuthProvidersEnum.local) {
-      throw new HttpException(
+      throw new ErrorException(
         {
-          statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
-          errors: {
-            email: `needLoginViaProvider:${user.provider}`,
-          },
+          email: `needLoginViaProvider:${user.provider}`,
         },
         HttpStatus.UNPROCESSABLE_ENTITY,
       );
     }
 
-    const isValidPassword = await bcrypt.compare(
-      loginDto.password,
-      user.password,
-    );
+    const isValidPassword = await compare(loginDto.password, user.password);
 
     if (!isValidPassword) {
-      throw new HttpException(
+      throw new ErrorException(
         {
-          statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
-          errors: {
-            password: 'incorrectPassword',
-          },
+          password: 'incorrectPassword',
         },
         HttpStatus.UNPROCESSABLE_ENTITY,
       );
+    }
+
+    switch (user.status) {
+      case UserStatus.NEW:
+        const hash = this.generateHash();
+        user.hash = hash;
+        await user.save();
+
+        await this.cacheService.set(
+          formatString(CACHE_KEY_AUTH.CONFIRMATION, hash),
+          true,
+          parseTimeToSeconds(this.config.tokenExpires ?? '1h'),
+        );
+
+        throw new ForbiddenException(
+          `User is not active yet, we've already send link verification`,
+        );
+      case UserStatus.INACTIVE:
+        throw new ForbiddenException(
+          `User is inactive, please contact administrator for activation`,
+        );
     }
 
     const token = this.jwtService.sign({
       id: user.id,
     });
+
+    await this.cacheService.set(
+      formatString(CACHE_KEY_AUTH.SESSION, user.id),
+      true,
+      parseTimeToSeconds(this.config.sessionExpires ?? '1h'),
+    );
 
     return { token, user };
   }
@@ -117,58 +168,53 @@ export class AuthService {
     }
 
     if (!user) {
-      throw new HttpException(
+      throw new ErrorException(
         {
-          statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
-          errors: {
-            user: 'userNotFound',
-          },
+          user: 'userNotFound',
         },
         HttpStatus.UNPROCESSABLE_ENTITY,
       );
     }
 
-    const jwtToken = this.jwtService.sign({
+    const token = this.jwtService.sign({
       id: user.id,
     });
 
+    await this.cacheService.set(
+      formatString(CACHE_KEY_AUTH.SESSION, user.id),
+      true,
+      parseTimeToSeconds(this.config.sessionExpires ?? '1h'),
+    );
+
     return {
-      token: jwtToken,
+      token,
       user,
     };
   }
 
-  async register(dto: AuthRegisterLoginDto): Promise<void> {
-    const hash = crypto
-      .createHash('sha256')
-      .update(randomStringGenerator())
-      .digest('hex');
-
-    await this.usersService.create({
-      ...dto,
-      hash,
-    });
-  }
-
   async confirmEmail(hash: string): Promise<void> {
+    const cacheKey = formatString(CACHE_KEY_AUTH.CONFIRMATION, hash);
+    const isValidToken = await this.cacheService.get<boolean>(cacheKey);
+    if (!isValidToken) {
+      throw new UnauthorizedException('Token is expires / invalid');
+    }
     const user = await this.usersService.findOne({
       hash,
     });
 
     if (!user) {
-      throw new HttpException(
-        {
-          statusCode: HttpStatus.NOT_FOUND,
-          message: 'Token is invalid',
-        },
-        HttpStatus.NOT_FOUND,
-      );
+      throw new UnauthorizedException('Token is invalid');
+    }
+
+    if (user.status === UserStatus.ACTIVE) {
+      throw new ConflictException('User is already active');
     }
 
     user.hash = null;
     user.status = UserStatus.ACTIVE;
     user.activatedAt = new Date();
     await user.save();
+    await this.cacheService.remove(cacheKey);
   }
 
   async forgotPassword(email: string): Promise<void> {
@@ -177,42 +223,43 @@ export class AuthService {
     });
 
     if (!user) {
-      throw new HttpException(
+      throw new ErrorException(
         {
-          statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
-          errors: {
-            email: 'emailNotExists',
-          },
+          email: 'emailNotExists',
         },
         HttpStatus.UNPROCESSABLE_ENTITY,
       );
     }
 
-    const hash = crypto
-      .createHash('sha256')
-      .update(randomStringGenerator())
-      .digest('hex');
+    const hash = this.generateHash();
     user.hash = hash;
     await user.save();
+
+    await this.cacheService.set(
+      formatString(CACHE_KEY_AUTH.RESET_PASSWORD, hash),
+      true,
+      parseTimeToSeconds(this.config.tokenExpires ?? '1d'),
+    );
+    // TODO send whatsapp link
   }
 
   async resetPassword(hash: string, password: string): Promise<void> {
+    const cacheKey = formatString(CACHE_KEY_AUTH.RESET_PASSWORD, hash);
+    const isValidToken = await this.cacheService.get<boolean>(cacheKey);
+    if (!isValidToken) {
+      throw new UnauthorizedException('Token is expires / invalid');
+    }
     const user = await this.usersService.findOne({
       hash,
     });
 
     if (!user) {
-      throw new HttpException(
-        {
-          statusCode: HttpStatus.NOT_FOUND,
-          message: 'Token is invalid',
-        },
-        HttpStatus.UNPROCESSABLE_ENTITY,
-      );
+      throw new UnauthorizedException('Token is expires / invalid');
     }
     user.password = password;
     user.hash = null;
     await user.save();
+    // TODO remove alll session
   }
 
   async me(user: User): Promise<NullableType<User>> {
@@ -232,40 +279,31 @@ export class AuthService {
         });
 
         if (!currentUser) {
-          throw new HttpException(
+          throw new ErrorException(
             {
-              statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
-              errors: {
-                user: 'userNotFound',
-              },
+              user: 'userNotFound',
             },
             HttpStatus.UNPROCESSABLE_ENTITY,
           );
         }
 
-        const isValidCurrentPassword = await bcrypt.compare(
+        const isValidCurrentPassword = await compare(
           userDto.currentPassword,
           currentUser.password,
         );
 
         if (!isValidCurrentPassword) {
-          throw new HttpException(
+          throw new ErrorException(
             {
-              statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
-              errors: {
-                currentPassword: 'incorrectCurrentPassword',
-              },
+              currentPassword: 'incorrectCurrentPassword',
             },
             HttpStatus.UNPROCESSABLE_ENTITY,
           );
         }
       } else {
-        throw new HttpException(
+        throw new ErrorException(
           {
-            statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
-            errors: {
-              currentPassword: 'missingCurrentPassword',
-            },
+            currentPassword: 'missingCurrentPassword',
           },
           HttpStatus.UNPROCESSABLE_ENTITY,
         );
@@ -279,7 +317,7 @@ export class AuthService {
     });
   }
 
-  async softDelete(user: User): Promise<void> {
-    await this.usersService.softDelete(user.id);
+  async logout(token: string): Promise<void> {
+    await this.cacheService.remove(formatString(CACHE_KEY_AUTH.SESSION, token));
   }
 }
