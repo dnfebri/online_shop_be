@@ -16,45 +16,45 @@
 
 1. Clone repository
 
-2. Go to folder, and copy `env-example` as `.env`.
+2. Go to folder, and copy `.env.example` as `.env`.
 
     ```bash
     cd my-app/
-    cp env-example .env
+    cp .env.example .env
     ```
 
 3. Change `DATABASE_HOST=mysql` to `DATABASE_HOST=localhost`
 
    Change `MAIL_HOST=maildev` to `MAIL_HOST=localhost`
 
-4. Run additional container:
-
-    ```bash
-    docker compose up -d db adminer maildev
-    ```
-
-5. Install dependency
+4. Install dependency
 
     ```bash
     yarn
     ```
 
-6. Run migrations
+5. Run migrations
 
     ```bash
     yarn migration:run
     ```
 
-7. Run seeds
+6. Run seeds
 
     ```bash
     yarn seed:run
     ```
 
-8. Run app in dev mode
+7. Run app in dev mode
 
     ```bash
     yarn start:dev
+    ```
+
+8. Run additional container:
+
+    ```bash
+    docker compose up -d --build
     ```
 
 9. Open <http://localhost:8000>
@@ -67,11 +67,11 @@ If you want quick run your app, you can use following commands:
 
 1. Clone repository
 
-2. Go to folder, and copy `env-example` as `.env`.
+2. Go to folder, and copy `.env.example` as `.env`.
 
     ```bash
     cd my-app/
-    cp env-example .env
+    cp .env.example .env
     ```
 
 3. Run containers
