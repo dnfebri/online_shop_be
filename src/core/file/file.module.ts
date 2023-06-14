@@ -72,7 +72,7 @@ import { AllConfigType } from 'src/shared/config/config.type';
               return callback(
                 new HttpException(
                   {
-                    status: HttpStatus.UNPROCESSABLE_ENTITY,
+                    statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
                     errors: {
                       file: `cantUploadFileType`,
                     },

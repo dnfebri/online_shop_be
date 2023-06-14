@@ -11,7 +11,6 @@ import { AuthProvidersEnum } from './auth-providers.enum';
 import { SocialInterface } from 'src/auth-socials/interfaces/social.interface';
 import { AuthRegisterLoginDto } from './dto/auth-register-login.dto';
 import { UsersService } from 'src/app-store/user/users.service';
-import { MailService } from 'src/core/mail/mail.service';
 import { NullableType } from '../shared/types/nullable.type';
 import { LoginResponseType } from '../shared/types/auth/login-response.type';
 import { UserStatus } from 'src/app-store/user/status.enum';
@@ -21,7 +20,6 @@ export class AuthService {
   constructor(
     private jwtService: JwtService,
     private usersService: UsersService,
-    private mailService: MailService,
   ) {}
 
   async validateUserLogin(
@@ -34,7 +32,7 @@ export class AuthService {
     if (!user) {
       throw new HttpException(
         {
-          status: HttpStatus.NOT_FOUND,
+          statusCode: HttpStatus.NOT_FOUND,
           errors: {
             email: 'notFound',
           },
@@ -43,10 +41,10 @@ export class AuthService {
       );
     }
 
-    if (user.provider !== AuthProvidersEnum.email) {
+    if (user.provider !== AuthProvidersEnum.local) {
       throw new HttpException(
         {
-          status: HttpStatus.UNPROCESSABLE_ENTITY,
+          statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
           errors: {
             email: `needLoginViaProvider:${user.provider}`,
           },
@@ -63,7 +61,7 @@ export class AuthService {
     if (!isValidPassword) {
       throw new HttpException(
         {
-          status: HttpStatus.UNPROCESSABLE_ENTITY,
+          statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
           errors: {
             password: 'incorrectPassword',
           },
@@ -121,7 +119,7 @@ export class AuthService {
     if (!user) {
       throw new HttpException(
         {
-          status: HttpStatus.UNPROCESSABLE_ENTITY,
+          statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
           errors: {
             user: 'userNotFound',
           },
@@ -148,16 +146,7 @@ export class AuthService {
 
     await this.usersService.create({
       ...dto,
-      email: dto.email,
-      phone: '',
       hash,
-    });
-
-    await this.mailService.userSignUp({
-      to: dto.email,
-      data: {
-        hash,
-      },
     });
   }
 
@@ -169,8 +158,8 @@ export class AuthService {
     if (!user) {
       throw new HttpException(
         {
-          status: HttpStatus.NOT_FOUND,
-          error: `notFound`,
+          statusCode: HttpStatus.NOT_FOUND,
+          message: 'Token is invalid',
         },
         HttpStatus.NOT_FOUND,
       );
@@ -178,6 +167,7 @@ export class AuthService {
 
     user.hash = null;
     user.status = UserStatus.ACTIVE;
+    user.activatedAt = new Date();
     await user.save();
   }
 
@@ -189,7 +179,7 @@ export class AuthService {
     if (!user) {
       throw new HttpException(
         {
-          status: HttpStatus.UNPROCESSABLE_ENTITY,
+          statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
           errors: {
             email: 'emailNotExists',
           },
@@ -202,33 +192,27 @@ export class AuthService {
       .createHash('sha256')
       .update(randomStringGenerator())
       .digest('hex');
-
-    await this.mailService.forgotPassword({
-      to: email,
-      data: {
-        hash,
-      },
-    });
+    user.hash = hash;
+    await user.save();
   }
 
   async resetPassword(hash: string, password: string): Promise<void> {
-    const forgot = '';
+    const user = await this.usersService.findOne({
+      hash,
+    });
 
-    if (!forgot) {
+    if (!user) {
       throw new HttpException(
         {
-          status: HttpStatus.UNPROCESSABLE_ENTITY,
-          errors: {
-            hash: `notFound`,
-          },
+          statusCode: HttpStatus.NOT_FOUND,
+          message: 'Token is invalid',
         },
         HttpStatus.UNPROCESSABLE_ENTITY,
       );
     }
-
-    await console.log(hash, password);
-
-    // TODO reset password
+    user.password = password;
+    user.hash = null;
+    await user.save();
   }
 
   async me(user: User): Promise<NullableType<User>> {
@@ -242,7 +226,7 @@ export class AuthService {
     userDto: AuthUpdateDto,
   ): Promise<NullableType<User>> {
     if (userDto.password) {
-      if (userDto.oldPassword) {
+      if (userDto.currentPassword) {
         const currentUser = await this.usersService.findOne({
           id: user.id,
         });
@@ -250,7 +234,7 @@ export class AuthService {
         if (!currentUser) {
           throw new HttpException(
             {
-              status: HttpStatus.UNPROCESSABLE_ENTITY,
+              statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
               errors: {
                 user: 'userNotFound',
               },
@@ -259,17 +243,17 @@ export class AuthService {
           );
         }
 
-        const isValidOldPassword = await bcrypt.compare(
-          userDto.oldPassword,
+        const isValidCurrentPassword = await bcrypt.compare(
+          userDto.currentPassword,
           currentUser.password,
         );
 
-        if (!isValidOldPassword) {
+        if (!isValidCurrentPassword) {
           throw new HttpException(
             {
-              status: HttpStatus.UNPROCESSABLE_ENTITY,
+              statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
               errors: {
-                oldPassword: 'incorrectOldPassword',
+                currentPassword: 'incorrectCurrentPassword',
               },
             },
             HttpStatus.UNPROCESSABLE_ENTITY,
@@ -278,9 +262,9 @@ export class AuthService {
       } else {
         throw new HttpException(
           {
-            status: HttpStatus.UNPROCESSABLE_ENTITY,
+            statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
             errors: {
-              oldPassword: 'missingOldPassword',
+              currentPassword: 'missingCurrentPassword',
             },
           },
           HttpStatus.UNPROCESSABLE_ENTITY,

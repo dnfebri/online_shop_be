@@ -5,13 +5,20 @@ import { Transform } from 'class-transformer';
 import { lowerCaseTransformer } from 'src/shared/transformers/lower-case.transformer';
 
 export class AuthRegisterLoginDto {
-  @ApiProperty({ example: 'test1@example.com' })
+  @ApiProperty({ example: 'test@example.com' })
   @Transform(lowerCaseTransformer)
   @Validate(IsNotExist, ['User'], {
     message: 'emailAlreadyExists',
   })
   @IsEmail()
   email: string;
+
+  @ApiProperty({ example: '08123456799' })
+  @Validate(IsNotExist, ['User'], {
+    message: 'phoneAlreadyExists',
+  })
+  @IsNotEmpty()
+  phone: string;
 
   @ApiProperty()
   @MinLength(6)

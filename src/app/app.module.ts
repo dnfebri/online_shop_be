@@ -26,6 +26,7 @@ import { DataSource, DataSourceOptions } from 'typeorm';
 import { AllConfigType } from '../shared/config/config.type';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { VendorModule } from 'src/vendor/vendor.module';
 
 @Module({
   imports: [
@@ -75,13 +76,14 @@ import { AppService } from './app.service';
     MailerModule.forRootAsync({
       useClass: MailConfigService,
     }),
-    UsersModule,
-    FilesModule,
     AuthModule,
     AuthFacebookModule,
     AuthGoogleModule,
     AuthAppleModule,
+    UsersModule,
+    FilesModule,
     MailModule,
+    VendorModule,
   ],
   controllers: [AppController],
   providers: [AppService],
