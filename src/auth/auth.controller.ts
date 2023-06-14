@@ -1,15 +1,13 @@
 import {
-  Body,
   Controller,
   Get,
   HttpCode,
   HttpStatus,
-  Request,
   Post,
   UseGuards,
   Patch,
-  Delete,
   SerializeOptions,
+  Body,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
@@ -20,9 +18,10 @@ import { AuthResetPasswordDto } from './dto/auth-reset-password.dto';
 import { AuthUpdateDto } from './dto/auth-update.dto';
 import { AuthGuard } from '@nestjs/passport';
 import { AuthRegisterLoginDto } from './dto/auth-register-login.dto';
-import { LoginResponseType } from '../shared/utils/types/auth/login-response.type';
 import { User } from '../app-store/user/entities/user.entity';
-import { NullableType } from '../shared/utils/types/nullable.type';
+import { NullableType } from '../shared/types/nullable.type';
+import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
+import { SessionUser } from 'src/shared/decorators/user.decorator';
 
 @ApiTags('Auth')
 @Controller({
@@ -35,53 +34,58 @@ export class AuthController {
   @SerializeOptions({
     groups: ['me'],
   })
-  @Post('email/login')
-  @HttpCode(HttpStatus.OK)
-  public login(
-    @Body() loginDto: AuthEmailLoginDto,
-  ): Promise<LoginResponseType> {
-    return this.service.validateUserLogin(loginDto);
+  @Post('/user/register')
+  @HttpCode(HttpStatus.CREATED)
+  async register(
+    @Body() createUserDto: AuthRegisterLoginDto,
+  ): Promise<OkResponse<void>> {
+    return okTransform(
+      await this.service.register(createUserDto),
+      'We have already send verification link',
+      HttpStatus.CREATED,
+    );
+  }
+
+  @Post('/user/confirm')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async confirmEmail(
+    @Body() confirmEmailDto: AuthConfirmEmailDto,
+  ): Promise<OkResponse<void>> {
+    return okTransform(await this.service.confirmEmail(confirmEmailDto.token));
   }
 
   @SerializeOptions({
     groups: ['me'],
   })
-  @Post('admin/login')
+  @Post('/user/email/login')
   @HttpCode(HttpStatus.OK)
-  public adminLogin(
-    @Body() loginDTO: AuthEmailLoginDto,
-  ): Promise<LoginResponseType> {
-    return this.service.validateUserLogin(loginDTO);
+  async userLogin(
+    @Body() loginDto: AuthEmailLoginDto,
+  ): Promise<OkResponse<Readonly<{ token: string; user: User }>>> {
+    return okTransform(await this.service.validateUserLogin(loginDto));
   }
 
-  @Post('email/register')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  async register(@Body() createUserDto: AuthRegisterLoginDto): Promise<void> {
-    return this.service.register(createUserDto);
-  }
-
-  @Post('email/confirm')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  async confirmEmail(
-    @Body() confirmEmailDto: AuthConfirmEmailDto,
-  ): Promise<void> {
-    return this.service.confirmEmail(confirmEmailDto.hash);
-  }
-
-  @Post('forgot/password')
-  @HttpCode(HttpStatus.NO_CONTENT)
+  @Post('/user/forgot/password')
+  @HttpCode(HttpStatus.OK)
   async forgotPassword(
     @Body() forgotPasswordDto: AuthForgotPasswordDto,
-  ): Promise<void> {
-    return this.service.forgotPassword(forgotPasswordDto.email);
+  ): Promise<OkResponse<void>> {
+    return okTransform(
+      await this.service.forgotPassword(forgotPasswordDto.email),
+      'We have already send verification link',
+    );
   }
 
-  @Post('reset/password')
+  @Post('/user/reset/password')
   @HttpCode(HttpStatus.NO_CONTENT)
-  resetPassword(@Body() resetPasswordDto: AuthResetPasswordDto): Promise<void> {
-    return this.service.resetPassword(
-      resetPasswordDto.hash,
-      resetPasswordDto.password,
+  async resetPassword(
+    @Body() resetPasswordDto: AuthResetPasswordDto,
+  ): Promise<OkResponse<void>> {
+    return okTransform(
+      await this.service.resetPassword(
+        resetPasswordDto.token,
+        resetPasswordDto.password,
+      ),
     );
   }
 
@@ -89,32 +93,32 @@ export class AuthController {
   @SerializeOptions({
     groups: ['me'],
   })
-  @Get('me')
+  @Get('/user/me')
   @UseGuards(AuthGuard('jwt'))
   @HttpCode(HttpStatus.OK)
-  public me(@Request() request): Promise<NullableType<User>> {
-    return this.service.me(request.user);
+  async me(@SessionUser() user: User): Promise<OkResponse<NullableType<User>>> {
+    return okTransform(await this.service.me(user));
   }
 
   @ApiBearerAuth()
   @SerializeOptions({
     groups: ['me'],
   })
-  @Patch('me')
+  @Patch('/user/me')
   @UseGuards(AuthGuard('jwt'))
   @HttpCode(HttpStatus.OK)
-  public update(
-    @Request() request,
+  async update(
+    @SessionUser() user: User,
     @Body() userDto: AuthUpdateDto,
-  ): Promise<NullableType<User>> {
-    return this.service.update(request.user, userDto);
+  ): Promise<OkResponse<NullableType<User>>> {
+    return okTransform(await this.service.update(user, userDto));
   }
 
   @ApiBearerAuth()
-  @Delete('me')
+  @Post('/user/logout')
   @UseGuards(AuthGuard('jwt'))
   @HttpCode(HttpStatus.NO_CONTENT)
-  public async delete(@Request() request): Promise<void> {
-    return this.service.softDelete(request.user);
+  logout(): Promise<OkResponse<void>> {
+    throw new Error('Method not implemented.');
   }
 }

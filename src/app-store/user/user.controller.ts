@@ -21,8 +21,8 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { User } from './entities/user.entity';
-import { InfinityPaginationResultType } from '../../shared/utils/types/infinity-pagination-result.type';
-import { NullableType } from '../../shared/utils/types/nullable.type';
+import { InfinityPaginationResultType } from '../../shared/types/infinity-pagination-result.type';
+import { NullableType } from '../../shared/types/nullable.type';
 
 @ApiBearerAuth()
 // @Roles(RoleEnum.admin)

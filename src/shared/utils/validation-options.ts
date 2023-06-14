@@ -8,11 +8,12 @@ import {
 const validationOptions: ValidationPipeOptions = {
   transform: true,
   whitelist: true,
-  errorHttpStatusCode: HttpStatus.UNPROCESSABLE_ENTITY,
+  errorHttpStatusCode: HttpStatus.BAD_REQUEST,
   exceptionFactory: (errors: ValidationError[]) =>
     new HttpException(
       {
-        status: HttpStatus.UNPROCESSABLE_ENTITY,
+        statusCode: HttpStatus.BAD_REQUEST,
+        message: 'Validation Error',
         errors: errors.reduce(
           (accumulator, currentValue) => ({
             ...accumulator,
@@ -23,7 +24,7 @@ const validationOptions: ValidationPipeOptions = {
           {},
         ),
       },
-      HttpStatus.UNPROCESSABLE_ENTITY,
+      HttpStatus.BAD_REQUEST,
     ),
 };
 

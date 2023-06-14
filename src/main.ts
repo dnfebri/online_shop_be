@@ -10,9 +10,13 @@ import { useContainer } from 'class-validator';
 import { AppModule } from './app/app.module';
 import validationOptions from './shared/utils/validation-options';
 import { AllConfigType } from './shared/config/config.type';
+import helmet from 'helmet';
+import { NestExpressApplication } from '@nestjs/platform-express';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, { cors: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    cors: true,
+  });
   useContainer(app.select(AppModule), { fallbackOnErrors: true });
   const configService = app.get(ConfigService<AllConfigType>);
 
@@ -28,6 +32,12 @@ async function bootstrap() {
   });
   app.useGlobalPipes(new ValidationPipe(validationOptions));
   app.useGlobalInterceptors(new ClassSerializerInterceptor(app.get(Reflector)));
+  // Use helmet
+  app.use(
+    helmet({
+      xPoweredBy: false,
+    }),
+  );
 
   const options = new DocumentBuilder()
     .setTitle('API')

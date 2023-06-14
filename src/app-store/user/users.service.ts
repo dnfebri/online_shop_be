@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityCondition } from 'src/shared/utils/types/entity-condition.type';
-import { IPaginationOptions } from 'src/shared/utils/types/pagination-options';
+import { EntityCondition } from 'src/shared/types/entity-condition.type';
+import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { DeepPartial, Repository } from 'typeorm';
 import { CreateUserDto } from './dto/create-user.dto';
 import { User } from './entities/user.entity';
-import { NullableType } from '../../shared/utils/types/nullable.type';
+import { NullableType } from '../../shared/types/nullable.type';
 
 @Injectable()
 export class UsersService {

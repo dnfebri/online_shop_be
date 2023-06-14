@@ -1,6 +1,5 @@
 export enum AuthProvidersEnum {
-  email = 'email',
-  whatsapp = 'whatsapp',
+  local = 'local',
   facebook = 'facebook',
   google = 'google',
   apple = 'apple',

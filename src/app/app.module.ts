@@ -14,9 +14,9 @@ import * as path from 'path';
 import { MailerModule } from '@nestjs-modules/mailer';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { AuthAppleModule } from '../auth-social/auth-apple/auth-apple.module';
-import { AuthFacebookModule } from '../auth-social/auth-facebook/auth-facebook.module';
-import { AuthGoogleModule } from '../auth-social/auth-google/auth-google.module';
+import { AuthAppleModule } from '../auth-socials/auth-apple/auth-apple.module';
+import { AuthFacebookModule } from '../auth-socials/auth-facebook/auth-facebook.module';
+import { AuthGoogleModule } from '../auth-socials/auth-google/auth-google.module';
 import { I18nModule } from 'nestjs-i18n/dist/i18n.module';
 import { HeaderResolver } from 'nestjs-i18n';
 import { TypeOrmConfigService } from '../database/typeorm-config.service';
@@ -26,6 +26,7 @@ import { DataSource, DataSourceOptions } from 'typeorm';
 import { AllConfigType } from '../shared/config/config.type';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { VendorModule } from 'src/vendor/vendor.module';
 
 @Module({
   imports: [
@@ -75,13 +76,14 @@ import { AppService } from './app.service';
     MailerModule.forRootAsync({
       useClass: MailConfigService,
     }),
-    UsersModule,
-    FilesModule,
     AuthModule,
     AuthFacebookModule,
     AuthGoogleModule,
     AuthAppleModule,
+    UsersModule,
+    FilesModule,
     MailModule,
+    VendorModule,
   ],
   controllers: [AppController],
   providers: [AppService],

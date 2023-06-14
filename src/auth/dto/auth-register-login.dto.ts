@@ -1,17 +1,24 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsEmail, IsNotEmpty, MinLength, Validate } from 'class-validator';
-import { IsNotExist } from 'src/shared/utils/validators/is-not-exists.validator';
+import { IsNotExist } from 'src/shared/validators/is-not-exists.validator';
 import { Transform } from 'class-transformer';
-import { lowerCaseTransformer } from 'src/shared/utils/transformers/lower-case.transformer';
+import { lowerCaseTransformer } from 'src/shared/transformers/lower-case.transformer';
 
 export class AuthRegisterLoginDto {
-  @ApiProperty({ example: 'test1@example.com' })
+  @ApiProperty({ example: 'test@example.com' })
   @Transform(lowerCaseTransformer)
   @Validate(IsNotExist, ['User'], {
     message: 'emailAlreadyExists',
   })
   @IsEmail()
   email: string;
+
+  @ApiProperty({ example: '08123456799' })
+  @Validate(IsNotExist, ['User'], {
+    message: 'phoneAlreadyExists',
+  })
+  @IsNotEmpty()
+  phone: string;
 
   @ApiProperty()
   @MinLength(6)

@@ -6,8 +6,8 @@ import { ApiProperty } from '@nestjs/swagger';
 
 import { IsEmail, MinLength, Validate } from 'class-validator';
 
-import { IsNotExist } from 'src/shared/utils/validators/is-not-exists.validator';
-import { lowerCaseTransformer } from 'src/shared/utils/transformers/lower-case.transformer';
+import { IsNotExist } from 'src/shared/validators/is-not-exists.validator';
+import { lowerCaseTransformer } from 'src/shared/transformers/lower-case.transformer';
 
 export class UpdateUserDto extends PartialType(CreateUserDto) {
   @ApiProperty({ example: 'Jhon Doe' })
