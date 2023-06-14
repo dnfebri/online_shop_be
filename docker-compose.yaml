@@ -1,15 +1,19 @@
 services:
-  db:
+  mysql:
     image: mysql:8.0
+    container_name: app-db
+    restart: always
     ports:
       - ${DATABASE_PORT}:3306
     volumes:
-      - db:/var/lib/mysql
-      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - mysqldata:/var/lib/mysql
     environment:
+      MYSQL_ROOT_PASSWORD: ${DATABASE_PASSWORD}
       MYSQL_USER: ${DATABASE_USERNAME}
       MYSQL_PASSWORD: ${DATABASE_PASSWORD}
-      MYSQL_DB: ${DATABASE_NAME}
+      MYSQL_DATABASE: ${DATABASE_NAME}
+    networks:
+      - webservice
 
   maildev:
     build:
@@ -21,15 +25,46 @@ services:
 
   redis:
     image: redis:7-alpine
+    container_name: app-redis
+    restart: always
     ports:
       - 6379:6379
+    volumes:
+      - redisdata:/data
+    networks:
+      - webservice
 
   api:
+    container_name: app-api
+    restart: always
     build:
       context: .
       dockerfile: Dockerfile
+      # ✨ Target the dev stage
+      target: dev
+    # Mount host directory to docker container to support watch mode
+    volumes:
+      - .:/app
+      # This ensures that the NestJS container manages the node_modules folder
+      # rather than synchronizes it with the host machine
+      - /app/node_modules
+      - ./file:/app/file
     ports:
       - ${APP_PORT}:${APP_PORT}
+    env_file:
+      - .env
+    links:
+      - redis
+    depends_on:
+      - mysql
+      - redis
+    networks:
+      - webservice
+    command: npx nest start --watch
 
 volumes:
-  db:
+  mysqldata:
+  redisdata:
+
+networks:
+  webservice:

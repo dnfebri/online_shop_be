@@ -7,7 +7,7 @@ REST API
 ## Development with Docker
 
 ```bash
-cp env-example .env
+cp .env.example .env
 docker compose up -d
 ```
 
@@ -20,7 +20,7 @@ docker compose logs
 ## Development
 
 ```bash
-cp env-example .env
+cp .env.example .env
 ```
 
 Change `DATABASE_HOST=db` to `DATABASE_HOST=localhost`
@@ -97,7 +97,7 @@ yarn test:e2e
 ## Tests in Docker
 
 ```bash
-docker compose -f docker-compose.ci.yaml --env-file env-example -p ci up --build --exit-code-from api && docker compose -p ci rm -svf
+docker compose -f docker-compose.ci.yaml --env-file .env.example -p ci up --build --exit-code-from api && docker compose -p ci rm -svf
 ```
 
 ## Test benchmarking
