@@ -22,7 +22,7 @@ import { IsNotExist } from 'src/shared/validators/is-not-exists.validator';
       useFactory: (configService: ConfigService) => ({
         secret: configService.get('auth.secret'),
         signOptions: {
-          expiresIn: configService.get('auth.expires'),
+          expiresIn: configService.get('auth.sessionExpires'),
         },
       }),
     }),

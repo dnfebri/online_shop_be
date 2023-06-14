@@ -16,7 +16,8 @@ export type AppleConfig = {
 
 export type AuthConfig = {
   secret?: string;
-  expires?: string;
+  tokenExpires?: string;
+  sessionExpires?: string;
 };
 
 export type DatabaseConfig = {
@@ -66,6 +67,15 @@ export type MailConfig = {
   ignoreTLS: boolean;
   secure: boolean;
   requireTLS: boolean;
+};
+
+export type CacheConfig = {
+  ttl: number;
+  max: number;
+  host: string;
+  port: number;
+  auth_pass: string;
+  db: number;
 };
 
 export type AllConfigType = {
