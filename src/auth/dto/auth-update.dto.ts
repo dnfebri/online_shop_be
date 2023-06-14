@@ -1,25 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsOptional, MinLength, Validate } from 'class-validator';
-import { IsExist } from '../../shared/validators/is-exists.validator';
-import { FileEntity } from '../../core/file/entities/file.entity';
+import { IsNotEmpty, IsOptional, MinLength } from 'class-validator';
 
 export class AuthUpdateDto {
-  @ApiProperty({ type: () => FileEntity })
-  @IsOptional()
-  @Validate(IsExist, ['FileEntity', 'id'], {
-    message: 'imageNotExists',
-  })
-  photo?: FileEntity;
-
-  @ApiProperty({ example: 'John' })
+  @ApiProperty({ example: 'John Doe' })
   @IsOptional()
   @IsNotEmpty({ message: 'mustBeNotEmpty' })
-  firstName?: string;
-
-  @ApiProperty({ example: 'Doe' })
-  @IsOptional()
-  @IsNotEmpty({ message: 'mustBeNotEmpty' })
-  lastName?: string;
+  name?: string;
 
   @ApiProperty()
   @IsOptional()
@@ -30,5 +16,5 @@ export class AuthUpdateDto {
   @ApiProperty()
   @IsOptional()
   @IsNotEmpty({ message: 'mustBeNotEmpty' })
-  oldPassword: string;
+  currentPassword: string;
 }

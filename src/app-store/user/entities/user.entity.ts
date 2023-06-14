@@ -65,7 +65,7 @@ export class User extends EntityHelper {
     }
   }
 
-  @Column({ default: AuthProvidersEnum.email })
+  @Column({ default: AuthProvidersEnum.local })
   @Expose({ groups: ['me', 'admin'] })
   provider: string;
 
