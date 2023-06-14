@@ -30,3 +30,6 @@ services:
       dockerfile: Dockerfile
     ports:
       - ${APP_PORT}:${APP_PORT}
+
+volumes:
+  db:
