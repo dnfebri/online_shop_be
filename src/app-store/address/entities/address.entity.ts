@@ -19,16 +19,16 @@ export class Address extends EntityHelper {
     direction: string;
     lat: string;
     lng: string;
-    area_id: string;
+    area_id: number;
     area_name: string;
-    city_id: string;
+    city_id: number;
     city_name: string;
-    country_id: string;
+    country_id: number;
     country_name: string;
     postcode: string;
-    province_id: string;
+    province_id: number;
     province_name: string;
-    suburb_id: string;
+    suburb_id: number;
     suburb_name: string;
   };
 
