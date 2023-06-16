@@ -32,6 +32,8 @@ import { CacheModule } from '@nestjs/cache-manager';
 import { SettingModule } from 'src/core/setting/setting.module';
 import { AppCacheModule } from 'src/core/cache/cache.module';
 import type { RedisClientOptions } from 'redis';
+import { AdminModule } from 'src/app-backoffice/admin/admin.module';
+import { RoleModule } from 'src/app-backoffice/role/role.module';
 
 @Module({
   imports: [
@@ -107,6 +109,8 @@ import type { RedisClientOptions } from 'redis';
     VendorModule,
     AppCacheModule,
     SettingModule,
+    AdminModule,
+    RoleModule,
   ],
   controllers: [AppController],
   providers: [AppService],
