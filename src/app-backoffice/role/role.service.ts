@@ -40,6 +40,7 @@ export class RoleService {
     }
     return await this.roleRepository.findOne({
       where: condition,
+      relations: ['admin'],
     });
   }
 

@@ -1,7 +1,7 @@
 import { Transform } from 'class-transformer';
 import { ApiProperty } from '@nestjs/swagger';
 
-import { IsEmail, IsNotEmpty, MinLength, Validate } from 'class-validator';
+import { IsEmail, IsNotEmpty } from 'class-validator';
 import { lowerCaseTransformer } from 'src/shared/transformers/lower-case.transformer';
 
 export class UpdateUserBackofficeDto {

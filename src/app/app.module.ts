@@ -35,6 +35,9 @@ import type { RedisClientOptions } from 'redis';
 import { AdminModule } from 'src/app-backoffice/admin/admin.module';
 import { RoleModule } from 'src/app-backoffice/role/role.module';
 import { UserBackofficeModule } from 'src/app-backoffice/user/user-backoffice.module';
+import { ProductsModule } from 'src/app-backoffice/products/products.module';
+import { ProductVariantsModule } from 'src/app-backoffice/product-variants/product-variants.module';
+import { CategoriesModule } from 'src/app-backoffice/categories/categories.module';
 
 @Module({
   imports: [
@@ -113,6 +116,9 @@ import { UserBackofficeModule } from 'src/app-backoffice/user/user-backoffice.mo
     AdminModule,
     RoleModule,
     UserBackofficeModule,
+    ProductsModule,
+    ProductVariantsModule,
+    CategoriesModule,
   ],
   controllers: [AppController],
   providers: [AppService],
