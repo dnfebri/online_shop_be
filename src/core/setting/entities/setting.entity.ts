@@ -6,7 +6,7 @@ export class Setting extends EntityHelper {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column()
+  @Column({ unique: true })
   key: string;
 
   @Column({ type: 'longtext' })
