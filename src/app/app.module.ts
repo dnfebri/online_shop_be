@@ -34,6 +34,7 @@ import { AppCacheModule } from 'src/core/cache/cache.module';
 import type { RedisClientOptions } from 'redis';
 import { AdminModule } from 'src/app-backoffice/admin/admin.module';
 import { RoleModule } from 'src/app-backoffice/role/role.module';
+import { UserBackofficeModule } from 'src/app-backoffice/user/user-backoffice.module';
 
 @Module({
   imports: [
@@ -111,6 +112,7 @@ import { RoleModule } from 'src/app-backoffice/role/role.module';
     SettingModule,
     AdminModule,
     RoleModule,
+    UserBackofficeModule,
   ],
   controllers: [AppController],
   providers: [AppService],
