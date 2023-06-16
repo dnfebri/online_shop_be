@@ -59,7 +59,7 @@ export class RoleController {
   @SerializeOptions({
     groups: ['admin'],
   })
-  @Get('id')
+  @Get(':id')
   @HttpCode(HttpStatus.OK)
   async findOne(@Param('id') id: string): Promise<NullableType<Role>> {
     return await this.roleService.findOne({ id: id });

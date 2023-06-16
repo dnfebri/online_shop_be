@@ -10,4 +10,8 @@ export class UpdateAdminDto {
   @IsEmail()
   @IsNotEmpty()
   email: string;
+
+  @ApiProperty({ example: 'string' })
+  @IsNotEmpty()
+  role_id: string;
 }

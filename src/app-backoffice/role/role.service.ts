@@ -1,4 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { Role } from './entities/role.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DeepPartial, Repository } from 'typeorm';
@@ -14,27 +18,49 @@ export class RoleService {
     private roleRepository: Repository<Role>,
   ) {}
 
-  findManyWithPagination(
+  async findManyWithPagination(
     paginationOptions: IPaginationOptions,
   ): Promise<Role[]> {
-    return this.roleRepository.find({
-      skip: (paginationOptions.page - 1) * paginationOptions.limit,
-      take: paginationOptions.limit,
-    });
+    try {
+      return await this.roleRepository.find({
+        skip: (paginationOptions.page - 1) * paginationOptions.limit,
+        take: paginationOptions.limit,
+      });
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
   }
 
-  findOne(condition: EntityCondition<Role>): Promise<NullableType<Role>> {
-    return this.roleRepository.findOne({
+  async findOne(condition: EntityCondition<Role>): Promise<NullableType<Role>> {
+    const role = await this.roleRepository.findOne({
+      where: condition,
+    });
+    if (!role) {
+      throw new ConflictException('cant find role');
+    }
+    return await this.roleRepository.findOne({
       where: condition,
     });
   }
 
-  create(data: CreateRoleDto): Promise<Role> {
-    return this.roleRepository.save(this.roleRepository.create(data));
+  async create(data: CreateRoleDto): Promise<Role> {
+    try {
+      return await this.roleRepository.save(this.roleRepository.create(data));
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
   }
 
-  update(data: DeepPartial<Role>, id: string): Promise<Role> {
-    return this.roleRepository.save(
+  async update(data: DeepPartial<Role>, id: string): Promise<Role> {
+    const role = await this.roleRepository.findOne({
+      where: {
+        id: id,
+      },
+    });
+    if (!role) {
+      throw new ConflictException('cant find role');
+    }
+    return await this.roleRepository.save(
       this.roleRepository.create({
         id,
         ...data,
@@ -43,6 +69,10 @@ export class RoleService {
   }
 
   async softDelete(id: string): Promise<void> {
-    await this.roleRepository.softDelete(id);
+    try {
+      await this.roleRepository.softDelete(id);
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
   }
 }

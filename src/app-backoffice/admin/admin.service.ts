@@ -1,4 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DeepPartial, Repository } from 'typeorm';
 import { Admin } from './entities/admin.entity';
@@ -14,28 +18,50 @@ export class AdminService {
     private adminsRepository: Repository<Admin>,
   ) {}
 
-  findManyWithPagination(
+  async findManyWithPagination(
     paginationOptions: IPaginationOptions,
   ): Promise<Admin[]> {
-    return this.adminsRepository.find({
+    return await this.adminsRepository.find({
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
     });
   }
 
-  findOne(condition: EntityCondition<Admin>): Promise<NullableType<Admin>> {
-    return this.adminsRepository.findOne({
+  async findOne(
+    condition: EntityCondition<Admin>,
+  ): Promise<NullableType<Admin>> {
+    const admin = await this.adminsRepository.findOne({
+      where: condition,
+    });
+    if (!admin) {
+      throw new ConflictException('Cant find admin');
+    }
+    return await this.adminsRepository.findOne({
       where: condition,
       relations: ['role'],
     });
   }
 
-  create(data: CreateAdminDto): Promise<Admin> {
-    return this.adminsRepository.save(this.adminsRepository.create(data));
+  async create(data: CreateAdminDto): Promise<Admin> {
+    try {
+      return await this.adminsRepository.save(
+        this.adminsRepository.create(data),
+      );
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
   }
 
-  update(id: string, payload: DeepPartial<Admin>): Promise<Admin> {
-    return this.adminsRepository.save(
+  async update(id: string, payload: DeepPartial<Admin>): Promise<Admin> {
+    const admin = await this.adminsRepository.findOne({
+      where: {
+        id: id,
+      },
+    });
+    if (!admin) {
+      throw new ConflictException('Cant find admin');
+    }
+    return await this.adminsRepository.save(
       this.adminsRepository.create({
         id,
         ...payload,
@@ -44,6 +70,10 @@ export class AdminService {
   }
 
   async softDelete(id: string): Promise<void> {
-    await this.adminsRepository.softDelete(id);
+    try {
+      await this.adminsRepository.softDelete(id);
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
   }
 }

@@ -61,8 +61,8 @@ export class AdminController {
   })
   @Get(':id')
   @HttpCode(HttpStatus.OK)
-  findBy(@Param('id') id: string): Promise<NullableType<Admin>> {
-    return this.adminService.findOne({ id: id });
+  async findBy(@Param('id') id: string): Promise<NullableType<Admin>> {
+    return await this.adminService.findOne({ id: id });
   }
 
   @SerializeOptions({
@@ -70,8 +70,8 @@ export class AdminController {
   })
   @Post('/register')
   @HttpCode(HttpStatus.CREATED)
-  create(@Body() createAdminDto: CreateAdminDto): Promise<Admin> {
-    return this.adminService.create(createAdminDto);
+  async create(@Body() createAdminDto: CreateAdminDto): Promise<Admin> {
+    return await this.adminService.create(createAdminDto);
   }
 
   @SerializeOptions({
@@ -79,16 +79,16 @@ export class AdminController {
   })
   @Put(':id')
   @HttpCode(HttpStatus.OK)
-  update(
+  async update(
     @Param('id') id: string,
     @Body() updateAdminDto: UpdateAdminDto,
   ): Promise<Admin> {
-    return this.adminService.update(id, updateAdminDto);
+    return await this.adminService.update(id, updateAdminDto);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('id') id: string): Promise<void> {
-    return this.adminService.softDelete(id);
+  async remove(@Param('id') id: string): Promise<void> {
+    return await this.adminService.softDelete(id);
   }
 }
