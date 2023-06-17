@@ -16,8 +16,8 @@ import {
 } from 'src/shared/utils/entity-helper';
 import { AuthProvidersEnum } from 'src/auth/auth-providers.enum';
 import { Exclude, Expose } from 'class-transformer';
-import { UserStatus } from '../status.enum';
-import { Address } from 'src/app-store/address/entities/address.entity';
+import { UserStatus } from '../app-store/user/status.enum';
+import { Address } from 'src/entities/address.entity';
 
 @Entity()
 export class User extends EntityHelper {

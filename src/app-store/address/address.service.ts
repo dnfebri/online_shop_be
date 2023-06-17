@@ -1,9 +1,9 @@
 import { Inject, Injectable, BadRequestException } from '@nestjs/common';
-import { Address } from './entities/address.entity';
+import { Address } from '../../entities/address.entity';
 import { Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { CreateAddressDto } from './dto/create-address.dto';
-import { User } from '../user/entities/user.entity';
+import { User } from '../../entities/user.entity';
 import { ShipperService } from 'src/vendor/shipper/shipper.service';
 import { UpdateAddressDto } from './dto/update-address.dto';
 
@@ -89,7 +89,7 @@ export class AddressService {
       throw new BadRequestException('Address not found');
     }
 
-    console.log(updateAddressDto.is_default);
+    console.log(updateAddressDto);
 
     if (updateAddressDto.is_default) {
       await this.addressRepository

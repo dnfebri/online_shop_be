@@ -3,5 +3,5 @@ import { CreateAddressDto } from './create-address.dto';
 
 export class UpdateAddressDto extends PartialType(CreateAddressDto) {
   @ApiProperty({ example: 1 })
-  is_default: boolean;
+  is_default: number;
 }
