@@ -1,0 +1,55 @@
+import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
+import {
+  Column,
+  Entity,
+  ManyToOne,
+  OneToMany,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
+import { Cart } from './cart.entity';
+import { Variant } from './variant.entity';
+import { OrderItem } from './orderItem.entity';
+import { Category } from './category.entity';
+
+@Entity()
+export class Product extends EntityHelper {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column({ type: 'json', nullable: true })
+  imgs: string;
+
+  @Column({ unique: true })
+  slug: string;
+
+  @Column()
+  name: string;
+
+  @Column()
+  stock: number;
+
+  @Column({ type: 'text' })
+  description: string;
+
+  @Column({
+    default: true,
+  })
+  is_active: boolean;
+
+  @Column(() => AuditTrail, { prefix: false })
+  auditTrail: AuditTrail;
+
+  @ManyToOne(() => Category, (category) => category.product, {
+    onDelete: 'CASCADE',
+  })
+  category: Category;
+
+  @OneToMany(() => Cart, (cart) => cart.product)
+  cart: Product[];
+
+  @OneToMany(() => Variant, (variant) => variant.product)
+  variant: Variant[];
+
+  @OneToMany(() => OrderItem, (orderItem) => orderItem.product)
+  orderItem: OrderItem[];
+}

@@ -13,6 +13,9 @@ export class Address extends EntityHelper {
   @Column()
   receiver: string;
 
+  @Column()
+  phone: string;
+
   @Column('json', { nullable: true })
   destination: {
     address: string;
