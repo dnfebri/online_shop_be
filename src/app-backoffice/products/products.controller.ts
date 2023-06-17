@@ -90,7 +90,7 @@ export class ProductsController {
 
   @HttpCode(HttpStatus.NO_CONTENT)
   @Delete(':id')
-  async remove(@Param() id: string) {
+  async remove(@Param('id') id: string) {
     return await this.productService.softDelete(id);
   }
 }

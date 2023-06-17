@@ -14,11 +14,11 @@ export class CreateProductDto {
   @IsNotEmpty()
   name: string;
 
-  @ApiProperty({ example: '69000' })
+  @ApiProperty({ example: 69000 })
   @IsNotEmpty()
   price: number;
 
-  @ApiProperty({ example: '69' })
+  @ApiProperty({ example: 69 })
   @IsNotEmpty()
   stock: number;
 }
