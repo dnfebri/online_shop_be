@@ -6,6 +6,7 @@ import {
   PrimaryGeneratedColumn,
   BeforeInsert,
   BeforeUpdate,
+  OneToMany,
 } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
 import {
@@ -16,6 +17,7 @@ import {
 import { AuthProvidersEnum } from 'src/auth/auth-providers.enum';
 import { Exclude, Expose } from 'class-transformer';
 import { UserStatus } from '../status.enum';
+import { Address } from 'src/app-store/address/entities/address.entity';
 
 @Entity()
 export class User extends EntityHelper {
@@ -91,4 +93,7 @@ export class User extends EntityHelper {
 
   @Column(() => DeletedTrail, { prefix: false })
   deletedTrail: DeletedTrail;
+
+  @OneToMany(() => Address, (address) => address.user)
+  address: Address[];
 }

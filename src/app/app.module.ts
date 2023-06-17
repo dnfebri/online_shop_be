@@ -32,6 +32,7 @@ import { CacheModule } from '@nestjs/cache-manager';
 import { SettingModule } from 'src/core/setting/setting.module';
 import { AppCacheModule } from 'src/core/cache/cache.module';
 import type { RedisClientOptions } from 'redis';
+import { AddressModule } from 'src/app-store/address/address.module';
 
 @Module({
   imports: [
@@ -107,6 +108,7 @@ import type { RedisClientOptions } from 'redis';
     VendorModule,
     AppCacheModule,
     SettingModule,
+    AddressModule,
   ],
   controllers: [AppController],
   providers: [AppService],

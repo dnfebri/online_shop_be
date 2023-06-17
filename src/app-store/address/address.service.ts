@@ -1,0 +1,148 @@
+import { Inject, Injectable, BadRequestException } from '@nestjs/common';
+import { Address } from './entities/address.entity';
+import { Repository } from 'typeorm';
+import { InjectRepository } from '@nestjs/typeorm';
+import { CreateAddressDto } from './dto/create-address.dto';
+import { User } from '../user/entities/user.entity';
+import { ShipperService } from 'src/vendor/shipper/shipper.service';
+import { UpdateAddressDto } from './dto/update-address.dto';
+
+@Injectable()
+export class AddressService {
+  constructor(
+    @InjectRepository(Address)
+    private addressRepository: Repository<Address>,
+  ) {}
+
+  @Inject(ShipperService)
+  private readonly shipperService: ShipperService;
+
+  async getAll(user: User): Promise<Address[]> {
+    return await this.addressRepository.find({
+      where: {
+        user: { id: user.id },
+      },
+    });
+  }
+
+  async create(
+    createAddressDto: CreateAddressDto,
+    user: User,
+  ): Promise<Address> {
+    const addresses = await this.addressRepository.count({
+      where: {
+        user: { id: user.id },
+      },
+    });
+
+    if (addresses >= 5) {
+      throw new BadRequestException('Maximum address is 5');
+    }
+
+    if (!addresses) {
+      Object.assign(createAddressDto, { is_default: true });
+    }
+
+    const data = await this.shipperService.getAreaById(
+      createAddressDto.area_id,
+    );
+
+    if (data && data.id) {
+      const destination = {
+        address: createAddressDto.address,
+        direction: createAddressDto.direction,
+        lat: createAddressDto.lat,
+        lng: createAddressDto.lng,
+        area_id: data.id,
+        area_name: data.name,
+        city_id: data.city.id,
+        city_name: data.city.name,
+        country_id: data.country.id,
+        country_name: data.country.name,
+        postcode: data.postcode,
+        province_id: data.province.id,
+        province_name: data.province.name,
+        suburb_id: data.suburb.id,
+        suburb_name: data.suburb.name,
+      };
+      Object.assign(createAddressDto, { user: user, destination: destination });
+    } else {
+      throw new BadRequestException('Area not found');
+    }
+
+    return this.addressRepository.save(createAddressDto);
+  }
+
+  async update(
+    id: number,
+    updateAddressDto: UpdateAddressDto,
+    user: User,
+  ): Promise<Address> {
+    const address = await this.addressRepository.findOne({
+      where: {
+        id: id,
+        user: { id: user.id },
+      },
+    });
+
+    if (!address) {
+      throw new BadRequestException('Address not found');
+    }
+
+    console.log(updateAddressDto.is_default);
+
+    if (updateAddressDto.is_default) {
+      await this.addressRepository
+        .createQueryBuilder()
+        .update(Address)
+        .set({ is_default: false })
+        .where({ user: { id: user.id } })
+        .execute();
+    }
+
+    if (updateAddressDto.area_id) {
+      const data = await this.shipperService.getAreaById(
+        updateAddressDto.area_id,
+      );
+
+      const destination = {
+        address: updateAddressDto.address,
+        direction: updateAddressDto.direction,
+        lat: updateAddressDto.lat,
+        lng: updateAddressDto.lng,
+        area_id: data.id,
+        area_name: data.name,
+        city_id: data.city.id,
+        city_name: data.city.name,
+        country_id: data.country.id,
+        country_name: data.country.name,
+        postcode: data.postcode,
+        province_id: data.province.id,
+        province_name: data.province.name,
+        suburb_id: data.suburb.id,
+        suburb_name: data.suburb.name,
+      };
+
+      Object.assign(updateAddressDto, { destination: destination });
+    }
+
+    Object.assign(address, updateAddressDto);
+
+    return this.addressRepository.save(address);
+  }
+
+  async delete(id: number, user: User): Promise<Address> {
+    const address = await this.addressRepository.findOne({
+      where: {
+        id: id,
+        user: { id: user.id },
+      },
+    });
+
+    if (!address) {
+      throw new BadRequestException('Address not found');
+    }
+
+    return await this.addressRepository.remove(address);
+  }
+}
