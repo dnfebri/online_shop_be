@@ -39,6 +39,7 @@ import { ProductsModule } from 'src/app-backoffice/products/products.module';
 import { ProductVariantsModule } from 'src/app-backoffice/product-variants/product-variants.module';
 import { CategoriesModule } from 'src/app-backoffice/categories/categories.module';
 import { ShippingsModule } from 'src/app-backoffice/shippings/shippings.module';
+import { PaymentsModule } from 'src/app-backoffice/payments/payments.module';
 
 @Module({
   imports: [
@@ -121,6 +122,7 @@ import { ShippingsModule } from 'src/app-backoffice/shippings/shippings.module';
     ProductVariantsModule,
     CategoriesModule,
     ShippingsModule,
+    PaymentsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

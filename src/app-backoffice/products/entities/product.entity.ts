@@ -7,10 +7,10 @@ import {
   OneToMany,
   ManyToOne,
 } from 'typeorm';
-import { ProductStatus } from './product-status.enum';
 import { Expose } from 'class-transformer';
 import { ProductVariants } from 'src/app-backoffice/product-variants/entities/product-variant.entity';
 import { Categories } from 'src/app-backoffice/categories/entities/categories.entity';
+import { ProductStatus } from './product-status.enum';
 
 @Entity()
 export class Products {
