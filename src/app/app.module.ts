@@ -33,6 +33,7 @@ import { SettingModule } from 'src/core/setting/setting.module';
 import { AppCacheModule } from 'src/core/cache/cache.module';
 import type { RedisClientOptions } from 'redis';
 import { AddressModule } from 'src/app-store/address/address.module';
+import { RegionModule } from 'src/app-store/region/region.module';
 
 @Module({
   imports: [
@@ -109,6 +110,7 @@ import { AddressModule } from 'src/app-store/address/address.module';
     AppCacheModule,
     SettingModule,
     AddressModule,
+    RegionModule,
   ],
   controllers: [AppController],
   providers: [AppService],
