@@ -23,13 +23,13 @@ export class ShipperService {
   }
 
   async getProvinces() {
-    const shipperApiKey = await this.settingService.findOne({ key: 'shipper' });
+    const apikey: string = await this.settingService.findByKey('shipper');
 
     return await lastValueFrom(
       this.httpService
         .get(this.HOSTNAME + '/v3/location/provinces?country_id=228&limit=40', {
           headers: {
-            'x-api-key': shipperApiKey?.value,
+            'x-api-key': apikey,
           },
         })
         .pipe(
@@ -43,15 +43,19 @@ export class ShipperService {
   }
 
   async getCitiesByProvince(province_id: number) {
-    const shipperApiKey = await this.settingService.findOne({ key: 'shipper' });
+    const apikey: string = await this.settingService.findByKey('shipper');
 
     return await lastValueFrom(
       this.httpService
-        .get(this.HOSTNAME + `/v3/location/province/${province_id}/cities`, {
-          headers: {
-            'x-api-key': shipperApiKey?.value,
+        .get(
+          this.HOSTNAME +
+            `/v3/location/province/${province_id}/cities?limit=100`,
+          {
+            headers: {
+              'x-api-key': apikey,
+            },
           },
-        })
+        )
         .pipe(
           map((response) => response.data.data),
           catchError((error: AxiosError) => {
@@ -63,13 +67,13 @@ export class ShipperService {
   }
 
   async getSuburbsByCity(city_id: number) {
-    const shipperApiKey = await this.settingService.findOne({ key: 'shipper' });
+    const apikey: string = await this.settingService.findByKey('shipper');
 
     return await lastValueFrom(
       this.httpService
-        .get(this.HOSTNAME + `/v3/location/city/${city_id}/suburbs`, {
+        .get(this.HOSTNAME + `/v3/location/city/${city_id}/suburbs?limit=100`, {
           headers: {
-            'x-api-key': shipperApiKey?.value,
+            'x-api-key': apikey,
           },
         })
         .pipe(
@@ -83,15 +87,18 @@ export class ShipperService {
   }
 
   async getAreaBySuburbs(suburb_id: number) {
-    const shipperApiKey = await this.settingService.findOne({ key: 'shipper' });
+    const apikey: string = await this.settingService.findByKey('shipper');
 
     return await lastValueFrom(
       this.httpService
-        .get(this.HOSTNAME + `/v3/location/suburb/${suburb_id}/areas`, {
-          headers: {
-            'x-api-key': shipperApiKey?.value,
+        .get(
+          this.HOSTNAME + `/v3/location/suburb/${suburb_id}/areas?limit=100`,
+          {
+            headers: {
+              'x-api-key': apikey,
+            },
           },
-        })
+        )
         .pipe(
           map((response) => response.data.data),
           catchError((error: AxiosError) => {
@@ -103,19 +110,18 @@ export class ShipperService {
   }
 
   async getAreaById(area_id: number) {
-    const shipperApiKey = await this.settingService.findOne({ key: 'shipper' });
+    const apikey: string = await this.settingService.findByKey('shipper');
 
     return await lastValueFrom(
       this.httpService
         .get(this.HOSTNAME + `/v3/location/area/${area_id}`, {
           headers: {
-            'x-api-key': shipperApiKey?.value,
+            'x-api-key': apikey,
           },
         })
         .pipe(
           map((response) => response.data.data),
           catchError((error: AxiosError) => {
-            console.log(shipperApiKey);
             this.logger.error(error.message);
             return Promise.resolve();
           }),

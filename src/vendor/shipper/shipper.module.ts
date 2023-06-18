@@ -1,11 +1,10 @@
 import { Global, Module } from '@nestjs/common';
 import { ShipperService } from './shipper.service';
 import { HttpModule } from '@nestjs/axios';
-import { SettingModule } from 'src/core/setting/setting.module';
 
 @Global()
 @Module({
-  imports: [HttpModule, SettingModule],
+  imports: [HttpModule],
   providers: [ShipperService],
   exports: [ShipperService],
 })
