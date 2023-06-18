@@ -23,6 +23,9 @@ export class Variant extends EntityHelper {
   @Column()
   stock: number;
 
+  @Column()
+  price: number;
+
   @Column(() => AuditTrail, { prefix: false })
   auditTrail: AuditTrail;
 
