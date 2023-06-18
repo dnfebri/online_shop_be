@@ -12,7 +12,7 @@ export class Cart extends EntityHelper {
   @Column()
   qty: number;
 
-  @Column()
+  @Column({ nullable: true })
   note: string;
 
   @Column({
