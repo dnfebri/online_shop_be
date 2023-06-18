@@ -33,7 +33,7 @@ export class CreateUserDto {
 
   provider?: string;
 
-  socialId?: string | null;
+  social_id?: string | null;
 
   hash?: string | null;
 

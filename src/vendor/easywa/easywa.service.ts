@@ -12,25 +12,35 @@ import {
 import { catchError, lastValueFrom, map } from 'rxjs';
 import { EasywaEndpoint } from './endpoint.enum';
 import { AxiosError } from 'axios';
+import { SettingService } from 'src/core/setting/setting.service';
+import { CACHE_KEY_SETTING } from 'src/shared/constants';
+import { formatString } from 'src/shared/utils/string';
 
 @Injectable()
 export class EasywaService {
   private readonly logger = new Logger(EasywaService.name);
   private readonly HOSTNAME = 'https://api.easywa.id';
+  private readonly CACHE_KEY = formatString(
+    CACHE_KEY_SETTING.KEY,
+    CACHE_KEY_SETTING.EASYWA,
+  );
 
-  constructor(private readonly httpService: HttpService) {}
+  constructor(
+    private readonly httpService: HttpService,
+    private readonly settingService: SettingService,
+  ) {}
 
-  async getStatus({
-    email,
-    secretKey,
-  }: EasywaAuth): Promise<EasywaResponse | void> {
-    if (!email && !secretKey) return;
+  async getStatus(): Promise<EasywaResponse | void> {
+    const setting = await this.settingService.findByKey<EasywaAuth>(
+      this.CACHE_KEY,
+    );
+    if (!setting.email && !setting['secret-key']) return;
     return await lastValueFrom(
       this.httpService
         .get<EasywaResponse>(this.HOSTNAME + EasywaEndpoint.STATUS, {
           headers: {
-            email: email.trim(),
-            'secret-key': secretKey.trim(),
+            email: setting.email.trim(),
+            'secret-key': setting['secret-key'].trim(),
           },
         })
         .pipe(
@@ -43,11 +53,11 @@ export class EasywaService {
     );
   }
 
-  async checkNumber(
-    { email, secretKey }: EasywaAuth,
-    phone: string,
-  ): Promise<EasywaResponseCheckNumber | void> {
-    if (!email && !secretKey) return;
+  async checkNumber(phone: string): Promise<EasywaResponseCheckNumber | void> {
+    const setting = await this.settingService.findByKey<EasywaAuth>(
+      this.CACHE_KEY,
+    );
+    if (!setting.email && !setting['secret-key']) return;
     return await lastValueFrom(
       this.httpService
         .post<EasywaResponseCheckNumber>(
@@ -57,8 +67,8 @@ export class EasywaService {
           },
           {
             headers: {
-              email: email.trim(),
-              'secret-key': secretKey.trim(),
+              email: setting.email.trim(),
+              'secret-key': setting['secret-key'].trim(),
             },
           },
         )
@@ -73,10 +83,12 @@ export class EasywaService {
   }
 
   async sendMessage(
-    { email, secretKey }: EasywaAuth,
     payload: EasywaSendMessagePayload,
   ): Promise<EasywaResponseSendMessage | void> {
-    if (!email && !secretKey) return;
+    const setting = await this.settingService.findByKey<EasywaAuth>(
+      this.CACHE_KEY,
+    );
+    if (!setting.email && !setting['secret-key']) return;
     return await lastValueFrom(
       this.httpService
         .post<EasywaResponseSendMessage>(
@@ -84,8 +96,8 @@ export class EasywaService {
           payload,
           {
             headers: {
-              email: email.trim(),
-              'secret-key': secretKey.trim(),
+              email: setting.email.trim(),
+              'secret-key': setting['secret-key'].trim(),
             },
           },
         )
@@ -100,10 +112,12 @@ export class EasywaService {
   }
 
   async sendMessageGroup(
-    { email, secretKey }: EasywaAuth,
     payload: EasywaSendMessageGroupPayload,
   ): Promise<EasywaResponseSendGroup | void> {
-    if (!email && !secretKey) return;
+    const setting = await this.settingService.findByKey<EasywaAuth>(
+      this.CACHE_KEY,
+    );
+    if (!setting.email && !setting['secret-key']) return;
     return await lastValueFrom(
       this.httpService
         .post<EasywaResponseSendGroup>(
@@ -111,8 +125,8 @@ export class EasywaService {
           payload,
           {
             headers: {
-              email: email.trim(),
-              'secret-key': secretKey.trim(),
+              email: setting.email.trim(),
+              'secret-key': setting['secret-key'].trim(),
             },
           },
         )

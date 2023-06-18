@@ -1,6 +1,6 @@
 export interface EasywaAuth {
   email: string;
-  secretKey: string;
+  'secret-key': string;
 }
 
 export interface EasywaResponse {

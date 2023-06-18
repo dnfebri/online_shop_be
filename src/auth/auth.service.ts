@@ -140,7 +140,7 @@ export class AuthService {
     });
 
     user = await this.usersService.findOne({
-      socialId: socialData.id,
+      social_id: socialData.id,
       provider: authProvider,
     });
 
@@ -156,7 +156,7 @@ export class AuthService {
         email: socialEmail ?? null,
         name:
           socialData.firstName ?? socialEmail ?? '' + socialData.lastName ?? '',
-        socialId: socialData.id,
+        social_id: socialData.id,
         provider: authProvider,
         phone: '',
         status: UserStatus.ACTIVE,
@@ -212,7 +212,7 @@ export class AuthService {
 
     user.hash = null;
     user.status = UserStatus.ACTIVE;
-    user.activatedAt = new Date();
+    user.activated_at = new Date();
     await user.save();
     await this.cacheService.remove(cacheKey);
   }
