@@ -6,6 +6,7 @@ import { CreateAddressDto } from './dto/create-address.dto';
 import { User } from '../../entities/user.entity';
 import { ShipperService } from 'src/vendor/shipper/shipper.service';
 import { UpdateAddressDto } from './dto/update-address.dto';
+import { NullableType } from 'src/shared/types/nullable.type';
 
 @Injectable()
 export class AddressService {
@@ -16,6 +17,15 @@ export class AddressService {
 
   @Inject(ShipperService)
   private readonly shipperService: ShipperService;
+
+  async findOne(id: number, user: User): Promise<NullableType<Address>> {
+    return await this.addressRepository.findOne({
+      where: {
+        id: id,
+        user: { id: user.id },
+      },
+    });
+  }
 
   async getAll(user: User): Promise<Address[]> {
     return await this.addressRepository.find({
@@ -78,18 +88,15 @@ export class AddressService {
     updateAddressDto: UpdateAddressDto,
     user: User,
   ): Promise<Address> {
-    const address = await this.addressRepository.findOne({
-      where: {
-        id: id,
-        user: { id: user.id },
-      },
-    });
+    const address = await this.findOne(id, user);
 
     if (!address) {
       throw new BadRequestException('Address not found');
     }
 
-    console.log(updateAddressDto);
+    if (address.is_default && !updateAddressDto.is_default) {
+      throw new BadRequestException('must have 1 default address');
+    }
 
     if (updateAddressDto.is_default) {
       await this.addressRepository
@@ -132,15 +139,14 @@ export class AddressService {
   }
 
   async delete(id: number, user: User): Promise<Address> {
-    const address = await this.addressRepository.findOne({
-      where: {
-        id: id,
-        user: { id: user.id },
-      },
-    });
+    const address = await this.findOne(id, user);
 
     if (!address) {
       throw new BadRequestException('Address not found');
+    }
+
+    if (address.is_default) {
+      throw new BadRequestException('Cannot delete default address');
     }
 
     return await this.addressRepository.remove(address);

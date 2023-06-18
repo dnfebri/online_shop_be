@@ -17,6 +17,7 @@ import { UpdateAddressDto } from './dto/update-address.dto';
 import { SessionUser } from 'src/shared/decorators/user.decorator';
 import { User } from '../../entities/user.entity';
 import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
+import { NullableType } from 'src/shared/types/nullable.type';
 
 @ApiBearerAuth()
 @UseGuards(AuthGuard('jwt'))
@@ -31,6 +32,14 @@ export class AddressController {
   @Get()
   async find(@SessionUser() user: User): Promise<OkResponse<Address[]>> {
     return okTransform(await this.addressService.getAll(user));
+  }
+
+  @Get(':id')
+  async findOne(
+    @Param('id') id: number,
+    @SessionUser() user: User,
+  ): Promise<OkResponse<NullableType<Address>>> {
+    return okTransform(await this.addressService.findOne(id, user));
   }
 
   @Post()

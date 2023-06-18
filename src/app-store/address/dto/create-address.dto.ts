@@ -10,6 +10,10 @@ export class CreateAddressDto {
   @IsNotEmpty()
   receiver: string;
 
+  @ApiProperty({ example: '08123456789' })
+  @IsNotEmpty()
+  phone: string;
+
   @ApiProperty({ example: 482 })
   @IsNotEmpty()
   area_id: number;
@@ -29,4 +33,7 @@ export class CreateAddressDto {
   @ApiProperty({ example: '104.12312312' })
   @IsNotEmpty()
   lng: string;
+
+  @ApiProperty({ default: false, readOnly: true })
+  is_default: boolean;
 }
