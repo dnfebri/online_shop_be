@@ -1,0 +1,60 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { AuthGuard } from '@nestjs/passport';
+import { SessionUser } from 'src/shared/decorators/user.decorator';
+import { User } from '../../entities/user.entity';
+import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
+import { CartService } from './cart.service';
+import { Cart } from 'src/entities/cart.entity';
+import { CreateCartDto } from './dto/create-cart.dto';
+import { UpdateCartDto } from './dto/update-cart.dto';
+
+@ApiBearerAuth()
+@UseGuards(AuthGuard('jwt'))
+@ApiTags('Cart')
+@Controller({
+  path: 'cart',
+  version: '1',
+})
+export class CartController {
+  constructor(private readonly cartService: CartService) {}
+
+  @Get()
+  async find(@SessionUser() user: User): Promise<OkResponse<Cart[]>> {
+    return okTransform(await this.cartService.getAll(user));
+  }
+
+  @Post()
+  async create(
+    @Body() createCartDto: CreateCartDto,
+    @SessionUser() user: User,
+  ): Promise<OkResponse<Cart>> {
+    return okTransform(await this.cartService.create(createCartDto, user));
+  }
+
+  @Patch(':id')
+  async update(
+    @Param('id') id: number,
+    @Body() updateCartDto: UpdateCartDto,
+    @SessionUser() user: User,
+  ): Promise<OkResponse<Cart>> {
+    return okTransform(await this.cartService.update(id, updateCartDto, user));
+  }
+
+  @Delete(':id')
+  async remove(
+    @Param('id') id: number,
+    @SessionUser() user: User,
+  ): Promise<OkResponse<Cart>> {
+    return okTransform(await this.cartService.delete(id, user));
+  }
+}

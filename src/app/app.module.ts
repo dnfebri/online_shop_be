@@ -34,6 +34,7 @@ import { AppCacheModule } from 'src/core/cache/cache.module';
 import type { RedisClientOptions } from 'redis';
 import { AddressModule } from 'src/app-store/address/address.module';
 import { RegionModule } from 'src/app-store/region/region.module';
+import { CartModule } from 'src/app-store/cart/cart.module';
 
 @Module({
   imports: [
@@ -111,6 +112,7 @@ import { RegionModule } from 'src/app-store/region/region.module';
     SettingModule,
     AddressModule,
     RegionModule,
+    CartModule,
   ],
   controllers: [AppController],
   providers: [AppService],
