@@ -1,0 +1,54 @@
+import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
+import {
+  Column,
+  Entity,
+  ManyToOne,
+  OneToOne,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
+import { Product } from './product.entity';
+import { Order } from './order.entity';
+import { Reward } from './reward.entity';
+
+@Entity()
+export class OrderItem extends EntityHelper {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column()
+  name: string;
+
+  @Column()
+  price: number;
+
+  @Column()
+  qty: number;
+
+  @Column()
+  amount: number;
+
+  @Column({ nullable: true })
+  note: string;
+
+  @Column({ type: 'json', nullable: true })
+  product_info: {
+    imgs: object;
+    category: string;
+    description: string;
+    rewards: object;
+  };
+
+  @Column(() => AuditTrail, { prefix: false })
+  auditTrail: AuditTrail;
+
+  @ManyToOne(() => Order, (order) => order.orderItem)
+  order: Order;
+
+  @ManyToOne(() => Product, (product) => product.orderItem, {
+    onDelete: 'SET NULL',
+  })
+  product: Product;
+
+  @OneToOne(() => Reward, (reward) => reward.user)
+  reward: Reward[];
+}

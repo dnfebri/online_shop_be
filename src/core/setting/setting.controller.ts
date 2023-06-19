@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   HttpCode,
   HttpStatus,
@@ -28,12 +29,18 @@ export class SettingController {
 
   @Get('/:key')
   async findByKey(@Param('key') key: string): Promise<OkResponse<Setting>> {
+    if (process.env.NODE_ENV !== 'development') {
+      throw new ForbiddenException('Environment not permitted');
+    }
     return okTransform(await this.settingService.findByKey(key));
   }
 
   @Post('/:key')
   @HttpCode(HttpStatus.NO_CONTENT)
   async save(@Body() payload: SaveSettingDto): Promise<OkResponse<void>> {
+    if (process.env.NODE_ENV !== 'development') {
+      throw new ForbiddenException('Environment not permitted');
+    }
     return okTransform(
       await this.settingService.save(payload),
       undefined,
