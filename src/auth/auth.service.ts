@@ -328,6 +328,12 @@ export class AuthService {
     });
   }
 
+  async adminDetail(id: string): Promise<NullableType<Admin>> {
+    return this.adminService.findOne({
+      id,
+    });
+  }
+
   async update(
     user: User,
     userDto: AuthUpdateDto,

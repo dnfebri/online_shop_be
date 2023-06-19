@@ -116,6 +116,19 @@ export class AuthController {
   @SerializeOptions({
     groups: ['me'],
   })
+  @Get('/admin/me')
+  @UseGuards(AuthGuard('jwt'))
+  @HttpCode(HttpStatus.OK)
+  async admin(
+    @SessionUser() user: User,
+  ): Promise<OkResponse<NullableType<Admin>>> {
+    return okTransform(await this.service.adminDetail(user.id));
+  }
+
+  @ApiBearerAuth()
+  @SerializeOptions({
+    groups: ['me'],
+  })
   @Patch('/user/me')
   @UseGuards(AuthGuard('jwt'))
   @HttpCode(HttpStatus.OK)

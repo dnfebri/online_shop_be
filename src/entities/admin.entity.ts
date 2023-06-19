@@ -3,7 +3,6 @@ import {
   Entity,
   PrimaryGeneratedColumn,
   Column,
-  Index,
   BeforeInsert,
   BeforeUpdate,
   ManyToOne,
@@ -22,17 +21,12 @@ export class Admin extends EntityHelper {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Index()
   @Column()
-  @Expose({ groups: ['admin'] })
-  role_id: string;
-
-  @Column()
-  @Expose({ groups: ['admin'] })
+  @Expose({ groups: ['me'] })
   name: string;
 
-  @Column()
-  @Expose({ groups: ['admin'] })
+  @Column({ unique: true })
+  @Expose({ groups: ['me'] })
   email: string;
 
   @Column()
@@ -60,7 +54,9 @@ export class Admin extends EntityHelper {
   deleted_trail: DeletedTrail;
 
   @Expose({ groups: ['admin'] })
-  @ManyToOne(() => Role, (role) => role.admin)
+  @ManyToOne(() => Role, (role) => role.admin, {
+    nullable: true,
+  })
   @JoinColumn()
   role: Role;
 }
