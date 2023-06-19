@@ -28,6 +28,9 @@ export class Product extends EntityHelper {
   @Column()
   stock: number;
 
+  @Column()
+  price: number;
+
   @Column({ type: 'text' })
   description: string;
 

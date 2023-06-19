@@ -44,6 +44,8 @@ import { NotificationsModule } from 'src/app-backoffice/notifications/notificati
 import { AddressModule } from 'src/app-store/address/address.module';
 import { RegionModule } from 'src/app-store/region/region.module';
 import { CartModule } from 'src/app-store/cart/cart.module';
+import { CategoryModule } from 'src/app-store/category/category.module';
+import { ProductModule } from 'src/app-store/product/product.module';
 
 @Module({
   imports: [
@@ -131,6 +133,8 @@ import { CartModule } from 'src/app-store/cart/cart.module';
     AddressModule,
     RegionModule,
     CartModule,
+    CategoryModule,
+    ProductModule,
   ],
   controllers: [AppController],
   providers: [AppService],

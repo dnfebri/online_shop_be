@@ -1,0 +1,89 @@
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Product } from 'src/entities/product.entity';
+import { NullableType } from 'src/shared/types/nullable.type';
+import { Repository } from 'typeorm';
+import { FilterProductDto } from './dto/filter-product.dto';
+import { CategoryService } from '../category/category.service';
+
+@Injectable()
+export class ProductService {
+  constructor(
+    @InjectRepository(Product)
+    private productRepository: Repository<Product>,
+    private readonly categoryService: CategoryService,
+  ) {}
+
+  async findOne(id: number): Promise<NullableType<Product>> {
+    return await this.productRepository.findOne({
+      where: { id },
+    });
+  }
+
+  async findOneBySlug(slug: string): Promise<NullableType<any>> {
+    const product = await this.productRepository.findOneBy({ slug: slug });
+
+    if (!product) {
+      throw new BadRequestException('Product not found');
+    }
+
+    const query = await this.productRepository
+      .createQueryBuilder('product')
+      .leftJoinAndSelect('product.variant', 'variant')
+      .where('product.id = :productId', { productId: product?.id })
+      .getOne();
+
+    const categories = await this.categoryService.nestedTree(1);
+
+    return { ...query, categories };
+  }
+
+  async findFiltered(filter: FilterProductDto): Promise<Product[]> {
+    const product = this.productRepository
+      .createQueryBuilder('product')
+      .where('is_active = 1');
+
+    if (filter.search) {
+      const keywords = filter.search.replace(/[^0-9a-zA-Z ]/g, '').split(' ');
+
+      if (keywords.length > 1) {
+        keywords.forEach((keyword: string) => {
+          product.andWhere('product.name REGEXP :keyword', {
+            keyword: `\\b${keyword}\\b`,
+          });
+        });
+      } else {
+        product.andWhere('product.name LIKE :keyword', {
+          keyword: `%${filter.search}%`,
+        });
+      }
+    }
+
+    if (filter.ct) {
+      const categoryIds = (
+        await this.categoryService.nestedTree(filter.ct)
+      ).map((res) => res.id);
+      product.andWhere('product.category_id IN (:...categoryIds)', {
+        categoryIds: categoryIds,
+      });
+    }
+
+    if (filter.pmin) {
+      product.andWhere('product.price >= :pmin', { pmin: filter.pmin });
+    }
+
+    if (filter.pmax) {
+      product.andWhere('product.price <= :pmax', { pmax: filter.pmax });
+    }
+
+    if (filter.ob == 2) {
+      product.orderBy('price', 'ASC');
+    } else if (filter.ob == 3) {
+      product.orderBy('price', 'DESC');
+    } else {
+      product.orderBy('id', 'DESC');
+    }
+
+    return await product.getMany();
+  }
+}
