@@ -10,6 +10,7 @@ import { UsersModule } from 'src/app-store/user/user.module';
 import { MailModule } from 'src/core/mail/mail.module';
 import { IsExist } from 'src/shared/validators/is-exists.validator';
 import { IsNotExist } from 'src/shared/validators/is-not-exists.validator';
+import { AuthListener } from './listeners';
 
 @Module({
   imports: [
@@ -28,7 +29,14 @@ import { IsNotExist } from 'src/shared/validators/is-not-exists.validator';
     }),
   ],
   controllers: [AuthController],
-  providers: [IsExist, IsNotExist, AuthService, JwtStrategy, AnonymousStrategy],
+  providers: [
+    IsExist,
+    IsNotExist,
+    AuthService,
+    JwtStrategy,
+    AnonymousStrategy,
+    ...AuthListener,
+  ],
   exports: [AuthService],
 })
 export class AuthModule {}

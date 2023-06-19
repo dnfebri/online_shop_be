@@ -33,6 +33,7 @@ import { SettingModule } from 'src/core/setting/setting.module';
 import { AppCacheModule } from 'src/core/cache/cache.module';
 import type { RedisClientOptions } from 'redis';
 import { AddressModule } from 'src/app-store/address/address.module';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 
 @Module({
   imports: [
@@ -50,6 +51,10 @@ import { AddressModule } from 'src/app-store/address/address.module';
         cacheConfig,
       ],
       envFilePath: ['.env'],
+    }),
+    EventEmitterModule.forRoot({
+      global: true,
+      verboseMemoryLeak: true,
     }),
     CacheModule.registerAsync<RedisClientOptions>({
       isGlobal: true,
