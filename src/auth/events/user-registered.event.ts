@@ -1,4 +1,4 @@
-import { User } from 'src/app-store/user/entities/user.entity';
+import { User } from 'src/entities/user.entity';
 
 export class UserRegisteredEvent {
   data: User;
