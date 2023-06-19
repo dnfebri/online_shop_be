@@ -53,7 +53,7 @@ export class CategoriesService {
     }
     return await this.categoriesRepository.findOne({
       where: condition,
-      relations: ['products'],
+      relations: ['product'],
     });
   }
 

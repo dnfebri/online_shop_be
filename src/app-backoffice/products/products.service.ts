@@ -36,7 +36,7 @@ export class ProductService {
     }
     return await this.productRepository.findOne({
       where: id,
-      relations: ['pVariants', 'category'],
+      relations: ['variant', 'category'],
     });
   }
 

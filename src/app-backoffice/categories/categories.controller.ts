@@ -18,7 +18,6 @@ import { CreateCategoryDto } from './dto/create-categories.dto';
 import { CategoriesService } from './categories.service';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
-// import { Categories } from './entities/categories.entity';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { UpdateCategoryDto } from './dto/update-categories.dto';
