@@ -20,7 +20,7 @@ import { UpdateUserDto } from './dto/update-user.dto';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
-import { User } from './entities/user.entity';
+import { User } from '../../entities/user.entity';
 import { InfinityPaginationResultType } from '../../shared/types/infinity-pagination-result.type';
 import { NullableType } from '../../shared/types/nullable.type';
 

@@ -1,0 +1,40 @@
+import { Expose } from 'class-transformer';
+import { Admin } from 'src/app-backoffice/admin/entities/admin.entity';
+import { AuditTrail, DeletedTrail } from 'src/shared/utils/entity-helper';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  OneToMany,
+  JoinColumn,
+} from 'typeorm';
+
+@Entity()
+export class Role {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Expose({ groups: ['admin'] })
+  @Column()
+  name: string;
+
+  @Expose({ groups: ['admin'] })
+  @Column('simple-json', { nullable: true })
+  permission: {
+    name: string;
+    isActive: boolean;
+  };
+
+  @Expose({ groups: ['admin'] })
+  @Column(() => AuditTrail, { prefix: false })
+  auditTrail: AuditTrail;
+
+  @Expose({ groups: ['admin'] })
+  @Column(() => DeletedTrail, { prefix: false })
+  deletedTrail: DeletedTrail;
+
+  @Expose({ groups: ['admin'] })
+  @OneToMany(() => Admin, (admin) => admin.role)
+  @JoinColumn()
+  admin: Admin[];
+}

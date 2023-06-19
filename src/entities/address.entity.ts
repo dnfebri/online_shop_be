@@ -1,4 +1,4 @@
-import { User } from 'src/app-store/user/entities/user.entity';
+import { User } from 'src/entities/user.entity';
 import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
 import { Column, Entity, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
 
@@ -12,6 +12,9 @@ export class Address extends EntityHelper {
 
   @Column()
   receiver: string;
+
+  @Column()
+  phone: string;
 
   @Column('json', { nullable: true })
   destination: {

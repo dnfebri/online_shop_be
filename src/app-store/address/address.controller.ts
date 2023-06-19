@@ -12,10 +12,12 @@ import { AddressService } from './address.service';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
 import { CreateAddressDto } from './dto/create-address.dto';
-import { Address } from './entities/address.entity';
+import { Address } from '../../entities/address.entity';
 import { UpdateAddressDto } from './dto/update-address.dto';
 import { SessionUser } from 'src/shared/decorators/user.decorator';
-import { User } from '../user/entities/user.entity';
+import { User } from '../../entities/user.entity';
+import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
+import { NullableType } from 'src/shared/types/nullable.type';
 
 @ApiBearerAuth()
 @UseGuards(AuthGuard('jwt'))
@@ -28,8 +30,16 @@ export class AddressController {
   constructor(private readonly addressService: AddressService) {}
 
   @Get()
-  find(@SessionUser() user: User): Promise<Address[]> {
-    return this.addressService.getAll(user);
+  async find(@SessionUser() user: User): Promise<OkResponse<Address[]>> {
+    return okTransform(await this.addressService.getAll(user));
+  }
+
+  @Get(':id')
+  async findOne(
+    @Param('id') id: number,
+    @SessionUser() user: User,
+  ): Promise<OkResponse<NullableType<Address>>> {
+    return okTransform(await this.addressService.findOne(id, user));
   }
 
   @Post()
@@ -41,16 +51,21 @@ export class AddressController {
   }
 
   @Patch(':id')
-  update(
+  async update(
     @Param('id') id: number,
     @Body() updateAddressDto: UpdateAddressDto,
     @SessionUser() user: User,
-  ): Promise<Address> {
-    return this.addressService.update(id, updateAddressDto, user);
+  ): Promise<OkResponse<Address>> {
+    return okTransform(
+      await this.addressService.update(id, updateAddressDto, user),
+    );
   }
 
   @Delete(':id')
-  remove(@Param('id') id: number, @SessionUser() user: User): Promise<Address> {
-    return this.addressService.delete(id, user);
+  async remove(
+    @Param('id') id: number,
+    @SessionUser() user: User,
+  ): Promise<OkResponse<Address>> {
+    return okTransform(await this.addressService.delete(id, user));
   }
 }

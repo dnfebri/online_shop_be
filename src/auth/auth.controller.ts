@@ -18,7 +18,7 @@ import { AuthResetPasswordDto } from './dto/auth-reset-password.dto';
 import { AuthUpdateDto } from './dto/auth-update.dto';
 import { AuthGuard } from '@nestjs/passport';
 import { AuthRegisterLoginDto } from './dto/auth-register-login.dto';
-import { User } from '../app-store/user/entities/user.entity';
+import { User } from '../entities/user.entity';
 import { NullableType } from '../shared/types/nullable.type';
 import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
 import { SessionUser } from 'src/shared/decorators/user.decorator';

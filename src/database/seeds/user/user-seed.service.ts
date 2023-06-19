@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { User } from 'src/app-store/user/entities/user.entity';
+import { User } from 'src/entities/user.entity';
 import { UserStatus } from 'src/app-store/user/status.enum';
 import { Repository } from 'typeorm';
 
