@@ -1,9 +1,13 @@
 import { Expose } from 'class-transformer';
 import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
-import { AuditTrail, DeletedTrail } from 'src/shared/utils/entity-helper';
+import {
+  AuditTrail,
+  DeletedTrail,
+  EntityHelper,
+} from 'src/shared/utils/entity-helper';
 
 @Entity()
-export class Shippings {
+export class ShippingExpeditions extends EntityHelper {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 

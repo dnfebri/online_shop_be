@@ -4,21 +4,21 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Payments } from './entities/payments.entity';
 import { Repository } from 'typeorm';
 import { CreatePaymentDto } from './dto/create-payments.dto';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { UpdatePaymentDto } from './dto/update-payments.dto';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
+import { PaymentChannels } from 'src/entities/payment_channels.entity';
 
 @Injectable()
 export class PaymentsService {
   constructor(
-    @InjectRepository(Payments)
-    private paymentRepository: Repository<Payments>,
+    @InjectRepository(PaymentChannels)
+    private paymentRepository: Repository<PaymentChannels>,
   ) {}
 
-  async create(data: CreatePaymentDto): Promise<Payments> {
+  async create(data: CreatePaymentDto): Promise<PaymentChannels> {
     try {
       return await this.paymentRepository.save(
         this.paymentRepository.create(data),
@@ -30,7 +30,7 @@ export class PaymentsService {
 
   async findManyWithPagination(
     paginationOptions: IPaginationOptions,
-  ): Promise<Payments[]> {
+  ): Promise<PaymentChannels[]> {
     try {
       return await this.paymentRepository.find({
         skip: (paginationOptions.page - 1) * paginationOptions.limit,
@@ -41,7 +41,7 @@ export class PaymentsService {
     }
   }
 
-  async findById(condition: EntityCondition<Payments>) {
+  async findById(condition: EntityCondition<PaymentChannels>) {
     const payment = this.paymentRepository.findOne({
       where: condition,
     });
@@ -53,7 +53,7 @@ export class PaymentsService {
     });
   }
 
-  async update(data: UpdatePaymentDto, id: string): Promise<Payments> {
+  async update(data: UpdatePaymentDto, id: string): Promise<PaymentChannels> {
     const payment = await this.paymentRepository.findOne({
       where: {
         id: id,

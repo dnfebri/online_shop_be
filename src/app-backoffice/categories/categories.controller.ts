@@ -18,11 +18,12 @@ import { CreateCategoryDto } from './dto/create-categories.dto';
 import { CategoriesService } from './categories.service';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
-import { Categories } from './entities/categories.entity';
+// import { Categories } from './entities/categories.entity';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { UpdateCategoryDto } from './dto/update-categories.dto';
 import { NullableType } from 'src/shared/types/nullable.type';
+import { Category } from 'src/entities/category.entity';
 
 @ApiBearerAuth()
 @ApiTags('Categories')
@@ -53,7 +54,7 @@ export class CategoriesController {
   async findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
-  ): Promise<InfinityPaginationResultType<Categories>> {
+  ): Promise<InfinityPaginationResultType<Category>> {
     if (limit > 50) {
       limit = 50;
     }
@@ -72,7 +73,7 @@ export class CategoriesController {
   })
   @Get(':id')
   @HttpCode(HttpStatus.OK)
-  async findOne(@Param('id') id: string): Promise<NullableType<Categories>> {
+  async findOne(@Param('id') id: number): Promise<NullableType<Category>> {
     return await this.categoryService.findById({ id: id });
   }
 
@@ -83,8 +84,8 @@ export class CategoriesController {
   @HttpCode(HttpStatus.OK)
   async update(
     @Body() updateCategoryDto: UpdateCategoryDto,
-    @Param('id') id: string,
-  ): Promise<Categories> {
+    @Param('id') id: number,
+  ): Promise<Category> {
     return await this.categoryService.update(updateCategoryDto, id);
   }
 

@@ -3,13 +3,13 @@ import {
   Injectable,
   InternalServerErrorException,
 } from '@nestjs/common';
-import { Role } from './entities/role.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DeepPartial, Repository } from 'typeorm';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { CreateRoleDto } from './dto/create-role.dto';
+import { Role } from 'src/entities/role.entity';
 
 @Injectable()
 export class RoleService {

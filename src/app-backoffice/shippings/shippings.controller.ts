@@ -18,11 +18,11 @@ import { ShippingsService } from './shippings.service';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
 import { CreateShippingDto } from './dto/create-shippings.dto';
-import { Shippings } from './entities/shippings.entity';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { UpdateShippingDto } from './dto/update-shippings.dto';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
+import { ShippingExpeditions } from 'src/entities/shipping_expeditions.entity';
 
 @ApiTags('Shippings')
 @ApiBearerAuth()
@@ -39,7 +39,7 @@ export class ShippingsController {
   })
   @HttpCode(HttpStatus.CREATED)
   @Post()
-  async create(@Body() data: CreateShippingDto): Promise<Shippings> {
+  async create(@Body() data: CreateShippingDto): Promise<ShippingExpeditions> {
     return await this.shippingService.create(data);
   }
 
@@ -53,7 +53,7 @@ export class ShippingsController {
   async findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
-  ): Promise<InfinityPaginationResultType<Shippings>> {
+  ): Promise<InfinityPaginationResultType<ShippingExpeditions>> {
     if (limit > 50) {
       limit = 50;
     }
@@ -72,7 +72,9 @@ export class ShippingsController {
   })
   @HttpCode(HttpStatus.CREATED)
   @Get(':id')
-  async findOne(@Param('id') id: string): Promise<NullableType<Shippings>> {
+  async findOne(
+    @Param('id') id: string,
+  ): Promise<NullableType<ShippingExpeditions>> {
     return await this.shippingService.findById({ id: id });
   }
 
@@ -84,7 +86,7 @@ export class ShippingsController {
   async update(
     @Body() data: UpdateShippingDto,
     @Param('id') id: string,
-  ): Promise<Shippings> {
+  ): Promise<ShippingExpeditions> {
     return await this.shippingService.update(data, id);
   }
 

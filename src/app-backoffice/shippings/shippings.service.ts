@@ -4,22 +4,22 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Shippings } from './entities/shippings.entity';
 import { Repository } from 'typeorm';
 import { CreateShippingDto } from './dto/create-shippings.dto';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { UpdateShippingDto } from './dto/update-shippings.dto';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
+import { ShippingExpeditions } from 'src/entities/shipping_expeditions.entity';
 
 @Injectable()
 export class ShippingsService {
   constructor(
-    @InjectRepository(Shippings)
-    private shippingRepository: Repository<Shippings>,
+    @InjectRepository(ShippingExpeditions)
+    private shippingRepository: Repository<ShippingExpeditions>,
   ) {}
 
-  async create(data: CreateShippingDto): Promise<Shippings> {
+  async create(data: CreateShippingDto): Promise<ShippingExpeditions> {
     try {
       return await this.shippingRepository.save(
         this.shippingRepository.create(data),
@@ -31,7 +31,7 @@ export class ShippingsService {
 
   async findManyWithPagination(
     paginationOptions: IPaginationOptions,
-  ): Promise<Shippings[]> {
+  ): Promise<ShippingExpeditions[]> {
     try {
       return await this.shippingRepository.find({
         skip: (paginationOptions.page - 1) * paginationOptions.limit,
@@ -43,8 +43,8 @@ export class ShippingsService {
   }
 
   async findById(
-    condition: EntityCondition<Shippings>,
-  ): Promise<NullableType<Shippings>> {
+    condition: EntityCondition<ShippingExpeditions>,
+  ): Promise<NullableType<ShippingExpeditions>> {
     const shipping = await this.shippingRepository.findOne({
       where: condition,
     });
@@ -56,7 +56,10 @@ export class ShippingsService {
     });
   }
 
-  async update(data: UpdateShippingDto, id: string): Promise<Shippings> {
+  async update(
+    data: UpdateShippingDto,
+    id: string,
+  ): Promise<ShippingExpeditions> {
     const shipping = await this.shippingRepository.findOne({
       where: {
         id: id,

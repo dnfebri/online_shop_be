@@ -4,13 +4,13 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Notifications } from './entities/notifications.entity';
 import { Repository } from 'typeorm';
 import { CreateNotificationsDto } from './dto/create-notifications.dto';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { UpdateNotificationsDto } from './dto/update-notifications.dto';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
+import { Notifications } from 'src/entities/notifications.entity';
 
 @Injectable()
 export class NotificationsService {

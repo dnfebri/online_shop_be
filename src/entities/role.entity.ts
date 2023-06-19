@@ -1,6 +1,10 @@
 import { Expose } from 'class-transformer';
-import { Admin } from 'src/app-backoffice/admin/entities/admin.entity';
-import { AuditTrail, DeletedTrail } from 'src/shared/utils/entity-helper';
+import { Admin } from 'src/entities/admin.entity';
+import {
+  AuditTrail,
+  DeletedTrail,
+  EntityHelper,
+} from 'src/shared/utils/entity-helper';
 import {
   Entity,
   PrimaryGeneratedColumn,
@@ -10,7 +14,7 @@ import {
 } from 'typeorm';
 
 @Entity()
-export class Role {
+export class Role extends EntityHelper {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
