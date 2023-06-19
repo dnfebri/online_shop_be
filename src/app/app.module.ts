@@ -47,6 +47,7 @@ import { RegionModule } from 'src/app-store/region/region.module';
 import { CartModule } from 'src/app-store/cart/cart.module';
 import { CategoryModule } from 'src/app-store/category/category.module';
 import { ProductModule } from 'src/app-store/product/product.module';
+import { OrdersModule } from 'src/app-backoffice/orders/orders.module';
 
 @Module({
   imports: [
@@ -140,6 +141,7 @@ import { ProductModule } from 'src/app-store/product/product.module';
     CartModule,
     CategoryModule,
     ProductModule,
+    OrdersModule,
   ],
   controllers: [AppController],
   providers: [AppService],

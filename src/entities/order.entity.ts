@@ -1,5 +1,9 @@
 import { User } from 'src/entities/user.entity';
-import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
+import {
+  AuditTrail,
+  DeletedTrail,
+  EntityHelper,
+} from 'src/shared/utils/entity-helper';
 import {
   Column,
   Entity,
@@ -39,6 +43,9 @@ export class Order extends EntityHelper {
 
   @Column(() => AuditTrail, { prefix: false })
   auditTrail: AuditTrail;
+
+  @Column(() => DeletedTrail, { prefix: false })
+  deletedTrail: DeletedTrail;
 
   @OneToOne(() => Payment, (payment) => payment.order, {
     nullable: true,
