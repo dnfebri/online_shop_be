@@ -24,12 +24,12 @@ import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { Product } from 'src/entities/product.entity';
 
+@ApiTags('Backoffice Products')
 @ApiBearerAuth()
 @UseGuards(AuthGuard('jwt'))
-@ApiTags('Products')
 @Controller({
   version: '1',
-  path: 'products',
+  path: '/backoffice/products',
 })
 export class ProductsController {
   constructor(private productService: ProductService) {}

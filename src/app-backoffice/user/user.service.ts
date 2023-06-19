@@ -8,7 +8,7 @@ import { User } from 'src/entities/user.entity';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { Repository } from 'typeorm';
-import { UpdateUserBackofficeDto } from './dto/update-user-backoffice.dto';
+import { UpdateUserDto } from './dto/update-user-backoffice.dto';
 
 @Injectable()
 export class UserService {
@@ -41,7 +41,7 @@ export class UserService {
     });
   }
 
-  async update(data: UpdateUserBackofficeDto, id: string): Promise<User> {
+  async update(data: UpdateUserDto, id: string): Promise<User> {
     const user = await this.userBackofficeRepository.findOne({
       where: {
         id: id,

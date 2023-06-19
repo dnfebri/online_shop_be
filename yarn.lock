@@ -8692,6 +8692,11 @@ through@^2.3.6:
   resolved "https://registry.yarnpkg.com/through/-/through-2.3.8.tgz#0dd4c9ffaabc357960b1b724115d7e0e86a2e1f5"
   integrity sha512-w89qg7PI8wAdvX60bMDP+bFoD5Dvhm9oLheFp5O4a2QF0cSBGsBX4qZmadPMvVqlLJBBci+WqGGOAPvcDeNSVg==
 
+time2fa@^1.2.2:
+  version "1.2.2"
+  resolved "https://registry.yarnpkg.com/time2fa/-/time2fa-1.2.2.tgz#d64499784d7b20758f04d4c52f957339b9506ce7"
+  integrity sha512-F/kqb+HGPQk2c/omYKz/aD+/LGL4Dt3WXbOr9g7IIUzMUdkkfC/aVMhtS30Yq8E9ptBt+ZnvioNXPZDmdozjNw==
+
 title-case@^2.1.0:
   version "2.1.1"
   resolved "https://registry.yarnpkg.com/title-case/-/title-case-2.1.1.tgz#3e127216da58d2bc5becf137ab91dae3a7cd8faa"

@@ -8,7 +8,7 @@ import { AuthGuard } from '@nestjs/passport';
 @UseGuards(AuthGuard('jwt'))
 @ApiTags('Region')
 @Controller({
-  path: 'region',
+  path: '/regions',
   version: '1',
 })
 export class RegionController {

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from 'src/entities/user.entity';
-import { UserStatus } from 'src/app-store/user/status.enum';
+import { UserStatus } from 'src/enums';
 import { Repository } from 'typeorm';
 
 @Injectable()
@@ -20,7 +20,7 @@ export class UserSeedService {
           name: 'John',
           email: 'john.doe@example.com',
           phone: '08123456789',
-          password: 'secret',
+          password: 'P@ssw0rd',
           status: UserStatus.ACTIVE,
         }),
       );

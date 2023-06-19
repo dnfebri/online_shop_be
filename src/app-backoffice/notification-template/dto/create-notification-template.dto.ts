@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsNotEmpty } from 'class-validator';
 
-export class CreateNotificationsDto {
+export class CreateNotificationTemplateDto {
   @ApiProperty({ example: 'register' })
   @IsNotEmpty()
   key: string;

@@ -69,6 +69,7 @@
     "rxjs": "7.8.1",
     "source-map-support": "0.5.21",
     "swagger-ui-express": "4.6.3",
+    "time2fa": "^1.2.2",
     "typeorm": "0.3.16"
   },
   "devDependencies": {

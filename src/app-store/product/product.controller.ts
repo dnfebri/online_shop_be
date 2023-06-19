@@ -7,7 +7,7 @@ import { NullableType } from 'src/shared/types/nullable.type';
 
 @ApiTags('Product')
 @Controller({
-  path: 'product',
+  path: 'products',
   version: '1',
 })
 export class ProductController {

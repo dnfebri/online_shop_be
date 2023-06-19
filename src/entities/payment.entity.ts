@@ -45,7 +45,7 @@ export class Payment extends EntityHelper {
   callback: null;
 
   @Column(() => AuditTrail, { prefix: false })
-  auditTrail: AuditTrail;
+  audit_trail: AuditTrail;
 
   @OneToOne(() => Order, (order) => order.payment)
   @JoinColumn()

@@ -12,12 +12,12 @@ import { AddressService } from './address.service';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
 import { CreateAddressDto } from './dto/create-address.dto';
-import { Address } from '../../entities/address.entity';
 import { UpdateAddressDto } from './dto/update-address.dto';
 import { SessionUser } from 'src/shared/decorators/user.decorator';
 import { User } from '../../entities/user.entity';
 import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
 import { NullableType } from 'src/shared/types/nullable.type';
+import { Address } from 'src/entities/address.entity';
 
 @ApiBearerAuth()
 @UseGuards(AuthGuard('jwt'))

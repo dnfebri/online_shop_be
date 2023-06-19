@@ -29,7 +29,7 @@ export class User extends EntityHelper {
   // Some code here...
 
   @Column(() => AuditTrail, { prefix: false })
-  auditTrail: AuditTrail;
+  audit_trail: AuditTrail;
 
   // Some code here...
 }
@@ -52,7 +52,7 @@ export class User extends EntityHelper {
   // Some code here...
 
   @Column(() => DeletedTrail, { prefix: false })
-  deletedTrail: DeletedTrail;
+  deleted_trail: DeletedTrail;
 
   // Some code here...
 }

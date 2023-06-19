@@ -34,13 +34,12 @@ import { AppCacheModule } from 'src/core/cache/cache.module';
 import type { RedisClientOptions } from 'redis';
 import { AdminModule } from 'src/app-backoffice/admin/admin.module';
 import { RoleModule } from 'src/app-backoffice/role/role.module';
-import { UserBackofficeModule } from 'src/app-backoffice/user/user-backoffice.module';
-import { ProductsModule } from 'src/app-backoffice/products/products.module';
+import { UserBackofficeModule } from 'src/app-backoffice/user/user.module';
+import { ProductsModule } from 'src/app-backoffice/product/products.module';
 import { ProductVariantsModule } from 'src/app-backoffice/product-variants/product-variants.module';
 import { CategoriesModule } from 'src/app-backoffice/categories/categories.module';
 import { ShippingsModule } from 'src/app-backoffice/shippings/shippings.module';
 import { PaymentsModule } from 'src/app-backoffice/payments/payments.module';
-import { NotificationsModule } from 'src/app-backoffice/notifications/notifications.module';
 import { AddressModule } from 'src/app-store/address/address.module';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { RegionModule } from 'src/app-store/region/region.module';
@@ -48,6 +47,28 @@ import { CartModule } from 'src/app-store/cart/cart.module';
 import { CategoryModule } from 'src/app-store/category/category.module';
 import { ProductModule } from 'src/app-store/product/product.module';
 import { OrdersModule } from 'src/app-backoffice/orders/orders.module';
+import { NotificationTemplateModule } from 'src/app-backoffice/notification-template/notifications-template.module';
+
+const BackofficeModules = [
+  AdminModule,
+  RoleModule,
+  UserBackofficeModule,
+  CategoriesModule,
+  ProductsModule,
+  ProductVariantsModule,
+  ShippingsModule,
+  PaymentsModule,
+  NotificationTemplateModule,
+  OrdersModule,
+];
+
+const StoreModules = [
+  CategoryModule,
+  ProductModule,
+  CartModule,
+  RegionModule,
+  AddressModule,
+];
 
 @Module({
   imports: [
@@ -117,31 +138,18 @@ import { OrdersModule } from 'src/app-backoffice/orders/orders.module';
     MailerModule.forRootAsync({
       useClass: MailConfigService,
     }),
+    UsersModule,
     AuthModule,
     AuthFacebookModule,
     AuthGoogleModule,
     AuthAppleModule,
-    UsersModule,
-    FilesModule,
     MailModule,
+    ...BackofficeModules,
+    ...StoreModules,
     VendorModule,
     AppCacheModule,
+    FilesModule,
     SettingModule,
-    AdminModule,
-    RoleModule,
-    UserBackofficeModule,
-    ProductsModule,
-    ProductVariantsModule,
-    CategoriesModule,
-    ShippingsModule,
-    PaymentsModule,
-    NotificationsModule,
-    AddressModule,
-    RegionModule,
-    CartModule,
-    CategoryModule,
-    ProductModule,
-    OrdersModule,
   ],
   controllers: [AppController],
   providers: [AppService],

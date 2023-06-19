@@ -24,11 +24,11 @@ import { AuthGuard } from '@nestjs/passport';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { CreateAdminDto } from './dto/create-admin.dto';
 
-@ApiTags('Admin')
+@ApiTags('Backoffice Admin')
 @ApiBearerAuth()
 @UseGuards(AuthGuard('jwt'))
 @Controller({
-  path: 'admins',
+  path: '/backoffice/admins',
   version: '1',
 })
 export class AdminController {

@@ -4,6 +4,7 @@ import { AuthService } from 'src/auth/auth.service';
 import { AuthFacebookService } from './auth-facebook.service';
 import { AuthFacebookLoginDto } from './dto/auth-facebook-login.dto';
 import { LoginResponseType } from '../../shared/types/auth/login-response.type';
+import { User } from 'src/entities/user.entity';
 
 @ApiTags('Auth')
 @Controller({
@@ -20,7 +21,7 @@ export class AuthFacebookController {
   @HttpCode(HttpStatus.OK)
   async login(
     @Body() loginDto: AuthFacebookLoginDto,
-  ): Promise<LoginResponseType> {
+  ): Promise<LoginResponseType<User>> {
     const socialData = await this.authFacebookService.getProfileByToken(
       loginDto,
     );

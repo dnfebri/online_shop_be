@@ -14,9 +14,9 @@ import {
 } from 'typeorm';
 import { Payment } from './payment.entity';
 import { Shipping } from './shipping.entity';
-import { OrderItem } from './orderItem.entity';
-import { OrderStatus } from 'src/app-store/order/status.enum';
-import { OrderLog } from './orderLog.entity';
+import { OrderItem } from './order-item.entity';
+import { OrderLog } from './order-log.entity';
+import { OrderStatus } from 'src/enums';
 
 @Entity()
 export class Order extends EntityHelper {
@@ -42,10 +42,10 @@ export class Order extends EntityHelper {
   status: OrderStatus;
 
   @Column(() => AuditTrail, { prefix: false })
-  auditTrail: AuditTrail;
+  audit_trail: AuditTrail;
 
   @Column(() => DeletedTrail, { prefix: false })
-  deletedTrail: DeletedTrail;
+  deleted_trail: DeletedTrail;
 
   @OneToOne(() => Payment, (payment) => payment.order, {
     nullable: true,
@@ -61,8 +61,8 @@ export class Order extends EntityHelper {
   user: User;
 
   @OneToMany(() => OrderItem, (orderItem) => orderItem.order)
-  orderItem: OrderItem[];
+  order_item: OrderItem[];
 
   @OneToMany(() => OrderLog, (orderLog) => orderLog.order)
-  orderLog: OrderLog[];
+  order_log: OrderLog[];
 }

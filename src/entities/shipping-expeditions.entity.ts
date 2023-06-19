@@ -7,7 +7,7 @@ import {
 } from 'src/shared/utils/entity-helper';
 
 @Entity()
-export class PaymentChannels extends EntityHelper {
+export class ShippingExpedition extends EntityHelper {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
@@ -24,22 +24,6 @@ export class PaymentChannels extends EntityHelper {
   code: string;
 
   @Expose({ groups: ['admin'] })
-  @Column()
-  fee: number;
-
-  @Expose({ groups: ['admin'] })
-  @Column()
-  fee_percentage: number;
-
-  @Expose({ groups: ['admin'] })
-  @Column()
-  min_amount: number;
-
-  @Expose({ groups: ['admin'] })
-  @Column()
-  max_amount: number;
-
-  @Expose({ groups: ['admin'] })
   @Column({
     default: true,
   })
@@ -47,9 +31,9 @@ export class PaymentChannels extends EntityHelper {
 
   @Expose({ groups: ['admin'] })
   @Column(() => AuditTrail, { prefix: false })
-  auditTrail: AuditTrail;
+  audit_trail: AuditTrail;
 
   @Expose({ groups: ['admin'] })
   @Column(() => DeletedTrail, { prefix: false })
-  deletedTrail: DeletedTrail;
+  deleted_trail: DeletedTrail;
 }

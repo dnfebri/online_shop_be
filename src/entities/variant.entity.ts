@@ -27,7 +27,7 @@ export class Variant extends EntityHelper {
   price: number;
 
   @Column(() => AuditTrail, { prefix: false })
-  auditTrail: AuditTrail;
+  audit_trail: AuditTrail;
 
   @ManyToOne(() => Product, (product) => product.variant, {
     onDelete: 'CASCADE',

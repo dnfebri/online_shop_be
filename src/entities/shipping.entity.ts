@@ -35,7 +35,7 @@ export class Shipping extends EntityHelper {
   logs: string;
 
   @Column(() => AuditTrail, { prefix: false })
-  auditTrail: AuditTrail;
+  audit_trail: AuditTrail;
 
   @OneToOne(() => Order, (order) => order.shipping)
   @JoinColumn()

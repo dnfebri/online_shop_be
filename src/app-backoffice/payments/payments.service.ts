@@ -9,7 +9,7 @@ import { CreatePaymentDto } from './dto/create-payments.dto';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { UpdatePaymentDto } from './dto/update-payments.dto';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
-import { PaymentChannels } from 'src/entities/payment_channels.entity';
+import { PaymentChannels } from 'src/entities/payment-channels.entity';
 
 @Injectable()
 export class PaymentsService {

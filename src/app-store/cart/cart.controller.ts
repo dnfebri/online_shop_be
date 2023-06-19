@@ -22,7 +22,7 @@ import { UpdateCartDto } from './dto/update-cart.dto';
 @UseGuards(AuthGuard('jwt'))
 @ApiTags('Cart')
 @Controller({
-  path: 'cart',
+  path: 'carts',
   version: '1',
 })
 export class CartController {

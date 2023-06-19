@@ -24,12 +24,12 @@ import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { AuthGuard } from '@nestjs/passport';
 import { CreateOrderDto } from './dto/create-orders.dto';
 
-@ApiTags('Orders')
+@ApiTags('Backoffice Orders')
 @ApiBearerAuth()
 @UseGuards(AuthGuard('jwt'))
 @Controller({
   version: '1',
-  path: 'orders',
+  path: '/backoffice/orders',
 })
 export class OrdersController {
   constructor(private ordersService: OrdersService) {}

@@ -16,9 +16,9 @@ export class Category extends EntityHelper {
   @OneToMany(() => Category, (category) => category.parent)
   children: Category[];
 
-  @Column(() => AuditTrail, { prefix: false })
-  auditTrail: AuditTrail;
-
   @OneToMany(() => Product, (product) => product.category)
   product: Product[];
+
+  @Column(() => AuditTrail, { prefix: false })
+  audit_trail: AuditTrail;
 }

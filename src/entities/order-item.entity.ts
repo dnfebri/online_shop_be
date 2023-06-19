@@ -39,12 +39,12 @@ export class OrderItem extends EntityHelper {
   };
 
   @Column(() => AuditTrail, { prefix: false })
-  auditTrail: AuditTrail;
+  audit_trail: AuditTrail;
 
-  @ManyToOne(() => Order, (order) => order.orderItem)
+  @ManyToOne(() => Order, (order) => order.order_item)
   order: Order;
 
-  @ManyToOne(() => Product, (product) => product.orderItem, {
+  @ManyToOne(() => Product, (product) => product.order_item, {
     onDelete: 'SET NULL',
   })
   product: Product;

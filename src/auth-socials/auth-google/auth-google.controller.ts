@@ -4,6 +4,7 @@ import { AuthService } from 'src/auth/auth.service';
 import { AuthGoogleService } from './auth-google.service';
 import { AuthGoogleLoginDto } from './dto/auth-google-login.dto';
 import { LoginResponseType } from '../../shared/types/auth/login-response.type';
+import { User } from 'src/entities/user.entity';
 
 @ApiTags('Auth')
 @Controller({
@@ -20,7 +21,7 @@ export class AuthGoogleController {
   @HttpCode(HttpStatus.OK)
   async login(
     @Body() loginDto: AuthGoogleLoginDto,
-  ): Promise<LoginResponseType> {
+  ): Promise<LoginResponseType<User>> {
     const socialData = await this.authGoogleService.getProfileByToken(loginDto);
 
     return this.authService.validateSocialLogin('google', socialData);

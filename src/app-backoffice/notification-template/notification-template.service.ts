@@ -5,21 +5,23 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { CreateNotificationsDto } from './dto/create-notifications.dto';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { NullableType } from 'src/shared/types/nullable.type';
-import { UpdateNotificationsDto } from './dto/update-notifications.dto';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
-import { Notifications } from 'src/entities/notifications.entity';
+import { NotificationTemplate } from 'src/entities/notifications-template.entity';
+import { CreateNotificationTemplateDto } from './dto/create-notification-template.dto';
+import { UpdateNotificationTemplateDto } from './dto/update-notification-template.dto';
 
 @Injectable()
-export class NotificationsService {
+export class NotificationTemplateService {
   constructor(
-    @InjectRepository(Notifications)
-    private notificationsRepository: Repository<Notifications>,
+    @InjectRepository(NotificationTemplate)
+    private notificationsRepository: Repository<NotificationTemplate>,
   ) {}
 
-  async create(data: CreateNotificationsDto): Promise<Notifications> {
+  async create(
+    data: CreateNotificationTemplateDto,
+  ): Promise<NotificationTemplate> {
     try {
       return await this.notificationsRepository.save(
         this.notificationsRepository.create(data),
@@ -31,7 +33,7 @@ export class NotificationsService {
 
   async findManyWithPagination(
     paginationOptions: IPaginationOptions,
-  ): Promise<Notifications[]> {
+  ): Promise<NotificationTemplate[]> {
     try {
       return await this.notificationsRepository.find({
         skip: (paginationOptions.page - 1) * paginationOptions.limit,
@@ -43,8 +45,8 @@ export class NotificationsService {
   }
 
   async findById(
-    condition: EntityCondition<Notifications>,
-  ): Promise<NullableType<Notifications>> {
+    condition: EntityCondition<NotificationTemplate>,
+  ): Promise<NullableType<NotificationTemplate>> {
     const notification = this.notificationsRepository.findOne({
       where: condition,
     });
@@ -57,9 +59,9 @@ export class NotificationsService {
   }
 
   async update(
-    data: UpdateNotificationsDto,
+    data: UpdateNotificationTemplateDto,
     id: string,
-  ): Promise<Notifications> {
+  ): Promise<NotificationTemplate> {
     const notification = await this.notificationsRepository.findOne({
       where: {
         id: id,

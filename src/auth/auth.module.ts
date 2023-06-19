@@ -11,9 +11,11 @@ import { MailModule } from 'src/core/mail/mail.module';
 import { IsExist } from 'src/shared/validators/is-exists.validator';
 import { IsNotExist } from 'src/shared/validators/is-not-exists.validator';
 import { AuthListener } from './listeners';
+import { AdminModule } from 'src/app-backoffice/admin/admin.module';
 
 @Module({
   imports: [
+    AdminModule,
     UsersModule,
     PassportModule,
     MailModule,

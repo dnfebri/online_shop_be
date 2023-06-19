@@ -1,7 +1,7 @@
 import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
 import { Column, Entity, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
-import { OrderStatus } from 'src/app-store/order/status.enum';
 import { Order } from './order.entity';
+import { OrderStatus } from 'src/enums';
 
 @Entity()
 export class OrderLog extends EntityHelper {
@@ -11,9 +11,12 @@ export class OrderLog extends EntityHelper {
   @Column({ type: 'enum', enum: OrderStatus })
   status: OrderStatus;
 
-  @Column(() => AuditTrail, { prefix: false })
-  auditTrail: AuditTrail;
+  @Column({ type: 'text', nullable: true })
+  description: string;
 
-  @ManyToOne(() => Order, (order) => order.orderLog)
+  @Column(() => AuditTrail, { prefix: false })
+  audit_trail: AuditTrail;
+
+  @ManyToOne(() => Order, (order) => order.order_log)
   order: Order;
 }

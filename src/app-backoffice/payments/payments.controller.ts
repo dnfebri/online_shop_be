@@ -22,14 +22,14 @@ import { NullableType } from 'src/shared/types/nullable.type';
 import { UpdatePaymentDto } from './dto/update-payments.dto';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
-import { PaymentChannels } from 'src/entities/payment_channels.entity';
+import { PaymentChannels } from 'src/entities/payment-channels.entity';
 
-@ApiTags('Payments')
+@ApiTags('Backoffice Payments')
 @ApiBearerAuth()
 @UseGuards(AuthGuard('jwt'))
 @Controller({
   version: '1',
-  path: 'payments',
+  path: '/backoffice/payments',
 })
 export class PaymentsController {
   constructor(private paymentService: PaymentsService) {}

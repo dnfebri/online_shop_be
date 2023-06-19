@@ -31,11 +31,11 @@ export class Role extends EntityHelper {
 
   @Expose({ groups: ['admin'] })
   @Column(() => AuditTrail, { prefix: false })
-  auditTrail: AuditTrail;
+  audit_trail: AuditTrail;
 
   @Expose({ groups: ['admin'] })
   @Column(() => DeletedTrail, { prefix: false })
-  deletedTrail: DeletedTrail;
+  deleted_trail: DeletedTrail;
 
   @Expose({ groups: ['admin'] })
   @OneToMany(() => Admin, (admin) => admin.role)

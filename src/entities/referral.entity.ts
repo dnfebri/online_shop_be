@@ -14,5 +14,5 @@ export class Referral extends EntityHelper {
   parent_code: string;
 
   @Column(() => AuditTrail, { prefix: false })
-  auditTrail: AuditTrail;
+  audit_trail: AuditTrail;
 }

@@ -7,8 +7,11 @@ import { DataSource, DataSourceOptions } from 'typeorm';
 import { TypeOrmConfigService } from '../typeorm-config.service';
 import { UserSeedModule } from './user/user-seed.module';
 
+import { AdminSeedModule } from './admin/admin-seed.module';
+
 @Module({
   imports: [
+    AdminSeedModule,
     UserSeedModule,
     ConfigModule.forRoot({
       isGlobal: true,

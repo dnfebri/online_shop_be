@@ -8,7 +8,7 @@ import {
   OneToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
-import { OrderItem } from './orderItem.entity';
+import { OrderItem } from './order-item.entity';
 import { RewardStatus } from 'src/app-store/reward/status.enum';
 
 @Entity()
@@ -32,12 +32,12 @@ export class Reward extends EntityHelper {
   description: string;
 
   @Column(() => AuditTrail, { prefix: false })
-  auditTrail: AuditTrail;
+  audit_trail: AuditTrail;
 
   @ManyToOne(() => User, (user) => user.reward)
   user: User;
 
   @OneToOne(() => OrderItem, (orderItem) => orderItem.reward)
   @JoinTable()
-  orderItem: OrderItem;
+  order_item: OrderItem;
 }

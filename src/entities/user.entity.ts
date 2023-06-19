@@ -16,13 +16,13 @@ import {
 } from 'src/shared/utils/entity-helper';
 import { AuthProvidersEnum } from 'src/auth/auth-providers.enum';
 import { Exclude, Expose } from 'class-transformer';
-import { UserStatus } from '../app-store/user/status.enum';
 import { Address } from 'src/entities/address.entity';
 import { Cart } from './cart.entity';
 import { Order } from './order.entity';
-import { BalanceMutation } from './balanceMutation.entity';
+import { BalanceMutation } from './balance-mutation.entity';
 import { Withdraw } from './withdraw.entity';
 import { Reward } from './reward.entity';
+import { UserStatus } from 'src/enums';
 
 @Entity()
 export class User extends EntityHelper {
@@ -88,16 +88,14 @@ export class User extends EntityHelper {
 
   @Column({ type: String, nullable: true })
   @Exclude({ toPlainOnly: true })
-  otp: string | null;
+  otp_verification: string | null;
+
+  @Column({ type: String, nullable: true })
+  @Exclude({ toPlainOnly: true })
+  otp_reset_password: string | null;
 
   @Column({ nullable: true })
   activated_at: Date;
-
-  @Column(() => AuditTrail, { prefix: false })
-  auditTrail: AuditTrail;
-
-  @Column(() => DeletedTrail, { prefix: false })
-  deletedTrail: DeletedTrail;
 
   @OneToMany(() => Address, (address) => address.user)
   address: Address[];
@@ -109,11 +107,17 @@ export class User extends EntityHelper {
   order: Order[];
 
   @OneToMany(() => BalanceMutation, (balanceMutation) => balanceMutation.user)
-  balanceMutation: BalanceMutation[];
+  balance_mutation: BalanceMutation[];
 
   @OneToMany(() => Withdraw, (withdraw) => withdraw.user)
   withdraw: Withdraw[];
 
   @OneToMany(() => Reward, (reward) => reward.user)
   reward: Reward[];
+
+  @Column(() => AuditTrail, { prefix: false })
+  audit_trail: AuditTrail;
+
+  @Column(() => DeletedTrail, { prefix: false })
+  deleted_trail: DeletedTrail;
 }

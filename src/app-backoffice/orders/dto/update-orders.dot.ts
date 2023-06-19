@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsNotEmpty } from 'class-validator';
-import { OrderStatus } from 'src/app-store/order/status.enum';
+import { OrderStatus } from 'src/enums';
 
 export class UpdateOrderDto {
   @ApiProperty({ example: 'string' })

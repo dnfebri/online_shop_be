@@ -17,7 +17,6 @@ import { AuthRegisterLoginDto } from './dto/auth-register-login.dto';
 import { UsersService } from 'src/app-store/user/users.service';
 import { NullableType } from '../shared/types/nullable.type';
 import { LoginResponseType } from '../shared/types/auth/login-response.type';
-import { UserStatus } from 'src/app-store/user/status.enum';
 import { CacheService } from 'src/core/cache/cache.service';
 import { CACHE_KEY_AUTH } from 'src/shared/constants';
 import { formatString } from 'src/shared/utils/string';
@@ -31,6 +30,9 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { AUTH_EVENT } from 'src/shared/constants/events/auth';
 import { UserRegisteredEvent } from './events/user-registered.event';
 import { UserActivatedEvent } from './events';
+import { UserStatus } from 'src/enums';
+import { AdminService } from 'src/app-backoffice/admin/admin.service';
+import { Admin } from 'src/entities/admin.entity';
 
 @Injectable()
 export class AuthService {
@@ -39,6 +41,7 @@ export class AuthService {
     private config: ConfigType<typeof authConfig>,
     private jwtService: JwtService,
     private usersService: UsersService,
+    private adminService: AdminService,
     private cacheService: CacheService,
     private eventEmitter: EventEmitter2,
   ) {}
@@ -66,9 +69,49 @@ export class AuthService {
     );
   }
 
+  async validateAdminLogin(
+    loginDto: AuthEmailLoginDto,
+  ): Promise<LoginResponseType<Admin>> {
+    const user = await this.adminService.findOne({
+      email: loginDto.email,
+    });
+
+    if (!user) {
+      throw new ErrorException(
+        {
+          email: 'notFound',
+        },
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    const isValidPassword = await compare(loginDto.password, user.password);
+
+    if (!isValidPassword) {
+      throw new ErrorException(
+        {
+          password: 'incorrectPassword',
+        },
+        HttpStatus.UNPROCESSABLE_ENTITY,
+      );
+    }
+
+    const token = this.jwtService.sign({
+      id: user.id,
+    });
+
+    await this.cacheService.set(
+      formatString(CACHE_KEY_AUTH.SESSION, user.id),
+      true,
+      parseTimeToSeconds(this.config.sessionExpires ?? '1h'),
+    );
+
+    return { token, user };
+  }
+
   async validateUserLogin(
     loginDto: AuthEmailLoginDto,
-  ): Promise<LoginResponseType> {
+  ): Promise<LoginResponseType<User>> {
     const user = await this.usersService.findOne({
       email: loginDto.email,
     });
@@ -139,7 +182,7 @@ export class AuthService {
   async validateSocialLogin(
     authProvider: string,
     socialData: SocialInterface,
-  ): Promise<LoginResponseType> {
+  ): Promise<LoginResponseType<User>> {
     let user: NullableType<User>;
     const socialEmail = socialData.email?.toLowerCase();
 

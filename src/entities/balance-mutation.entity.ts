@@ -7,8 +7,9 @@ import {
   OneToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
-import { BalanceStatus } from 'src/app-store/balance/status.enum';
+
 import { Withdraw } from './withdraw.entity';
+import { BalanceType } from 'src/enums';
 
 @Entity()
 export class BalanceMutation extends EntityHelper {
@@ -18,27 +19,27 @@ export class BalanceMutation extends EntityHelper {
   @Column({ unique: true })
   reference: string;
 
-  @Column({ type: 'enum', enum: BalanceStatus })
-  type: BalanceStatus;
+  @Column({ type: 'enum', enum: BalanceType })
+  type: BalanceType;
 
-  @Column()
+  @Column({ type: 'int', default: 0, unsigned: true })
   amount: number;
 
-  @Column()
+  @Column({ type: 'int', default: 0, unsigned: true })
   before: number;
 
-  @Column()
+  @Column({ type: 'int', default: 0, unsigned: true })
   after: number;
 
   @Column({ nullable: true })
   description: string;
 
   @Column(() => AuditTrail, { prefix: false })
-  auditTrail: AuditTrail;
+  audit_trail: AuditTrail;
 
-  @ManyToOne(() => User, (user) => user.balanceMutation)
+  @ManyToOne(() => User, (user) => user.balance_mutation)
   user: User;
 
-  @OneToOne(() => Withdraw, (withdraw) => withdraw.balanceMutation)
+  @OneToOne(() => Withdraw, (withdraw) => withdraw.balance_mutation)
   withdraw: Withdraw;
 }

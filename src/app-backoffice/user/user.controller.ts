@@ -14,19 +14,19 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { UserService } from './user-backoffice.service';
+import { UserService } from './user.service';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { User } from 'src/entities/user.entity';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { AuthGuard } from '@nestjs/passport';
 import { NullableType } from 'src/shared/types/nullable.type';
-import { UpdateUserBackofficeDto } from './dto/update-user-backoffice.dto';
+import { UpdateUserDto } from './dto/update-user-backoffice.dto';
 
 @ApiBearerAuth()
-@ApiTags('UserBackoffice')
+@ApiTags('Backoffice User')
 @UseGuards(AuthGuard('jwt'))
 @Controller({
-  path: 'backoffice/user',
+  path: '/backoffice/user',
   version: '1',
 })
 export class UserController {
@@ -71,7 +71,7 @@ export class UserController {
   @Put(':id')
   @HttpCode(HttpStatus.OK)
   async update(
-    @Body() updateUserDto: UpdateUserBackofficeDto,
+    @Body() updateUserDto: UpdateUserDto,
     @Param('id') id: string,
   ): Promise<User> {
     return await this.userBackofficeService.update(updateUserDto, id);

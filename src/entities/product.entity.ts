@@ -8,7 +8,7 @@ import {
 } from 'typeorm';
 import { Cart } from './cart.entity';
 import { Variant } from './variant.entity';
-import { OrderItem } from './orderItem.entity';
+import { OrderItem } from './order-item.entity';
 import { Category } from './category.entity';
 
 @Entity()
@@ -40,7 +40,7 @@ export class Product extends EntityHelper {
   is_active: boolean;
 
   @Column(() => AuditTrail, { prefix: false })
-  auditTrail: AuditTrail;
+  audit_trail: AuditTrail;
 
   @ManyToOne(() => Category, (category) => category.product, {
     onDelete: 'CASCADE',
@@ -54,5 +54,5 @@ export class Product extends EntityHelper {
   variant: Variant[];
 
   @OneToMany(() => OrderItem, (orderItem) => orderItem.product)
-  orderItem: OrderItem[];
+  order_item: OrderItem[];
 }

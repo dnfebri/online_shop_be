@@ -22,6 +22,7 @@ import { User } from '../entities/user.entity';
 import { NullableType } from '../shared/types/nullable.type';
 import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
 import { SessionUser } from 'src/shared/decorators/user.decorator';
+import { Admin } from 'src/entities/admin.entity';
 
 @ApiTags('Auth')
 @Controller({
@@ -30,6 +31,17 @@ import { SessionUser } from 'src/shared/decorators/user.decorator';
 })
 export class AuthController {
   constructor(private readonly service: AuthService) {}
+
+  @SerializeOptions({
+    groups: ['me'],
+  })
+  @Post('/admin/login')
+  @HttpCode(HttpStatus.OK)
+  async adminLogin(
+    @Body() loginDto: AuthEmailLoginDto,
+  ): Promise<OkResponse<Readonly<{ token: string; user: Admin }>>> {
+    return okTransform(await this.service.validateAdminLogin(loginDto));
+  }
 
   @SerializeOptions({
     groups: ['me'],

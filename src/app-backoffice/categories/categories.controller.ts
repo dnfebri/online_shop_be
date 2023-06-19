@@ -25,11 +25,11 @@ import { NullableType } from 'src/shared/types/nullable.type';
 import { Category } from 'src/entities/category.entity';
 
 @ApiBearerAuth()
-@ApiTags('Categories')
+@ApiTags('Backoffice Categories')
 @UseGuards(AuthGuard('jwt'))
 @Controller({
   version: '1',
-  path: 'categories',
+  path: '/backoffice/categories',
 })
 export class CategoriesController {
   constructor(private categoryService: CategoriesService) {}

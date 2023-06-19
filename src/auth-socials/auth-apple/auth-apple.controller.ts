@@ -4,6 +4,7 @@ import { AuthService } from 'src/auth/auth.service';
 import { AuthAppleService } from './auth-apple.service';
 import { AuthAppleLoginDto } from './dto/auth-apple-login.dto';
 import { LoginResponseType } from '../../shared/types/auth/login-response.type';
+import { User } from 'src/entities/user.entity';
 
 @ApiTags('Auth')
 @Controller({
@@ -18,7 +19,9 @@ export class AuthAppleController {
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  async login(@Body() loginDto: AuthAppleLoginDto): Promise<LoginResponseType> {
+  async login(
+    @Body() loginDto: AuthAppleLoginDto,
+  ): Promise<LoginResponseType<User>> {
     const socialData = await this.authAppleService.getProfileByToken(loginDto);
 
     return this.authService.validateSocialLogin('apple', socialData);

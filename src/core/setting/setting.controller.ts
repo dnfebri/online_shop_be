@@ -22,7 +22,7 @@ import { SettingEasywaDto } from './dto/setting-easywa.dto';
 @UseGuards(AuthGuard('jwt'))
 @ApiTags('Users')
 @Controller({
-  path: 'setting',
+  path: 'settings',
   version: '1',
 })
 export class SettingController {

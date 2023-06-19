@@ -22,14 +22,14 @@ import { NullableType } from 'src/shared/types/nullable.type';
 import { UpdateShippingDto } from './dto/update-shippings.dto';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
-import { ShippingExpeditions } from 'src/entities/shipping_expeditions.entity';
+import { ShippingExpedition } from 'src/entities/shipping-expeditions.entity';
 
-@ApiTags('Shippings')
+@ApiTags('Backoffice Shippings')
 @ApiBearerAuth()
 @UseGuards(AuthGuard('jwt'))
 @Controller({
   version: '1',
-  path: 'shippings',
+  path: '/backoffice/shippings',
 })
 export class ShippingsController {
   constructor(private shippingService: ShippingsService) {}
@@ -39,7 +39,7 @@ export class ShippingsController {
   })
   @HttpCode(HttpStatus.CREATED)
   @Post()
-  async create(@Body() data: CreateShippingDto): Promise<ShippingExpeditions> {
+  async create(@Body() data: CreateShippingDto): Promise<ShippingExpedition> {
     return await this.shippingService.create(data);
   }
 
@@ -53,7 +53,7 @@ export class ShippingsController {
   async findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
-  ): Promise<InfinityPaginationResultType<ShippingExpeditions>> {
+  ): Promise<InfinityPaginationResultType<ShippingExpedition>> {
     if (limit > 50) {
       limit = 50;
     }
@@ -74,7 +74,7 @@ export class ShippingsController {
   @Get(':id')
   async findOne(
     @Param('id') id: string,
-  ): Promise<NullableType<ShippingExpeditions>> {
+  ): Promise<NullableType<ShippingExpedition>> {
     return await this.shippingService.findById({ id: id });
   }
 
@@ -86,7 +86,7 @@ export class ShippingsController {
   async update(
     @Body() data: UpdateShippingDto,
     @Param('id') id: string,
-  ): Promise<ShippingExpeditions> {
+  ): Promise<ShippingExpedition> {
     return await this.shippingService.update(data, id);
   }
 

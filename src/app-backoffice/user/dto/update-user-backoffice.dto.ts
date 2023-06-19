@@ -4,7 +4,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsEmail, IsNotEmpty } from 'class-validator';
 import { lowerCaseTransformer } from 'src/shared/transformers/lower-case.transformer';
 
-export class UpdateUserBackofficeDto {
+export class UpdateUserDto {
   @ApiProperty({ example: 'Jhon Doe' })
   @IsNotEmpty()
   name: string;

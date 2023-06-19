@@ -7,7 +7,7 @@ import {
 import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
 
 @Entity()
-export class Notifications extends EntityHelper {
+export class NotificationTemplate extends EntityHelper {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
@@ -21,9 +21,9 @@ export class Notifications extends EntityHelper {
 
   @Expose({ groups: ['admin'] })
   @Column(() => AuditTrail, { prefix: false })
-  auditTrail: AuditTrail;
+  audit_trail: AuditTrail;
 
   @Expose({ groups: ['admin'] })
   @Column(() => DeletedTrail, { prefix: false })
-  deletedTrail: DeletedTrail;
+  deleted_trail: DeletedTrail;
 }

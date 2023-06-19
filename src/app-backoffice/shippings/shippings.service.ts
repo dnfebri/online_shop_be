@@ -10,16 +10,16 @@ import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { UpdateShippingDto } from './dto/update-shippings.dto';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
-import { ShippingExpeditions } from 'src/entities/shipping_expeditions.entity';
+import { ShippingExpedition } from 'src/entities/shipping-expeditions.entity';
 
 @Injectable()
 export class ShippingsService {
   constructor(
-    @InjectRepository(ShippingExpeditions)
-    private shippingRepository: Repository<ShippingExpeditions>,
+    @InjectRepository(ShippingExpedition)
+    private shippingRepository: Repository<ShippingExpedition>,
   ) {}
 
-  async create(data: CreateShippingDto): Promise<ShippingExpeditions> {
+  async create(data: CreateShippingDto): Promise<ShippingExpedition> {
     try {
       return await this.shippingRepository.save(
         this.shippingRepository.create(data),
@@ -31,7 +31,7 @@ export class ShippingsService {
 
   async findManyWithPagination(
     paginationOptions: IPaginationOptions,
-  ): Promise<ShippingExpeditions[]> {
+  ): Promise<ShippingExpedition[]> {
     try {
       return await this.shippingRepository.find({
         skip: (paginationOptions.page - 1) * paginationOptions.limit,
@@ -43,8 +43,8 @@ export class ShippingsService {
   }
 
   async findById(
-    condition: EntityCondition<ShippingExpeditions>,
-  ): Promise<NullableType<ShippingExpeditions>> {
+    condition: EntityCondition<ShippingExpedition>,
+  ): Promise<NullableType<ShippingExpedition>> {
     const shipping = await this.shippingRepository.findOne({
       where: condition,
     });
@@ -59,7 +59,7 @@ export class ShippingsService {
   async update(
     data: UpdateShippingDto,
     id: string,
-  ): Promise<ShippingExpeditions> {
+  ): Promise<ShippingExpedition> {
     const shipping = await this.shippingRepository.findOne({
       where: {
         id: id,

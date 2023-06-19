@@ -46,7 +46,7 @@ export class AddressService {
     });
 
     if (addresses >= 5) {
-      throw new BadRequestException('Maximum address is 5');
+      throw new BadRequestException('Maximum UserAddress is 5');
     }
 
     if (!addresses) {

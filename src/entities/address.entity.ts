@@ -40,12 +40,12 @@ export class Address extends EntityHelper {
   })
   is_default: boolean;
 
-  @Column(() => AuditTrail, { prefix: false })
-  auditTrail: AuditTrail;
-
   @ManyToOne(() => User, (user) => user.address, {
     onDelete: 'CASCADE',
     nullable: false,
   })
   user: User;
+
+  @Column(() => AuditTrail, { prefix: false })
+  audit_trail: AuditTrail;
 }

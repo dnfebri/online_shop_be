@@ -24,12 +24,12 @@ import { CreateRoleDto } from './dto/create-role.dto';
 import { UpdateRoleDto } from './dto/update-role.dto';
 import { Role } from 'src/entities/role.entity';
 
-@ApiTags('Role')
+@ApiTags('Backoffice Role')
 @ApiBearerAuth()
 @UseGuards(AuthGuard('jwt'))
 @Controller({
   version: '1',
-  path: 'role',
+  path: '/backoffice/roles',
 })
 export class RoleController {
   constructor(private roleService: RoleService) {}

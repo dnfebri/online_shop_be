@@ -13,5 +13,5 @@ export class Setting extends EntityHelper {
   value: string;
 
   @Column(() => AuditTrail, { prefix: false })
-  auditTrail: AuditTrail;
+  audit_trail: AuditTrail;
 }

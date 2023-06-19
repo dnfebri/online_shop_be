@@ -23,25 +23,26 @@ export class EntityHelper extends BaseEntity {
 
 export class AuditTrail {
   @CreateDateColumn()
-  createdAt: Date;
+  created_at: Date;
 
   @Column({ nullable: true, default: 'System' })
   @Expose({ groups: ['admin'] })
-  createdBy: string;
+  created_by: string;
 
   @UpdateDateColumn({ nullable: true })
-  updatedAt: Date;
+  updated_at: Date;
 
   @Column({ nullable: true })
   @Expose({ groups: ['admin'] })
-  updatedBy: string;
+  updated_by: string;
 }
 
 export class DeletedTrail {
   @DeleteDateColumn({ nullable: true })
-  deletedAt: Date;
+  @Expose({ groups: ['admin'] })
+  deleted_at: Date;
 
   @Column({ nullable: true })
   @Expose({ groups: ['admin'] })
-  deletedBy: string;
+  deleted_by: string;
 }
