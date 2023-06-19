@@ -27,6 +27,10 @@ import { parseTimeToSeconds } from 'src/shared/utils/date';
 import { createHash } from 'crypto';
 import { compare } from 'bcryptjs';
 import { ErrorException } from 'src/shared/exceptions/error.exception';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { AUTH_EVENT } from 'src/shared/constants/events/auth';
+import { UserRegisteredEvent } from './events/user-registered.event';
+import { UserActivatedEvent } from './events';
 
 @Injectable()
 export class AuthService {
@@ -36,6 +40,7 @@ export class AuthService {
     private jwtService: JwtService,
     private usersService: UsersService,
     private cacheService: CacheService,
+    private eventEmitter: EventEmitter2,
   ) {}
 
   generateHash(): string {
@@ -50,12 +55,15 @@ export class AuthService {
       true,
       parseTimeToSeconds(this.config.tokenExpires ?? '1d'),
     );
-
-    await this.usersService.create({
+    const user = await this.usersService.create({
       ...dto,
       hash,
     });
-    // TODO send whatsapp link
+    // Notify user has been registered
+    this.eventEmitter.emit(
+      AUTH_EVENT.AUTH_REGISTERED,
+      new UserRegisteredEvent(user),
+    );
   }
 
   async validateUserLogin(
@@ -140,7 +148,7 @@ export class AuthService {
     });
 
     user = await this.usersService.findOne({
-      socialId: socialData.id,
+      social_id: socialData.id,
       provider: authProvider,
     });
 
@@ -156,7 +164,7 @@ export class AuthService {
         email: socialEmail ?? null,
         name:
           socialData.firstName ?? socialEmail ?? '' + socialData.lastName ?? '',
-        socialId: socialData.id,
+        social_id: socialData.id,
         provider: authProvider,
         phone: '',
         status: UserStatus.ACTIVE,
@@ -212,9 +220,14 @@ export class AuthService {
 
     user.hash = null;
     user.status = UserStatus.ACTIVE;
-    user.activatedAt = new Date();
+    user.activated_at = new Date();
     await user.save();
     await this.cacheService.remove(cacheKey);
+    // Notify user has been activate account
+    this.eventEmitter.emit(
+      AUTH_EVENT.AUTH_ACTIVATED,
+      new UserActivatedEvent(user),
+    );
   }
 
   async forgotPassword(email: string): Promise<void> {
@@ -240,7 +253,11 @@ export class AuthService {
       true,
       parseTimeToSeconds(this.config.tokenExpires ?? '1d'),
     );
-    // TODO send whatsapp link
+    // Send whatsapp link
+    this.eventEmitter.emit(
+      AUTH_EVENT.AUTH_ACTIVATED,
+      new UserActivatedEvent(user),
+    );
   }
 
   async resetPassword(hash: string, password: string): Promise<void> {

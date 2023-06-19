@@ -79,7 +79,7 @@ export class User extends EntityHelper {
   @Index()
   @Column({ type: String, nullable: true })
   @Expose({ groups: ['me', 'admin'] })
-  socialId: string | null;
+  social_id: string | null;
 
   @Column({ type: String, nullable: true })
   @Index()
@@ -91,7 +91,7 @@ export class User extends EntityHelper {
   otp: string | null;
 
   @Column({ nullable: true })
-  activatedAt: Date;
+  activated_at: Date;
 
   @Column(() => AuditTrail, { prefix: false })
   auditTrail: AuditTrail;

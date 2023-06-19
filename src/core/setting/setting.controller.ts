@@ -13,8 +13,9 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
 import { SettingService } from './setting.service';
 import { Setting } from './entities/setting.entity';
-import { SaveSettingDto } from './dto/save-setting.dto';
 import { AuthGuard } from '@nestjs/passport';
+import { SETTING_EASYWA } from 'src/shared/constants';
+import { SettingEasywaDto } from './dto/setting-easywa.dto';
 
 @ApiTags('Setting')
 @ApiBearerAuth()
@@ -35,14 +36,16 @@ export class SettingController {
     return okTransform(await this.settingService.findByKey(key));
   }
 
-  @Post('/:key')
+  @Post('/easywa')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async save(@Body() payload: SaveSettingDto): Promise<OkResponse<void>> {
-    if (process.env.NODE_ENV !== 'development') {
-      throw new ForbiddenException('Environment not permitted');
-    }
+  async saveEasywa(
+    @Body() payload: SettingEasywaDto,
+  ): Promise<OkResponse<void>> {
     return okTransform(
-      await this.settingService.save(payload),
+      await this.settingService.save({
+        key: SETTING_EASYWA,
+        value: JSON.stringify(payload),
+      }),
       undefined,
       HttpStatus.NO_CONTENT,
     );

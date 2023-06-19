@@ -6,4 +6,5 @@ export const CACHE_KEY_AUTH = {
 
 export const CACHE_KEY_SETTING = {
   KEY: 'SETTING_KEY:%s',
+  EASYWA: 'EASYWA',
 };

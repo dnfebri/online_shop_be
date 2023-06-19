@@ -42,6 +42,7 @@ import { ShippingsModule } from 'src/app-backoffice/shippings/shippings.module';
 import { PaymentsModule } from 'src/app-backoffice/payments/payments.module';
 import { NotificationsModule } from 'src/app-backoffice/notifications/notifications.module';
 import { AddressModule } from 'src/app-store/address/address.module';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { RegionModule } from 'src/app-store/region/region.module';
 import { CartModule } from 'src/app-store/cart/cart.module';
 import { CategoryModule } from 'src/app-store/category/category.module';
@@ -63,6 +64,10 @@ import { ProductModule } from 'src/app-store/product/product.module';
         cacheConfig,
       ],
       envFilePath: ['.env'],
+    }),
+    EventEmitterModule.forRoot({
+      global: true,
+      verboseMemoryLeak: true,
     }),
     CacheModule.registerAsync<RedisClientOptions>({
       isGlobal: true,

@@ -16,7 +16,7 @@ import {
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { UserService } from './user-backoffice.service';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
-import { User } from 'src/app-store/user/entities/user.entity';
+import { User } from 'src/entities/user.entity';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { AuthGuard } from '@nestjs/passport';
 import { NullableType } from 'src/shared/types/nullable.type';
