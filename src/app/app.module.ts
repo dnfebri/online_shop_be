@@ -32,6 +32,14 @@ import { CacheModule } from '@nestjs/cache-manager';
 import { SettingModule } from 'src/core/setting/setting.module';
 import { AppCacheModule } from 'src/core/cache/cache.module';
 import type { RedisClientOptions } from 'redis';
+import { AdminModule } from 'src/app-backoffice/admin/admin.module';
+import { RoleModule } from 'src/app-backoffice/role/role.module';
+import { UserBackofficeModule } from 'src/app-backoffice/user/user-backoffice.module';
+import { ProductsModule } from 'src/app-backoffice/products/products.module';
+import { ProductVariantsModule } from 'src/app-backoffice/product-variants/product-variants.module';
+import { CategoriesModule } from 'src/app-backoffice/categories/categories.module';
+import { ShippingsModule } from 'src/app-backoffice/shippings/shippings.module';
+import { PaymentsModule } from 'src/app-backoffice/payments/payments.module';
 import { AddressModule } from 'src/app-store/address/address.module';
 import { RegionModule } from 'src/app-store/region/region.module';
 
@@ -109,6 +117,14 @@ import { RegionModule } from 'src/app-store/region/region.module';
     VendorModule,
     AppCacheModule,
     SettingModule,
+    AdminModule,
+    RoleModule,
+    UserBackofficeModule,
+    ProductsModule,
+    ProductVariantsModule,
+    CategoriesModule,
+    ShippingsModule,
+    PaymentsModule,
     AddressModule,
     RegionModule,
   ],
