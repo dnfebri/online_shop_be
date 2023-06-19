@@ -41,6 +41,8 @@ import { CategoriesModule } from 'src/app-backoffice/categories/categories.modul
 import { ShippingsModule } from 'src/app-backoffice/shippings/shippings.module';
 import { PaymentsModule } from 'src/app-backoffice/payments/payments.module';
 import { NotificationsModule } from 'src/app-backoffice/notifications/notifications.module';
+import { AddressModule } from 'src/app-store/address/address.module';
+import { RegionModule } from 'src/app-store/region/region.module';
 
 @Module({
   imports: [
@@ -125,6 +127,8 @@ import { NotificationsModule } from 'src/app-backoffice/notifications/notificati
     ShippingsModule,
     PaymentsModule,
     NotificationsModule,
+    AddressModule,
+    RegionModule,
   ],
   controllers: [AppController],
   providers: [AppService],

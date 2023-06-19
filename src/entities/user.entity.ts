@@ -6,6 +6,7 @@ import {
   PrimaryGeneratedColumn,
   BeforeInsert,
   BeforeUpdate,
+  OneToMany,
 } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
 import {
@@ -15,7 +16,13 @@ import {
 } from 'src/shared/utils/entity-helper';
 import { AuthProvidersEnum } from 'src/auth/auth-providers.enum';
 import { Exclude, Expose } from 'class-transformer';
-import { UserStatus } from '../status.enum';
+import { UserStatus } from '../app-store/user/status.enum';
+import { Address } from 'src/entities/address.entity';
+import { Cart } from './cart.entity';
+import { Order } from './order.entity';
+import { BalanceMutation } from './balanceMutation.entity';
+import { Withdraw } from './withdraw.entity';
+import { Reward } from './reward.entity';
 
 @Entity()
 export class User extends EntityHelper {
@@ -91,4 +98,22 @@ export class User extends EntityHelper {
 
   @Column(() => DeletedTrail, { prefix: false })
   deletedTrail: DeletedTrail;
+
+  @OneToMany(() => Address, (address) => address.user)
+  address: Address[];
+
+  @OneToMany(() => Cart, (cart) => cart.user)
+  cart: Cart[];
+
+  @OneToMany(() => Order, (order) => order.user)
+  order: Order[];
+
+  @OneToMany(() => BalanceMutation, (balanceMutation) => balanceMutation.user)
+  balanceMutation: BalanceMutation[];
+
+  @OneToMany(() => Withdraw, (withdraw) => withdraw.user)
+  withdraw: Withdraw[];
+
+  @OneToMany(() => Reward, (reward) => reward.user)
+  reward: Reward[];
 }

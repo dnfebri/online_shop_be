@@ -1,0 +1,9 @@
+export enum OrderStatus {
+  NEW = 'new',
+  PREPARE = 'prepare',
+  SHIPPING = 'shipping',
+  RECIEVED = 'recieved',
+  COMPLAINT = 'complaint',
+  COMPLETED = 'completed',
+  CANCELED = 'canceled',
+}
