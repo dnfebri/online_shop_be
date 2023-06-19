@@ -4,30 +4,30 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Products } from './entities/product.entity';
 import { Like, Repository } from 'typeorm';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
+import { Product } from 'src/entities/product.entity';
 
 @Injectable()
 export class ProductService {
   constructor(
-    @InjectRepository(Products)
-    private productRepository: Repository<Products>,
+    @InjectRepository(Product)
+    private productRepository: Repository<Product>,
   ) {}
 
   async findManyWithPagination(
     paginationOptions: IPaginationOptions,
-  ): Promise<Products[]> {
+  ): Promise<Product[]> {
     return await this.productRepository.find({
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
     });
   }
 
-  async findById(id: EntityCondition<Products>) {
+  async findById(id: EntityCondition<Product>) {
     const product = await this.productRepository.findOne({
       where: id,
     });
@@ -36,11 +36,11 @@ export class ProductService {
     }
     return await this.productRepository.findOne({
       where: id,
-      relations: ['pVariants', 'category'],
+      relations: ['variant', 'category'],
     });
   }
 
-  async create(payload: CreateProductDto): Promise<Products> {
+  async create(payload: CreateProductDto): Promise<Product> {
     const slug = payload.name.split(' ').join('-').toLowerCase();
     let data = {};
     const condition = {
@@ -85,7 +85,7 @@ export class ProductService {
     return this.productRepository.save(this.productRepository.create(data));
   }
 
-  async update(payload: UpdateProductDto, id: string): Promise<Products> {
+  async update(payload: UpdateProductDto, id: number): Promise<Product> {
     const product = await this.productRepository.findOne({
       where: {
         id: id,
@@ -102,7 +102,7 @@ export class ProductService {
     );
   }
 
-  async softDelete(id: string): Promise<void> {
+  async softDelete(id: number): Promise<void> {
     try {
       await this.productRepository.softDelete(id);
     } catch (error) {

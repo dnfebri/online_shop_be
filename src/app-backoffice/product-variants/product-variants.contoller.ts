@@ -17,12 +17,12 @@ import {
 import { ProductVariantsService } from './product-variants.service';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
-import { ProductVariants } from './entities/product-variant.entity';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { UpdateProductVariantDto } from './dto/update-product-variants.dto';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { CreateProductVariantDto } from './dto/create-product-variants.dto';
 import { AuthGuard } from '@nestjs/passport';
+import { Variant } from 'src/entities/variant.entity';
 
 @ApiTags('Product Variants')
 @ApiBearerAuth()
@@ -41,7 +41,7 @@ export class ProductVariantsController {
   @HttpCode(HttpStatus.OK)
   async create(
     @Body() createPVariantDto: CreateProductVariantDto,
-  ): Promise<ProductVariants> {
+  ): Promise<Variant> {
     return await this.pVariantService.create(createPVariantDto);
   }
 
@@ -55,7 +55,7 @@ export class ProductVariantsController {
   async findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
-  ): Promise<InfinityPaginationResultType<ProductVariants>> {
+  ): Promise<InfinityPaginationResultType<Variant>> {
     if (limit > 50) {
       limit = 50;
     }
@@ -74,9 +74,7 @@ export class ProductVariantsController {
   })
   @Get(':id')
   @HttpCode(HttpStatus.OK)
-  async findBy(
-    @Param('id') id: string,
-  ): Promise<NullableType<ProductVariants>> {
+  async findBy(@Param('id') id: number): Promise<NullableType<Variant>> {
     return await this.pVariantService.findById({ id: id });
   }
 
@@ -87,14 +85,14 @@ export class ProductVariantsController {
   @HttpCode(HttpStatus.OK)
   async update(
     @Body() updatePVariantDto: UpdateProductVariantDto,
-    @Param('id') id: string,
-  ): Promise<ProductVariants> {
+    @Param('id') id: number,
+  ): Promise<Variant> {
     return await this.pVariantService.update(updatePVariantDto, id);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async remove(@Param('id') id: string): Promise<void> {
+  async remove(@Param('id') id: number): Promise<void> {
     return await this.pVariantService.softDelete(id);
   }
 }

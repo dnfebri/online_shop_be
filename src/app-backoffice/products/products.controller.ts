@@ -17,12 +17,12 @@ import {
 import { ProductService } from './products.service';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
-import { Products } from './entities/product.entity';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { AuthGuard } from '@nestjs/passport';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
+import { Product } from 'src/entities/product.entity';
 
 @ApiBearerAuth()
 @UseGuards(AuthGuard('jwt'))
@@ -44,7 +44,7 @@ export class ProductsController {
   async findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
-  ): Promise<InfinityPaginationResultType<Products>> {
+  ): Promise<InfinityPaginationResultType<Product>> {
     if (limit > 50) {
       limit = 50;
     }
@@ -63,7 +63,7 @@ export class ProductsController {
   })
   @HttpCode(HttpStatus.OK)
   @Get(':id')
-  async findBy(@Param('id') id: string): Promise<NullableType<Products>> {
+  async findBy(@Param('id') id: number): Promise<NullableType<Product>> {
     return await this.productService.findById({ id: id });
   }
 
@@ -72,7 +72,7 @@ export class ProductsController {
   })
   @HttpCode(HttpStatus.CREATED)
   @Post()
-  async create(@Body() createProductDto: CreateProductDto): Promise<Products> {
+  async create(@Body() createProductDto: CreateProductDto): Promise<Product> {
     return await this.productService.create(createProductDto);
   }
 
@@ -83,14 +83,14 @@ export class ProductsController {
   @Put(':id')
   async update(
     @Body() updateProductDto: UpdateProductDto,
-    @Param('id') id: string,
-  ): Promise<Products> {
+    @Param('id') id: number,
+  ): Promise<Product> {
     return await this.productService.update(updateProductDto, id);
   }
 
   @HttpCode(HttpStatus.NO_CONTENT)
   @Delete(':id')
-  async remove(@Param('id') id: string) {
+  async remove(@Param('id') id: number) {
     return await this.productService.softDelete(id);
   }
 }

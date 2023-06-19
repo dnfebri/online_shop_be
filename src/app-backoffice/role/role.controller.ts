@@ -15,7 +15,6 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { Role } from './entities/role.entity';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { NullableType } from 'src/shared/types/nullable.type';
@@ -23,6 +22,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { RoleService } from './role.service';
 import { CreateRoleDto } from './dto/create-role.dto';
 import { UpdateRoleDto } from './dto/update-role.dto';
+import { Role } from 'src/entities/role.entity';
 
 @ApiTags('Role')
 @ApiBearerAuth()

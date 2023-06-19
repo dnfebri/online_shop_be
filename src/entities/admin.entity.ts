@@ -10,11 +10,15 @@ import {
   JoinColumn,
 } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
-import { AuditTrail, DeletedTrail } from 'src/shared/utils/entity-helper';
-import { Role } from 'src/app-backoffice/role/entities/role.entity';
+import {
+  AuditTrail,
+  DeletedTrail,
+  EntityHelper,
+} from 'src/shared/utils/entity-helper';
+import { Role } from './role.entity';
 
 @Entity()
-export class Admin {
+export class Admin extends EntityHelper {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 

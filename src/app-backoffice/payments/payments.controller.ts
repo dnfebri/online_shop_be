@@ -18,11 +18,11 @@ import { PaymentsService } from './payments.service';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
 import { CreatePaymentDto } from './dto/create-payments.dto';
-import { Payments } from './entities/payments.entity';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { UpdatePaymentDto } from './dto/update-payments.dto';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
+import { PaymentChannels } from 'src/entities/payment_channels.entity';
 
 @ApiTags('Payments')
 @ApiBearerAuth()
@@ -37,7 +37,7 @@ export class PaymentsController {
   @SerializeOptions({ groups: ['admin'] })
   @HttpCode(HttpStatus.CREATED)
   @Post()
-  async create(@Body() data: CreatePaymentDto): Promise<Payments> {
+  async create(@Body() data: CreatePaymentDto): Promise<PaymentChannels> {
     return await this.paymentService.create(data);
   }
 
@@ -51,7 +51,7 @@ export class PaymentsController {
   async findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
-  ): Promise<InfinityPaginationResultType<Payments>> {
+  ): Promise<InfinityPaginationResultType<PaymentChannels>> {
     if (limit > 50) {
       limit = 50;
     }
@@ -68,7 +68,9 @@ export class PaymentsController {
   @SerializeOptions({ groups: ['admin'] })
   @HttpCode(HttpStatus.OK)
   @Get(':id')
-  async findOne(@Param('id') id: string): Promise<NullableType<Payments>> {
+  async findOne(
+    @Param('id') id: string,
+  ): Promise<NullableType<PaymentChannels>> {
     return await this.paymentService.findById({ id: id });
   }
 
@@ -78,7 +80,7 @@ export class PaymentsController {
   async update(
     @Body() data: UpdatePaymentDto,
     @Param('id') id: string,
-  ): Promise<Payments> {
+  ): Promise<PaymentChannels> {
     return await this.paymentService.update(data, id);
   }
 

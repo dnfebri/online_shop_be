@@ -4,22 +4,22 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Categories } from './entities/categories.entity';
 import { Repository } from 'typeorm';
 import { CreateCategoryDto } from './dto/create-categories.dto';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { UpdateCategoryDto } from './dto/update-categories.dto';
+import { Category } from 'src/entities/category.entity';
 
 @Injectable()
 export class CategoriesService {
   constructor(
-    @InjectRepository(Categories)
-    private categoriesRepository: Repository<Categories>,
+    @InjectRepository(Category)
+    private categoriesRepository: Repository<Category>,
   ) {}
 
-  async create(data: CreateCategoryDto): Promise<Categories> {
+  async create(data: CreateCategoryDto): Promise<Category> {
     try {
       return await this.categoriesRepository.save(
         this.categoriesRepository.create(data),
@@ -31,7 +31,7 @@ export class CategoriesService {
 
   async findManyWithPagination(
     paginationOptions: IPaginationOptions,
-  ): Promise<Categories[]> {
+  ): Promise<Category[]> {
     try {
       return await this.categoriesRepository.find({
         skip: (paginationOptions.page - 1) * paginationOptions.limit,
@@ -43,8 +43,8 @@ export class CategoriesService {
   }
 
   async findById(
-    condition: EntityCondition<Categories>,
-  ): Promise<NullableType<Categories>> {
+    condition: EntityCondition<Category>,
+  ): Promise<NullableType<Category>> {
     const category = await this.categoriesRepository.findOne({
       where: condition,
     });
@@ -53,11 +53,11 @@ export class CategoriesService {
     }
     return await this.categoriesRepository.findOne({
       where: condition,
-      relations: ['products'],
+      relations: ['product'],
     });
   }
 
-  async update(data: UpdateCategoryDto, id: string): Promise<Categories> {
+  async update(data: UpdateCategoryDto, id: number): Promise<Category> {
     try {
       return await this.categoriesRepository.save(
         this.categoriesRepository.create({

@@ -1,20 +1,23 @@
 import { Expose } from 'class-transformer';
-import { Products } from 'src/app-backoffice/products/entities/product.entity';
-import { AuditTrail, DeletedTrail } from 'src/shared/utils/entity-helper';
-import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from 'typeorm';
+import {
+  AuditTrail,
+  DeletedTrail,
+  EntityHelper,
+} from 'src/shared/utils/entity-helper';
+import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
 
 @Entity()
-export class Categories {
+export class Notifications extends EntityHelper {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
   @Expose({ groups: ['admin'] })
   @Column()
-  parent_id: string;
+  key: string;
 
   @Expose({ groups: ['admin'] })
   @Column()
-  name: string;
+  template: string;
 
   @Expose({ groups: ['admin'] })
   @Column(() => AuditTrail, { prefix: false })
@@ -23,7 +26,4 @@ export class Categories {
   @Expose({ groups: ['admin'] })
   @Column(() => DeletedTrail, { prefix: false })
   deletedTrail: DeletedTrail;
-
-  @OneToMany(() => Products, (products) => products.category)
-  products: Products[];
 }

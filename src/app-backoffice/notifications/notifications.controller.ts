@@ -16,13 +16,13 @@ import {
 } from '@nestjs/common';
 import { NotificationsService } from './notifications.service';
 import { CreateNotificationsDto } from './dto/create-notifications.dto';
-import { Notifications } from './entities/notifications.entity';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { UpdateNotificationsDto } from './dto/update-notifications.dto';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { AuthGuard } from '@nestjs/passport';
+import { Notifications } from 'src/entities/notifications.entity';
 
 @ApiTags('Notifications')
 @ApiBearerAuth()
