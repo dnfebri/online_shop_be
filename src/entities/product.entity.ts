@@ -7,7 +7,7 @@ import {
   PrimaryGeneratedColumn,
 } from 'typeorm';
 import { Cart } from './cart.entity';
-import { Variant } from './variant.entity';
+import { ProductVariant } from './product-variant.entity';
 import { OrderItem } from './order-item.entity';
 import { Category } from './category.entity';
 
@@ -25,10 +25,10 @@ export class Product extends EntityHelper {
   @Column()
   name: string;
 
-  @Column()
+  @Column({ unsigned: true })
   stock: number;
 
-  @Column()
+  @Column({ unsigned: true })
   price: number;
 
   @Column({ type: 'text' })
@@ -39,19 +39,22 @@ export class Product extends EntityHelper {
   })
   is_active: boolean;
 
+  @Column({ type: 'json', nullable: true })
+  reward: string;
+
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
 
   @ManyToOne(() => Category, (category) => category.product, {
-    onDelete: 'CASCADE',
+    nullable: false,
   })
   category: Category;
 
   @OneToMany(() => Cart, (cart) => cart.product)
   cart: Product[];
 
-  @OneToMany(() => Variant, (variant) => variant.product)
-  variant: Variant[];
+  @OneToMany(() => ProductVariant, (variant) => variant.product)
+  variant: ProductVariant[];
 
   @OneToMany(() => OrderItem, (orderItem) => orderItem.product)
   order_item: OrderItem[];

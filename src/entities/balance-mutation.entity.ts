@@ -37,7 +37,7 @@ export class BalanceMutation extends EntityHelper {
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
 
-  @ManyToOne(() => User, (user) => user.balance_mutation)
+  @ManyToOne(() => User, (user) => user.balance_mutation, { nullable: false })
   user: User;
 
   @OneToOne(() => Withdraw, (withdraw) => withdraw.balance_mutation)

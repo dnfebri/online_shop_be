@@ -3,21 +3,21 @@ import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
 import {
   Column,
   Entity,
-  JoinTable,
+  JoinColumn,
   ManyToOne,
   OneToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
-import { BalanceType } from 'src/enums/balance.enum';
 import { BalanceMutation } from './balance-mutation.entity';
+import { WithdrawStatus } from 'src/enums/withdraw.enum';
 
 @Entity()
 export class Withdraw extends EntityHelper {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ type: 'enum', enum: BalanceType })
-  type: BalanceType;
+  @Column({ type: 'enum', enum: WithdrawStatus })
+  status: WithdrawStatus;
 
   @Column({ nullable: true })
   file: string;
@@ -25,13 +25,13 @@ export class Withdraw extends EntityHelper {
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
 
-  @ManyToOne(() => User, (user) => user.withdraw)
+  @ManyToOne(() => User, (user) => user.withdraw, { nullable: false })
   user: User;
 
   @OneToOne(
     () => BalanceMutation,
     (balanceMutation) => balanceMutation.withdraw,
   )
-  @JoinTable()
+  @JoinColumn()
   balance_mutation: BalanceMutation;
 }

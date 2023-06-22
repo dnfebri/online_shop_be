@@ -17,6 +17,6 @@ export class OrderLog extends EntityHelper {
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
 
-  @ManyToOne(() => Order, (order) => order.order_log)
+  @ManyToOne(() => Order, (order) => order.log, { nullable: false })
   order: Order;
 }

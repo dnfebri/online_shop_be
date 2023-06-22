@@ -2,14 +2,14 @@ import { User } from 'src/entities/user.entity';
 import { EntityHelper } from 'src/shared/utils/entity-helper';
 import { Column, Entity, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
 import { Product } from './product.entity';
-import { Variant } from './variant.entity';
+import { ProductVariant } from './product-variant.entity';
 
 @Entity()
 export class Cart extends EntityHelper {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column()
+  @Column({ unsigned: true })
   qty: number;
 
   @Column({ nullable: true })
@@ -32,9 +32,9 @@ export class Cart extends EntityHelper {
   })
   product: Product;
 
-  @ManyToOne(() => Variant, (variant) => variant.cart, {
+  @ManyToOne(() => ProductVariant, (variant) => variant.cart, {
     onDelete: 'CASCADE',
     nullable: true,
   })
-  variant: Variant;
+  variant: ProductVariant;
 }

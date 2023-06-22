@@ -9,7 +9,7 @@ import {
 import { Order } from './order.entity';
 
 @Entity()
-export class Shipping extends EntityHelper {
+export class OrderShipping extends EntityHelper {
   @PrimaryGeneratedColumn()
   id: number;
 
@@ -37,7 +37,7 @@ export class Shipping extends EntityHelper {
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
 
-  @OneToOne(() => Order, (order) => order.shipping)
+  @OneToOne(() => Order, (order) => order.shipping, { nullable: false })
   @JoinColumn()
   order: Order;
 }

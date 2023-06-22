@@ -10,7 +10,7 @@ import { Product } from './product.entity';
 import { Cart } from './cart.entity';
 
 @Entity()
-export class Variant extends EntityHelper {
+export class ProductVariant extends EntityHelper {
   @PrimaryGeneratedColumn()
   id: number;
 
@@ -20,11 +20,14 @@ export class Variant extends EntityHelper {
   @Column()
   name: string;
 
-  @Column()
+  @Column({ unsigned: true })
   stock: number;
 
-  @Column()
+  @Column({ unsigned: true })
   price: number;
+
+  @Column({ type: 'json', nullable: true })
+  reward: string;
 
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;

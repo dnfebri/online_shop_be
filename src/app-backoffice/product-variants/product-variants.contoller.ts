@@ -22,7 +22,7 @@ import { UpdateProductVariantDto } from './dto/update-product-variants.dto';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { CreateProductVariantDto } from './dto/create-product-variants.dto';
 import { AuthGuard } from '@nestjs/passport';
-import { Variant } from 'src/entities/variant.entity';
+import { ProductVariant } from 'src/entities/product-variant.entity';
 
 @ApiTags('Backoffice Product Variants')
 @ApiBearerAuth()
@@ -41,7 +41,7 @@ export class ProductVariantsController {
   @HttpCode(HttpStatus.OK)
   async create(
     @Body() createPVariantDto: CreateProductVariantDto,
-  ): Promise<Variant> {
+  ): Promise<ProductVariant> {
     return await this.pVariantService.create(createPVariantDto);
   }
 
@@ -55,7 +55,7 @@ export class ProductVariantsController {
   async findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
-  ): Promise<InfinityPaginationResultType<Variant>> {
+  ): Promise<InfinityPaginationResultType<ProductVariant>> {
     if (limit > 50) {
       limit = 50;
     }
@@ -74,7 +74,7 @@ export class ProductVariantsController {
   })
   @Get(':id')
   @HttpCode(HttpStatus.OK)
-  async findBy(@Param('id') id: number): Promise<NullableType<Variant>> {
+  async findBy(@Param('id') id: number): Promise<NullableType<ProductVariant>> {
     return await this.pVariantService.findById({ id: id });
   }
 
@@ -86,7 +86,7 @@ export class ProductVariantsController {
   async update(
     @Body() updatePVariantDto: UpdateProductVariantDto,
     @Param('id') id: number,
-  ): Promise<Variant> {
+  ): Promise<ProductVariant> {
     return await this.pVariantService.update(updatePVariantDto, id);
   }
 

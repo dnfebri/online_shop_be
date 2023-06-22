@@ -3,51 +3,56 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DeepPartial, Repository } from 'typeorm';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { NullableType } from 'src/shared/types/nullable.type';
-import { CreateProductVariantDto } from './dto/create-product-variants.dto';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
-import { Variant } from 'src/entities/variant.entity';
+import { ProductVariant } from 'src/entities/product-variant.entity';
+import { CreateProductVariantDto } from './dto/create-product-variants.dto';
 
 @Injectable()
 export class ProductVariantsService {
   constructor(
-    @InjectRepository(Variant)
-    private pVariantsRepository: Repository<Variant>,
+    @InjectRepository(ProductVariant)
+    private pProductVariantsRepository: Repository<ProductVariant>,
   ) {}
 
   findManyWithPagination(
     paginationOptions: IPaginationOptions,
-  ): Promise<Variant[]> {
-    return this.pVariantsRepository.find({
+  ): Promise<ProductVariant[]> {
+    return this.pProductVariantsRepository.find({
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
     });
   }
 
   findById(
-    condition: EntityCondition<Variant>,
-  ): Promise<NullableType<Variant>> {
-    return this.pVariantsRepository.findOne({
+    condition: EntityCondition<ProductVariant>,
+  ): Promise<NullableType<ProductVariant>> {
+    return this.pProductVariantsRepository.findOne({
       where: condition,
       relations: ['product'],
     });
   }
 
-  create(data: CreateProductVariantDto): Promise<Variant> {
-    return this.pVariantsRepository.save(this.pVariantsRepository.create(data));
+  create(data: CreateProductVariantDto): Promise<ProductVariant> {
+    return this.pProductVariantsRepository.save(
+      this.pProductVariantsRepository.create(data),
+    );
   }
 
-  async update(data: DeepPartial<Variant>, id: number): Promise<Variant> {
+  async update(
+    data: DeepPartial<ProductVariant>,
+    id: number,
+  ): Promise<ProductVariant> {
     try {
-      const admin = await this.pVariantsRepository.findOne({
+      const admin = await this.pProductVariantsRepository.findOne({
         where: {
           id: id,
         },
       });
       if (!admin) {
-        throw new ConflictException('cant find product variant');
+        throw new ConflictException('cant find product ProductVariant');
       }
-      return this.pVariantsRepository.save(
-        this.pVariantsRepository.create({
+      return this.pProductVariantsRepository.save(
+        this.pProductVariantsRepository.create({
           id,
           ...data,
         }),
@@ -58,6 +63,6 @@ export class ProductVariantsService {
   }
 
   async softDelete(id: number): Promise<void> {
-    await this.pVariantsRepository.softDelete(id);
+    await this.pProductVariantsRepository.softDelete(id);
   }
 }

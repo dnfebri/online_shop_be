@@ -1,10 +1,6 @@
 import { Expose } from 'class-transformer';
 import { Admin } from 'src/entities/admin.entity';
-import {
-  AuditTrail,
-  DeletedTrail,
-  EntityHelper,
-} from 'src/shared/utils/entity-helper';
+import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
 import {
   Entity,
   PrimaryGeneratedColumn,
@@ -15,8 +11,8 @@ import {
 
 @Entity()
 export class Role extends EntityHelper {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
+  @PrimaryGeneratedColumn()
+  id: number;
 
   @Expose({ groups: ['admin'] })
   @Column()
@@ -32,10 +28,6 @@ export class Role extends EntityHelper {
   @Expose({ groups: ['admin'] })
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
-
-  @Expose({ groups: ['admin'] })
-  @Column(() => DeletedTrail, { prefix: false })
-  deleted_trail: DeletedTrail;
 
   @Expose({ groups: ['admin'] })
   @OneToMany(() => Admin, (admin) => admin.role)

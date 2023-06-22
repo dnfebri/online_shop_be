@@ -9,11 +9,7 @@ import {
   JoinColumn,
 } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
-import {
-  AuditTrail,
-  DeletedTrail,
-  EntityHelper,
-} from 'src/shared/utils/entity-helper';
+import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
 import { Role } from './role.entity';
 
 @Entity()
@@ -50,12 +46,8 @@ export class Admin extends EntityHelper {
   audit_trail: AuditTrail;
 
   @Expose({ groups: ['admin'] })
-  @Column(() => DeletedTrail, { prefix: false })
-  deleted_trail: DeletedTrail;
-
-  @Expose({ groups: ['admin'] })
   @ManyToOne(() => Role, (role) => role.admin, {
-    nullable: true,
+    nullable: false,
   })
   @JoinColumn()
   role: Role;

@@ -10,19 +10,19 @@ import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { UpdateShippingDto } from './dto/update-shippings.dto';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
-import { ShippingExpedition } from 'src/entities/shipping-expeditions.entity';
+import { Expedition } from 'src/entities/expedition.entity';
 
 @Injectable()
 export class ShippingsService {
   constructor(
-    @InjectRepository(ShippingExpedition)
-    private shippingRepository: Repository<ShippingExpedition>,
+    @InjectRepository(Expedition)
+    private expeditionRepository: Repository<Expedition>,
   ) {}
 
-  async create(data: CreateShippingDto): Promise<ShippingExpedition> {
+  async create(data: CreateShippingDto): Promise<Expedition> {
     try {
-      return await this.shippingRepository.save(
-        this.shippingRepository.create(data),
+      return await this.expeditionRepository.save(
+        this.expeditionRepository.create(data),
       );
     } catch (error) {
       throw new InternalServerErrorException();
@@ -31,9 +31,9 @@ export class ShippingsService {
 
   async findManyWithPagination(
     paginationOptions: IPaginationOptions,
-  ): Promise<ShippingExpedition[]> {
+  ): Promise<Expedition[]> {
     try {
-      return await this.shippingRepository.find({
+      return await this.expeditionRepository.find({
         skip: (paginationOptions.page - 1) * paginationOptions.limit,
         take: paginationOptions.limit,
       });
@@ -43,24 +43,21 @@ export class ShippingsService {
   }
 
   async findById(
-    condition: EntityCondition<ShippingExpedition>,
-  ): Promise<NullableType<ShippingExpedition>> {
-    const shipping = await this.shippingRepository.findOne({
+    condition: EntityCondition<Expedition>,
+  ): Promise<NullableType<Expedition>> {
+    const shipping = await this.expeditionRepository.findOne({
       where: condition,
     });
     if (!shipping) {
       throw new ConflictException('cant find shipping');
     }
-    return await this.shippingRepository.findOne({
+    return await this.expeditionRepository.findOne({
       where: condition,
     });
   }
 
-  async update(
-    data: UpdateShippingDto,
-    id: string,
-  ): Promise<ShippingExpedition> {
-    const shipping = await this.shippingRepository.findOne({
+  async update(data: UpdateShippingDto, id: number): Promise<Expedition> {
+    const shipping = await this.expeditionRepository.findOne({
       where: {
         id: id,
       },
@@ -68,17 +65,17 @@ export class ShippingsService {
     if (!shipping) {
       throw new ConflictException('cant find shipping');
     }
-    return await this.shippingRepository.save(
-      this.shippingRepository.create({
+    return await this.expeditionRepository.save(
+      this.expeditionRepository.create({
         id,
         ...data,
       }),
     );
   }
 
-  async softDelete(id: string): Promise<void> {
+  async softDelete(id: number): Promise<void> {
     try {
-      await this.shippingRepository.softDelete(id);
+      await this.expeditionRepository.softDelete(id);
     } catch (error) {
       throw new InternalServerErrorException();
     }

@@ -52,7 +52,7 @@ export class RoleService {
     }
   }
 
-  async update(data: DeepPartial<Role>, id: string): Promise<Role> {
+  async update(data: DeepPartial<Role>, id: number): Promise<Role> {
     const role = await this.roleRepository.findOne({
       where: {
         id: id,
@@ -69,7 +69,7 @@ export class RoleService {
     );
   }
 
-  async softDelete(id: string): Promise<void> {
+  async softDelete(id: number): Promise<void> {
     try {
       await this.roleRepository.softDelete(id);
     } catch (error) {
