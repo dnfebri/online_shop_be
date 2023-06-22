@@ -57,6 +57,9 @@ export class User extends EntityHelper {
   @Column({ type: 'int', default: 0, unsigned: true })
   balance: number;
 
+  @Column({ unique: true })
+  code: string;
+
   @Exclude({ toPlainOnly: true })
   public previousPassword: string;
 
