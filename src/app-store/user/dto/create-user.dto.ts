@@ -31,6 +31,9 @@ export class CreateUserDto {
   @MinLength(6)
   password?: string;
 
+  @ApiProperty({ example: 'R4X68O5NMR' })
+  referral_code?: string;
+
   provider?: string;
 
   social_id?: string | null;

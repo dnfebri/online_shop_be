@@ -14,9 +14,7 @@ export class ProductController {
   constructor(private readonly productService: ProductService) {}
 
   @Get()
-  async findFiltered(
-    @Query('search') filter: any,
-  ): Promise<OkResponse<Product[]>> {
+  async findFiltered(@Query() filter: any): Promise<OkResponse<Product[]>> {
     return okTransform(await this.productService.findFiltered(filter));
   }
 

@@ -27,4 +27,7 @@ export class AuthRegisterLoginDto {
   @ApiProperty({ example: 'John Doe' })
   @IsNotEmpty()
   name: string;
+
+  @ApiProperty({ example: 'R4X68O5NMR' })
+  referral_code?: string;
 }
