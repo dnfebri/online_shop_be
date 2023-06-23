@@ -1,8 +1,12 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsNotEmpty } from 'class-validator';
 
-export class AuthConfirmEmailDto {
+export class OtpDto {
   @ApiProperty()
   @IsNotEmpty()
-  token: string;
+  hash: string;
+
+  @ApiProperty()
+  @IsNotEmpty()
+  otp: string;
 }

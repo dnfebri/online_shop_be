@@ -9,8 +9,11 @@ import { UserSeedModule } from './user/user-seed.module';
 
 import { AdminSeedModule } from './admin/admin-seed.module';
 
+import { NotificationTemplateSeedModule } from './notification-template/notification-template-seed.module';
+
 @Module({
   imports: [
+    NotificationTemplateSeedModule,
     AdminSeedModule,
     UserSeedModule,
     ConfigModule.forRoot({

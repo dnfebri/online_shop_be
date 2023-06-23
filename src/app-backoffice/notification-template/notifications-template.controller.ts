@@ -75,7 +75,7 @@ export class NotificationTemplateController {
   async findOne(
     @Param('id') id: number,
   ): Promise<NullableType<NotificationTemplate>> {
-    return await this.notificationTemplateService.findById({ id: id });
+    return await this.notificationTemplateService.findBy({ id });
   }
 
   @SerializeOptions({ groups: ['admin'] })

@@ -9,6 +9,7 @@ import {
 import { Product } from './product.entity';
 import { Order } from './order.entity';
 import { Reward } from './reward.entity';
+import { Image } from 'src/shared/types/image.type';
 
 @Entity()
 export class OrderItem extends EntityHelper {
@@ -32,7 +33,7 @@ export class OrderItem extends EntityHelper {
 
   @Column({ type: 'json', nullable: true })
   product_info: {
-    imgs: object;
+    imgs: Image;
     category: string;
     description: string;
     rewards: object;
@@ -41,7 +42,7 @@ export class OrderItem extends EntityHelper {
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
 
-  @ManyToOne(() => Order, (order) => order.order_item, {
+  @ManyToOne(() => Order, (order) => order.order_items, {
     nullable: false,
   })
   order: Order;
@@ -53,5 +54,5 @@ export class OrderItem extends EntityHelper {
   product: Product;
 
   @OneToOne(() => Reward, (reward) => reward.user)
-  reward: Reward[];
+  reward: Reward;
 }

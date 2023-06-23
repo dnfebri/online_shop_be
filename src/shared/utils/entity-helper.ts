@@ -1,4 +1,4 @@
-import { Expose, instanceToPlain } from 'class-transformer';
+import { Exclude, Expose, instanceToPlain } from 'class-transformer';
 import {
   AfterLoad,
   BaseEntity,
@@ -45,4 +45,20 @@ export class DeletedTrail {
   @Column({ nullable: true })
   @Expose({ groups: ['admin'] })
   deleted_by: string;
+}
+
+export class TOTPEntity {
+  @Column({ type: String, nullable: true })
+  @Exclude({ toPlainOnly: true })
+  otp_secret: string | null;
+}
+
+export class HTOTPEntity {
+  @Column({ type: String, nullable: true })
+  @Exclude({ toPlainOnly: true })
+  otp_secret: string | null;
+
+  @Column({ type: Number, nullable: true })
+  @Exclude({ toPlainOnly: true })
+  otp_counter: number | null;
 }

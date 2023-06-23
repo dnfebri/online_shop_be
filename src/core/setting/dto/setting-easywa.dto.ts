@@ -9,5 +9,5 @@ export class SettingEasywaDto {
 
   @ApiProperty({ example: 'xxx' })
   @IsNotEmpty()
-  'api-key': string;
+  'secret-key': string;
 }

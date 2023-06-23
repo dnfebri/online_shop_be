@@ -34,7 +34,7 @@ export class Reward extends EntityHelper {
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
 
-  @ManyToOne(() => User, (user) => user.reward, { nullable: false })
+  @ManyToOne(() => User, (user) => user.rewards, { nullable: false })
   user: User;
 
   @OneToOne(() => OrderItem, (orderItem) => orderItem.reward, {

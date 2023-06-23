@@ -8,5 +8,6 @@ import { NotificationTemplateService } from './notification-template.service';
   imports: [TypeOrmModule.forFeature([NotificationTemplate])],
   controllers: [NotificationTemplateController],
   providers: [NotificationTemplateService],
+  exports: [NotificationTemplateService],
 })
 export class NotificationTemplateModule {}

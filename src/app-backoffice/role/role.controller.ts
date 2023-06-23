@@ -22,7 +22,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { RoleService } from './role.service';
 import { CreateRoleDto } from './dto/create-role.dto';
 import { UpdateRoleDto } from './dto/update-role.dto';
-import { Role } from 'src/entities/role.entity';
+import { AdminRole } from 'src/entities/admin-role.entity';
 
 @ApiTags('Backoffice Role')
 @ApiBearerAuth()
@@ -44,7 +44,7 @@ export class RoleController {
   async findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
-  ): Promise<InfinityPaginationResultType<Role>> {
+  ): Promise<InfinityPaginationResultType<AdminRole>> {
     if (limit > 50) {
       limit = 50;
     }
@@ -63,7 +63,7 @@ export class RoleController {
   })
   @Get(':id')
   @HttpCode(HttpStatus.OK)
-  async findOne(@Param('id') id: number): Promise<NullableType<Role>> {
+  async findOne(@Param('id') id: number): Promise<NullableType<AdminRole>> {
     return await this.roleService.findOne({ id: id });
   }
 
@@ -72,7 +72,7 @@ export class RoleController {
   })
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  async create(@Body() createRoledto: CreateRoleDto): Promise<Role> {
+  async create(@Body() createRoledto: CreateRoleDto): Promise<AdminRole> {
     return await this.roleService.create(createRoledto);
   }
 
@@ -84,7 +84,7 @@ export class RoleController {
   async update(
     @Param('id') id: number,
     @Body() updateRoleDto: UpdateRoleDto,
-  ): Promise<Role> {
+  ): Promise<AdminRole> {
     return await this.roleService.update(updateRoleDto, id);
   }
 
