@@ -9,14 +9,15 @@ import {
 import { Product } from './product.entity';
 import { Cart } from './cart.entity';
 import { Expose } from 'class-transformer';
+import { Image } from 'src/shared/types/image.type';
 
 @Entity()
 export class ProductVariant extends EntityHelper {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ nullable: true })
-  img: string;
+  @Column({ type: 'json', nullable: true })
+  imgs: Image;
 
   @Column()
   name: string;
@@ -35,12 +36,12 @@ export class ProductVariant extends EntityHelper {
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
 
-  @ManyToOne(() => Product, (product) => product.variant, {
+  @ManyToOne(() => Product, (product) => product.variants, {
     onDelete: 'CASCADE',
     nullable: false,
   })
   product: Product;
 
   @OneToMany(() => Cart, (cart) => cart.variant)
-  cart: Cart[];
+  carts: Cart[];
 }

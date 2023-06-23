@@ -32,13 +32,11 @@ export class CreateUserDto {
   password?: string;
 
   @ApiProperty({ example: 'R4X68O5NMR' })
-  referral_code?: string;
+  referral?: string;
 
   provider?: string;
 
   social_id?: string | null;
-
-  hash?: string | null;
 
   status?: UserStatus;
 }

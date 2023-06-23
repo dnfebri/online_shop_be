@@ -13,17 +13,13 @@ import { catchError, lastValueFrom, map } from 'rxjs';
 import { EasywaEndpoint } from './endpoint.enum';
 import { AxiosError } from 'axios';
 import { SettingService } from 'src/core/setting/setting.service';
-import { CACHE_KEY_SETTING } from 'src/shared/constants';
-import { formatString } from 'src/shared/utils/string';
+import { SETTING_EASYWA } from 'src/shared/constants';
 
 @Injectable()
 export class EasywaService {
   private readonly logger = new Logger(EasywaService.name);
   private readonly HOSTNAME = 'https://api.easywa.id';
-  private readonly CACHE_KEY = formatString(
-    CACHE_KEY_SETTING.KEY,
-    CACHE_KEY_SETTING.EASYWA,
-  );
+  private readonly KEY = SETTING_EASYWA;
 
   constructor(
     private readonly httpService: HttpService,
@@ -31,10 +27,8 @@ export class EasywaService {
   ) {}
 
   async getStatus(): Promise<EasywaResponse | void> {
-    const setting = await this.settingService.findByKey<EasywaAuth>(
-      this.CACHE_KEY,
-    );
-    if (!setting.email && !setting['secret-key']) return;
+    const setting = await this.settingService.findByKey<EasywaAuth>(this.KEY);
+    if (!setting || !setting.email) return;
     return await lastValueFrom(
       this.httpService
         .get<EasywaResponse>(this.HOSTNAME + EasywaEndpoint.STATUS, {
@@ -54,10 +48,9 @@ export class EasywaService {
   }
 
   async checkNumber(phone: string): Promise<EasywaResponseCheckNumber | void> {
-    const setting = await this.settingService.findByKey<EasywaAuth>(
-      this.CACHE_KEY,
-    );
-    if (!setting.email && !setting['secret-key']) return;
+    const setting = await this.settingService.findByKey<EasywaAuth>(this.KEY);
+    console.log(setting);
+    if (!setting || !setting.email) return;
     return await lastValueFrom(
       this.httpService
         .post<EasywaResponseCheckNumber>(
@@ -73,7 +66,10 @@ export class EasywaService {
           },
         )
         .pipe(
-          map((response) => response.data),
+          map((response) => {
+            console.log(response.data);
+            return response.data;
+          }),
           catchError((error: AxiosError<EasywaResponse>) => {
             this.logger.error(error.response?.data?.msg);
             return Promise.resolve();
@@ -85,10 +81,8 @@ export class EasywaService {
   async sendMessage(
     payload: EasywaSendMessagePayload,
   ): Promise<EasywaResponseSendMessage | void> {
-    const setting = await this.settingService.findByKey<EasywaAuth>(
-      this.CACHE_KEY,
-    );
-    if (!setting.email && !setting['secret-key']) return;
+    const setting = await this.settingService.findByKey<EasywaAuth>(this.KEY);
+    if (!setting || !setting.email) return;
     return await lastValueFrom(
       this.httpService
         .post<EasywaResponseSendMessage>(
@@ -114,10 +108,8 @@ export class EasywaService {
   async sendMessageGroup(
     payload: EasywaSendMessageGroupPayload,
   ): Promise<EasywaResponseSendGroup | void> {
-    const setting = await this.settingService.findByKey<EasywaAuth>(
-      this.CACHE_KEY,
-    );
-    if (!setting.email && !setting['secret-key']) return;
+    const setting = await this.settingService.findByKey<EasywaAuth>(this.KEY);
+    if (!setting || !setting.email) return;
     return await lastValueFrom(
       this.httpService
         .post<EasywaResponseSendGroup>(

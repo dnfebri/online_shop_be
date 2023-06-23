@@ -57,7 +57,7 @@ export class OrdersService {
     });
   }
 
-  async update(data: DeepPartial<Order>, id: number): Promise<Order> {
+  async update(data: DeepPartial<Order>, id: string): Promise<Order> {
     const order = await this.ordersRepository.findOne({
       where: {
         id: id,

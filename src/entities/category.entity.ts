@@ -10,14 +10,14 @@ export class Category extends EntityHelper {
   @Column()
   name: string;
 
-  @ManyToOne(() => Category, (category) => category.children)
+  @ManyToOne(() => Category, (category) => category.childrens)
   parent: Category;
 
   @OneToMany(() => Category, (category) => category.parent)
-  children: Category[];
+  childrens: Category[];
 
   @OneToMany(() => Product, (product) => product.category)
-  product: Product[];
+  products: Product[];
 
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;

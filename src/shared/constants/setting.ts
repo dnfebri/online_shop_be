@@ -1,1 +1,1 @@
-export const SETTING_EASYWA = 'setting_easywa';
+export const SETTING_EASYWA = 'setting:easywa';

@@ -16,8 +16,8 @@ import { OrderStatus } from 'src/enums';
 
 @Entity()
 export class Order extends EntityHelper {
-  @PrimaryGeneratedColumn()
-  id: number;
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
 
   @Column({ unique: true })
   invoice: string;
@@ -46,12 +46,12 @@ export class Order extends EntityHelper {
   @OneToOne(() => OrderShipping, (shipping) => shipping.order)
   shipping: OrderShipping;
 
-  @ManyToOne(() => User, (user) => user.order, { nullable: false })
+  @ManyToOne(() => User, (user) => user.orders, { nullable: false })
   user: User;
 
   @OneToMany(() => OrderItem, (orderItem) => orderItem.order)
-  order_item: OrderItem[];
+  order_items: OrderItem[];
 
   @OneToMany(() => OrderLog, (orderLog) => orderLog.order)
-  log: OrderLog[];
+  order_logs: OrderLog[];
 }

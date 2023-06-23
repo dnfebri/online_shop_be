@@ -1,5 +1,6 @@
 import { NestFactory } from '@nestjs/core';
-// import { AdminSeedService } from './admin/admin-seed.service';
+import { NotificationTemplateSeedService } from './notification-template/notification-template-seed.service';
+import { AdminSeedService } from './admin/admin-seed.service';
 import { SeedModule } from './seed.module';
 import { UserSeedService } from './user/user-seed.service';
 import { CategorySeedService } from './category/category-seed.service';
@@ -12,11 +13,13 @@ const runSeed = async () => {
   // run
   await app.get(UserSeedService).run();
 
-  // await app.get(AdminSeedService).run();
+  await app.get(AdminSeedService).run();
 
   await app.get(CategorySeedService).run();
   await app.get(ProductSeedService).run();
   await app.get(ProductVariantSeedService).run();
+
+  await app.get(NotificationTemplateSeedService).run();
 
   await app.close();
 };

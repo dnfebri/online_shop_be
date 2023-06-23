@@ -12,8 +12,11 @@ import { CategorySeedModule } from './category/category-seed.module';
 import { ProductSeedModule } from './product/product-seed.module';
 import { ProductVariantSeedModule } from './product-variant/product-variant-seed.module';
 
+import { NotificationTemplateSeedModule } from './notification-template/notification-template-seed.module';
+
 @Module({
   imports: [
+    NotificationTemplateSeedModule,
     AdminSeedModule,
     UserSeedModule,
     CategorySeedModule,

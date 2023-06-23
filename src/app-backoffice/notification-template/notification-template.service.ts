@@ -44,14 +44,14 @@ export class NotificationTemplateService {
     }
   }
 
-  async findById(
+  async findBy(
     condition: EntityCondition<NotificationTemplate>,
   ): Promise<NullableType<NotificationTemplate>> {
     const notification = this.notificationsRepository.findOne({
       where: condition,
     });
     if (!notification) {
-      throw new ConflictException('cant find notification');
+      throw new ConflictException('cant find notification template');
     }
     return await this.notificationsRepository.findOne({
       where: condition,
@@ -68,7 +68,7 @@ export class NotificationTemplateService {
       },
     });
     if (!notification) {
-      throw new ConflictException('cant find notification');
+      throw new ConflictException('cant find notification template');
     }
     return await this.notificationsRepository.save(
       this.notificationsRepository.create({

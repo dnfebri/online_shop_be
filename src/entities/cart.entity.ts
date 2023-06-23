@@ -20,19 +20,19 @@ export class Cart extends EntityHelper {
   })
   is_checked: boolean;
 
-  @ManyToOne(() => User, (user) => user.cart, {
+  @ManyToOne(() => User, (user) => user.carts, {
     onDelete: 'CASCADE',
     nullable: false,
   })
   user: User;
 
-  @ManyToOne(() => Product, (product) => product.cart, {
+  @ManyToOne(() => Product, (product) => product.carts, {
     onDelete: 'CASCADE',
     nullable: false,
   })
   product: Product;
 
-  @ManyToOne(() => ProductVariant, (variant) => variant.cart, {
+  @ManyToOne(() => ProductVariant, (variant) => variant.carts, {
     onDelete: 'CASCADE',
     nullable: true,
   })

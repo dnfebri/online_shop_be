@@ -8,5 +8,5 @@ export class AuthResetPasswordDto {
 
   @ApiProperty()
   @IsNotEmpty()
-  token: string;
+  otp: string;
 }

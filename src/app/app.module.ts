@@ -48,6 +48,8 @@ import { CategoryModule } from 'src/app-store/category/category.module';
 import { ProductModule } from 'src/app-store/product/product.module';
 import { OrdersModule } from 'src/app-backoffice/orders/orders.module';
 import { NotificationTemplateModule } from 'src/app-backoffice/notification-template/notifications-template.module';
+import { APP_GUARD } from '@nestjs/core';
+import { RolesGuard } from 'src/shared/guards/role.guard';
 
 const BackofficeModules = [
   AdminModule,
@@ -152,6 +154,12 @@ const StoreModules = [
     SettingModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    {
+      provide: APP_GUARD,
+      useClass: RolesGuard,
+    },
+  ],
 })
 export class AppModule {}
