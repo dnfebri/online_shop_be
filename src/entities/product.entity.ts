@@ -10,9 +10,11 @@ import { Cart } from './cart.entity';
 import { ProductVariant } from './product-variant.entity';
 import { OrderItem } from './order-item.entity';
 import { Category } from './category.entity';
+import { Expose } from 'class-transformer';
 
 @Entity()
 export class Product extends EntityHelper {
+  
   @PrimaryGeneratedColumn()
   id: number;
 
@@ -34,14 +36,17 @@ export class Product extends EntityHelper {
   @Column({ type: 'text' })
   description: string;
 
+  @Expose({ groups: ['admin'] })
   @Column({
     default: true,
   })
   is_active: boolean;
 
+  @Expose({ groups: ['admin'] })
   @Column({ type: 'json', nullable: true })
   reward: object;
 
+  @Expose({ groups: ['admin'] })
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
 

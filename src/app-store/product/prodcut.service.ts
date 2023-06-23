@@ -13,7 +13,7 @@ export class ProductService {
     @InjectRepository(Product)
     private productRepository: Repository<Product>,
     private readonly categoryService: CategoryService,
-  ) {}
+  ) { }
 
   findOne(fields: EntityCondition<Product>): Promise<NullableType<Product>> {
     return this.productRepository.findOne({
@@ -22,27 +22,29 @@ export class ProductService {
   }
 
   async findOneBySlug(slug: string): Promise<NullableType<any>> {
-    const product = await this.findOne({ slug: slug });
+
+    const product = await this.productRepository
+      .createQueryBuilder('product')
+      .leftJoinAndSelect('product.variant', 'variant')
+      .where('product.slug = :slug', { slug: slug })
+      .getOne();
 
     if (!product) {
       throw new BadRequestException('Product not found');
     }
 
-    const query = await this.productRepository
-      .createQueryBuilder('product')
-      .leftJoinAndSelect('product.variant', 'variant')
-      .where('product.id = :productId', { productId: product?.id })
-      .getOne();
-
     const categories = await this.categoryService.nestedTree(1);
 
-    return { ...query, categories };
+    Object.assign(product, { categories });
+
+    return product;
   }
 
-  async findFiltered(filter: FilterProductDto): Promise<Product[]> {
+  async findFiltered(filter: Partial<FilterProductDto>): Promise<Product[]> {
     const product = this.productRepository
       .createQueryBuilder('product')
-      .where('is_active = 1');
+      .leftJoinAndSelect('product.variant', 'variant')
+      .where('product.is_active = 1');
 
     if (filter.search) {
       const keywords = filter.search.replace(/[^0-9a-zA-Z ]/g, '').split(' ');
@@ -78,11 +80,11 @@ export class ProductService {
     }
 
     if (filter.ob == 2) {
-      product.orderBy('price', 'ASC');
+      product.orderBy('product.price', 'ASC');
     } else if (filter.ob == 3) {
-      product.orderBy('price', 'DESC');
+      product.orderBy('product.price', 'DESC');
     } else {
-      product.orderBy('id', 'DESC');
+      product.orderBy('product.id', 'DESC');
     }
 
     return await product.getMany();

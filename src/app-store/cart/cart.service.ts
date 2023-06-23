@@ -17,7 +17,7 @@ export class CartService {
     private cartRepository: Repository<Cart>,
     private productService: ProductService,
     private productVariantService: ProductVariantService,
-  ) {}
+  ) { }
 
   findOne(fields: EntityCondition<Cart>): Promise<NullableType<Cart>> {
     return this.cartRepository.findOne({
@@ -34,6 +34,9 @@ export class CartService {
   }
 
   async create(createCartDto: CreateCartDto, user: User): Promise<Cart> {
+    
+    console.log(createCartDto)
+
     const product = await this.productService.findOne({
       id: createCartDto.product_id,
       is_active: true,
@@ -41,21 +44,33 @@ export class CartService {
 
     if (!product) throw new BadRequestException('Product not found');
 
-    if (product.stock < 1) throw new BadRequestException('Stock not available');
+    Object.assign(createCartDto, { user, product });
+    let stock = product.stock
+    let findOptions = { user: { id: user.id }, product: { id: product.id } }
 
     if (createCartDto.variant_id) {
-      const productVariant = await this.productVariantService.findOne({
+      const variant = await this.productVariantService.findOne({
         id: createCartDto.variant_id,
         product: { id: createCartDto.product_id },
       });
 
-      if (!productVariant)
+      if (!variant)
         throw new BadRequestException('Variant product not found');
+
+      Object.assign(createCartDto, { variant });
+      stock = variant.stock
+      Object.assign(findOptions, { variant: { id: variant.id } })
     }
 
-    Object.assign(createCartDto, { user });
+    const cart = await this.findOne(findOptions)
+    if (cart) {
+      Object.assign(createCartDto, { qty: cart.qty + createCartDto.qty })
+      Object.assign(cart, createCartDto);
+    }
 
-    return this.cartRepository.save(createCartDto);
+    if (stock < createCartDto.qty) throw new BadRequestException('Stock not available');
+
+    return this.cartRepository.save(cart ?? createCartDto);
   }
 
   async update(
@@ -63,6 +78,10 @@ export class CartService {
     updateAddressDto: UpdateCartDto,
     user: User,
   ): Promise<Cart> {
+    
+    
+    console.log(updateAddressDto)
+
     const cart = await this.findOne({ id: id, user: { id: user.id } });
 
     if (!cart) {
@@ -70,6 +89,7 @@ export class CartService {
     }
 
     Object.assign(cart, updateAddressDto);
+
 
     return this.cartRepository.save(cart);
   }

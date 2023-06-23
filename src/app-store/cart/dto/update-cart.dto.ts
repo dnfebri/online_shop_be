@@ -1,7 +1,10 @@
-import { ApiProperty, PartialType } from '@nestjs/swagger';
-import { CreateCartDto } from './create-cart.dto';
+import { ApiProperty } from '@nestjs/swagger';
 
-export class UpdateCartDto extends PartialType(CreateCartDto) {
-  @ApiProperty({ example: 'Tolong packing yang rapi', readOnly: false })
+export class UpdateCartDto {
+  
+  @ApiProperty({ example: 2 })
+  qty: number;
+
+  @ApiProperty({ example: 'Tolong packing yang rapi' })
   note: string;
 }
