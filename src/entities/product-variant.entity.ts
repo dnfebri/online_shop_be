@@ -27,7 +27,7 @@ export class ProductVariant extends EntityHelper {
   price: number;
 
   @Column({ type: 'json', nullable: true })
-  reward: string;
+  reward: object;
 
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;

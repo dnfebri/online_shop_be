@@ -17,7 +17,7 @@ export class Product extends EntityHelper {
   id: number;
 
   @Column({ type: 'json', nullable: true })
-  imgs: string;
+  imgs: object;
 
   @Column({ unique: true })
   slug: string;
@@ -40,7 +40,7 @@ export class Product extends EntityHelper {
   is_active: boolean;
 
   @Column({ type: 'json', nullable: true })
-  reward: string;
+  reward: object;
 
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;

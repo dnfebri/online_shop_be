@@ -5,6 +5,7 @@ import { NullableType } from 'src/shared/types/nullable.type';
 import { Repository } from 'typeorm';
 import { FilterProductDto } from './dto/filter-product.dto';
 import { CategoryService } from '../category/category.service';
+import { EntityCondition } from 'src/shared/types/entity-condition.type';
 
 @Injectable()
 export class ProductService {
@@ -14,14 +15,14 @@ export class ProductService {
     private readonly categoryService: CategoryService,
   ) {}
 
-  async findOne(id: number): Promise<NullableType<Product>> {
-    return await this.productRepository.findOne({
-      where: { id },
+  findOne(fields: EntityCondition<Product>): Promise<NullableType<Product>> {
+    return this.productRepository.findOne({
+      where: fields,
     });
   }
 
   async findOneBySlug(slug: string): Promise<NullableType<any>> {
-    const product = await this.productRepository.findOneBy({ slug: slug });
+    const product = await this.findOne({ slug: slug });
 
     if (!product) {
       throw new BadRequestException('Product not found');
