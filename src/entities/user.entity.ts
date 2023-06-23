@@ -60,6 +60,9 @@ export class User extends EntityHelper {
   @Column({ unique: true })
   code: string;
 
+  @Column({ nullable: true })
+  referral_code: string;
+
   @Exclude({ toPlainOnly: true })
   public previousPassword: string;
 
