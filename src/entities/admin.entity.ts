@@ -53,7 +53,7 @@ export class Admin extends EntityHelper {
   @Column(() => DeletedTrail, { prefix: false })
   deleted_trail: DeletedTrail;
 
-  @Expose({ groups: ['admin'] })
+  @Expose({ groups: ['admin', 'me'] })
   @ManyToOne(() => Role, (role) => role.admin, {
     nullable: true,
   })

@@ -14,7 +14,7 @@ import {
   DeletedTrail,
   EntityHelper,
 } from 'src/shared/utils/entity-helper';
-import { AuthProvidersEnum } from 'src/auth/auth-providers.enum';
+import { AuthProvidersEnum } from 'src/enums/auth-providers.enum';
 import { Exclude, Expose } from 'class-transformer';
 import { Address } from 'src/entities/address.entity';
 import { Cart } from './cart.entity';
