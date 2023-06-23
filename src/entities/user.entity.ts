@@ -14,7 +14,7 @@ import {
   AuditTrail,
   DeletedTrail,
   EntityHelper,
-  TOTPEntity,
+  HTOTPEntity,
 } from 'src/shared/utils/entity-helper';
 import { AuthProvidersEnum } from 'src/enums/auth-providers.enum';
 import { Exclude, Expose } from 'class-transformer';
@@ -90,11 +90,14 @@ export class User extends EntityHelper {
   @Expose({ groups: ['me', 'admin'] })
   social_id: string | null;
 
-  @Column(() => TOTPEntity, { prefix: 'verification_' })
-  verification: TOTPEntity;
+  @Column({ nullable: true })
+  hash: string;
 
-  @Column(() => TOTPEntity, { prefix: 'reset_password_' })
-  reset_password: TOTPEntity;
+  @Column(() => HTOTPEntity, { prefix: 'verification_' })
+  verification: HTOTPEntity;
+
+  @Column(() => HTOTPEntity, { prefix: 'reset_password_' })
+  reset_password: HTOTPEntity;
 
   @Column({ nullable: true })
   activated_at: Date;

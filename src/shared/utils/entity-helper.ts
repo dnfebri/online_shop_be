@@ -51,10 +51,6 @@ export class TOTPEntity {
   @Column({ type: String, nullable: true })
   @Exclude({ toPlainOnly: true })
   otp_secret: string | null;
-
-  @Column({ type: String, nullable: true })
-  @Exclude({ toPlainOnly: true })
-  otp_value: string | null;
 }
 
 export class HTOTPEntity {
@@ -62,11 +58,7 @@ export class HTOTPEntity {
   @Exclude({ toPlainOnly: true })
   otp_secret: string | null;
 
-  @Column({ nullable: true })
+  @Column({ type: Number, nullable: true })
   @Exclude({ toPlainOnly: true })
   otp_counter: number | null;
-
-  @Column({ type: String, nullable: true })
-  @Exclude({ toPlainOnly: true })
-  otp_value: string | null;
 }

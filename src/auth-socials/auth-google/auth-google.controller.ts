@@ -1,6 +1,6 @@
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { AuthService } from 'src/auth/auth.service';
+import { AuthUserService } from 'src/auth/auth-user.service';
 import { AuthGoogleService } from './auth-google.service';
 import { AuthGoogleLoginDto } from './dto/auth-google-login.dto';
 import { LoginResponseType } from '../../shared/types/auth/login-response.type';
@@ -13,7 +13,7 @@ import { User } from 'src/entities/user.entity';
 })
 export class AuthGoogleController {
   constructor(
-    private readonly authService: AuthService,
+    private readonly authService: AuthUserService,
     private readonly authGoogleService: AuthGoogleService,
   ) {}
 

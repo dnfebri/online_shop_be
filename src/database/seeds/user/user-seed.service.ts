@@ -16,11 +16,8 @@ export class UserSeedService {
 
   async run() {
     const countUser = await this.repository.count();
-    if (!countUser) {
-      const parentReferral = await this.referralService.create({
-        code: generateRandomString(10),
-        parent_code: '',
-      });
+    if (countUser == 0) {
+      const parentReferral = generateRandomString(10);
       await this.repository.save(
         this.repository.create({
           name: 'Parent user',
@@ -28,12 +25,12 @@ export class UserSeedService {
           phone: '08222222',
           password: 'secret',
           status: UserStatus.ACTIVE,
-          referral_code: parentReferral.code,
+          referral_code: parentReferral,
         }),
       );
       const childReferral = await this.referralService.create({
         code: generateRandomString(10),
-        parent_code: parentReferral.code,
+        parent_code: parentReferral,
       });
       await this.repository.save(
         this.repository.create({
@@ -43,7 +40,7 @@ export class UserSeedService {
           password: 'secret',
           status: UserStatus.ACTIVE,
           referral_code: childReferral.code,
-          referral_parent: parentReferral.code,
+          referral_parent: parentReferral,
         }),
       );
     }

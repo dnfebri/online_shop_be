@@ -1,6 +1,6 @@
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { AuthService } from 'src/auth/auth.service';
+import { AuthUserService } from 'src/auth/auth-user.service';
 import { AuthFacebookService } from './auth-facebook.service';
 import { AuthFacebookLoginDto } from './dto/auth-facebook-login.dto';
 import { LoginResponseType } from '../../shared/types/auth/login-response.type';
@@ -13,7 +13,7 @@ import { User } from 'src/entities/user.entity';
 })
 export class AuthFacebookController {
   constructor(
-    private readonly authService: AuthService,
+    private readonly authService: AuthUserService,
     private readonly authFacebookService: AuthFacebookService,
   ) {}
 

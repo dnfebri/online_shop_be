@@ -13,12 +13,11 @@ import { AuthGuard } from '@nestjs/passport';
 import { SETTING_EASYWA } from 'src/shared/constants';
 import { SettingEasywaDto } from './dto/setting-easywa.dto';
 
-@ApiTags('Setting')
+@ApiTags('Backoffice Setting')
 @ApiBearerAuth()
 @UseGuards(AuthGuard('jwt'))
-@ApiTags('Users')
 @Controller({
-  path: 'settings',
+  path: '/backoffice/settings',
   version: '1',
 })
 export class SettingController {

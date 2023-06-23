@@ -8,6 +8,7 @@ import { User } from '../../entities/user.entity';
 import { NullableType } from '../../shared/types/nullable.type';
 import { generateRandomString } from 'src/shared/utils/random-string';
 import { ReferralService } from '../referral/referral.service';
+import { MembershipStatus, UserStatus } from 'src/enums';
 
 @Injectable()
 export class UsersService {
@@ -17,46 +18,49 @@ export class UsersService {
     private referralService: ReferralService,
   ) {}
 
-  async create(createProfileDto: CreateUserDto): Promise<User> {
-    let code = '';
+  async create(payload: CreateUserDto): Promise<User> {
     let isUnique = false;
-    let user: User | null;
+
+    const data = Object.assign(payload, {
+      referral_code: '',
+      referral_parent: '',
+    });
 
     while (!isUnique) {
-      code = generateRandomString(10);
-      user = await this.findOne({
-        referral_code: code,
+      data.referral_code = generateRandomString(10);
+      const user = await this.findOne({
+        referral_code: data.referral_code,
       });
 
       if (!user) isUnique = true;
     }
 
-    Object.assign(createProfileDto, { code: code });
-
-    if (createProfileDto.referral_code) {
-      const user = await this.usersRepository
-        .createQueryBuilder('user')
-        .leftJoinAndSelect('user.membership', 'membership')
-        .where('user.code = :code', { code: createProfileDto.referral_code })
-        .andWhere('user.status = :status', { status: 'active' })
-        .andWhere('membership.status = :status', { status: 'active' })
-        .getOne();
-
-      if (!user) throw new BadRequestException('Invalid referral code');
-
-      await this.referralService.create({
-        code: code,
-        parent_code: createProfileDto.referral_code,
+    if (payload.referral) {
+      const parent = await this.usersRepository.findOne({
+        loadEagerRelations: false,
+        relations: {
+          membership: true,
+        },
+        where: {
+          referral_code: payload.referral,
+          status: UserStatus.ACTIVE,
+          membership: {
+            status: MembershipStatus.ACTIVE,
+          },
+        },
       });
 
-      Object.assign(createProfileDto, {
-        referral_code: createProfileDto.referral_code,
+      if (!parent) throw new BadRequestException('Invalid referral code');
+
+      data.referral_parent = parent.referral_code;
+
+      await this.referralService.create({
+        code: data.referral_code,
+        parent_code: parent.referral_code,
       });
     }
 
-    return this.usersRepository.save(
-      this.usersRepository.create(createProfileDto),
-    );
+    return this.usersRepository.save(this.usersRepository.create(data));
   }
 
   findManyWithPagination(

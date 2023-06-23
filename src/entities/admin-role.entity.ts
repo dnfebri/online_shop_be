@@ -12,6 +12,7 @@ import {
 
 @Entity()
 export class AdminRole extends EntityHelper {
+  @Expose({ groups: ['admin'] })
   @PrimaryGeneratedColumn()
   id: number;
 

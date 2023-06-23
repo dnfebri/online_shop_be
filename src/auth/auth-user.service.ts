@@ -10,7 +10,6 @@ import { JwtService } from '@nestjs/jwt';
 import { User } from '../entities/user.entity';
 import { AuthEmailLoginDto } from './dto/auth-email-login.dto';
 import { AuthUpdateDto } from './dto/auth-update.dto';
-import { randomStringGenerator } from '@nestjs/common/utils/random-string-generator.util';
 import { AuthProvidersEnum } from '../enums/auth-providers.enum';
 import { SocialInterface } from 'src/auth-socials/interfaces/social.interface';
 import { AuthRegisterLoginDto } from './dto/auth-register-login.dto';
@@ -23,7 +22,6 @@ import { formatString } from 'src/shared/utils/string';
 import authConfig from 'src/shared/config/auth.config';
 import { ConfigType } from '@nestjs/config';
 import { parseTimeToSeconds } from 'src/shared/utils/date';
-import { createHash } from 'crypto';
 import { compare } from 'bcryptjs';
 import { ErrorException } from 'src/shared/exceptions/error.exception';
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -31,78 +29,99 @@ import { AUTH_EVENT } from 'src/shared/constants/events/auth';
 import { UserRegisteredEvent } from './events/user-registered.event';
 import { UserActivatedEvent } from './events';
 import { UserStatus } from 'src/enums';
-import { AdminService } from 'src/app-backoffice/admin/admin.service';
-import { Admin } from 'src/entities/admin.entity';
+import { Hotp, ValidTotpConfig, generateSecret } from 'time2fa';
+import { generateHash } from 'src/shared/utils/random-string';
+import { EasywaService } from 'src/vendor/easywa/easywa.service';
 
 @Injectable()
-export class AuthService {
+export class AuthUserService {
   constructor(
     @Inject(authConfig.KEY)
     private config: ConfigType<typeof authConfig>,
     private jwtService: JwtService,
     private usersService: UsersService,
-    private adminService: AdminService,
     private cacheService: CacheService,
     private eventEmitter: EventEmitter2,
+    private whatsappService: EasywaService,
   ) {}
 
-  generateHash(): string {
-    return createHash('sha256').update(randomStringGenerator()).digest('hex');
-  }
+  OTPConfig: ValidTotpConfig = {
+    algo: 'sha1',
+    digits: 6,
+    period: 60,
+    secretSize: 10,
+  };
 
-  async register(dto: AuthRegisterLoginDto): Promise<void> {
+  async register(dto: AuthRegisterLoginDto): Promise<string> {
+    const isPhoneValid = await this.whatsappService.checkNumber(dto.phone);
+    if (!isPhoneValid) {
+      throw new ErrorException({
+        phone: 'Phone is not registered in whatsapp',
+      });
+    }
     const user = await this.usersService.create({
       ...dto,
+      status: UserStatus.NEW,
     });
-    // TODO create OTP
+
+    const secret = generateSecret();
+    user.hash = generateHash();
+    user.verification.otp_counter = 1;
+    user.verification.otp_secret = secret;
+    await user.save();
+    const passcode = Hotp.generatePasscode(
+      {
+        counter: user.verification.otp_counter,
+        secret,
+      },
+      this.OTPConfig,
+    );
+
     // Notify user has been registered
     this.eventEmitter.emit(
       AUTH_EVENT.AUTH_REGISTERED,
-      new UserRegisteredEvent(user),
+      new UserRegisteredEvent(user, passcode),
     );
+    return user.hash;
   }
 
-  async validateAdminLogin(
-    loginDto: AuthEmailLoginDto,
-  ): Promise<LoginResponseType<Admin>> {
-    const user = await this.adminService.findOne({
-      email: loginDto.email,
+  async confirmation(hash: string, passcode: string): Promise<void> {
+    const user = await this.usersService.findOne({
+      hash,
     });
 
     if (!user) {
-      throw new ErrorException(
-        {
-          email: 'notFound',
-        },
-        HttpStatus.NOT_FOUND,
-      );
+      throw new UnauthorizedException('Data is invalid');
     }
 
-    const isValidPassword = await compare(loginDto.password, user.password);
-
-    if (!isValidPassword) {
-      throw new ErrorException(
-        {
-          password: 'incorrectPassword',
-        },
-        HttpStatus.UNPROCESSABLE_ENTITY,
-      );
-    }
-
-    const token = this.jwtService.sign({
-      id: user.id,
-    });
-
-    await this.cacheService.set(
-      formatString(CACHE_KEY_AUTH.SESSION, user.id),
-      true,
-      parseTimeToSeconds(this.config.sessionExpires ?? '1h'),
+    const isOTPValid = Hotp.validate(
+      {
+        counter: Number(user.verification.otp_counter),
+        secret: String(user.verification.otp_secret),
+        passcode,
+      },
+      this.OTPConfig,
     );
 
-    return { token, user };
+    if (!isOTPValid) {
+      throw new ForbiddenException('OTP is invalid');
+    }
+
+    if (user.status === UserStatus.ACTIVE) {
+      throw new ConflictException('User is already active');
+    }
+
+    user.status = UserStatus.ACTIVE;
+    user.activated_at = new Date();
+    await user.save();
+    // Notify user has been activate account
+    this.eventEmitter.emit(
+      AUTH_EVENT.AUTH_ACTIVATED,
+      new UserActivatedEvent(user),
+    );
   }
 
-  async validateUserLogin(
+  async validateLogin(
     loginDto: AuthEmailLoginDto,
   ): Promise<LoginResponseType<User>> {
     const user = await this.usersService.findOne({
@@ -195,7 +214,6 @@ export class AuthService {
         social_id: socialData.id,
         provider: authProvider,
         phone: '',
-        status: UserStatus.ACTIVE,
       });
 
       user = await this.usersService.findOne({
@@ -226,29 +244,6 @@ export class AuthService {
       token,
       user,
     };
-  }
-
-  async confirmation(otp: string): Promise<void> {
-    const user = await this.usersService.findOne({});
-    console.log(otp);
-    // TODO validate OTP
-
-    if (!user) {
-      throw new UnauthorizedException('Token is invalid');
-    }
-
-    if (user.status === UserStatus.ACTIVE) {
-      throw new ConflictException('User is already active');
-    }
-
-    user.status = UserStatus.ACTIVE;
-    user.activated_at = new Date();
-    await user.save();
-    // Notify user has been activate account
-    this.eventEmitter.emit(
-      AUTH_EVENT.AUTH_ACTIVATED,
-      new UserActivatedEvent(user),
-    );
   }
 
   async forgotPassword(email: string): Promise<void> {
@@ -303,12 +298,6 @@ export class AuthService {
   async me(user: User): Promise<NullableType<User>> {
     return this.usersService.findOne({
       id: user.id,
-    });
-  }
-
-  async adminDetail(id: string): Promise<NullableType<Admin>> {
-    return this.adminService.findOne({
-      id,
     });
   }
 

@@ -1,14 +1,11 @@
-import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Setting } from './entities/setting.entity';
 import { Repository } from 'typeorm';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { NullableType } from 'src/shared/types/nullable.type';
-import { formatString } from 'src/shared/utils/string';
-import { CACHE_KEY_SETTING } from 'src/shared/constants';
 import { CacheService } from '../cache/cache.service';
 import { SaveSettingDto } from './dto/save-setting.dto';
-import { ErrorException } from 'src/shared/exceptions/error.exception';
 
 @Injectable()
 export class SettingService {
@@ -27,8 +24,7 @@ export class SettingService {
   }
 
   async findByKey<T>(key: string): Promise<T> {
-    const cacheKey = formatString(CACHE_KEY_SETTING.KEY, key);
-    let data = await this.cacheService.get<T>(cacheKey);
+    let data = await this.cacheService.get<T>(key);
     if (!data) {
       data = await this.settingRepository
         .findOneOrFail({
@@ -39,20 +35,16 @@ export class SettingService {
         .then((setting) => setting.value as T)
         .catch((error) => {
           this.logger.error(error);
-          throw new ErrorException(
-            {
-              key: 'keyNotFound',
-            },
-            HttpStatus.UNPROCESSABLE_ENTITY,
-          );
+          return undefined;
         });
-      await this.cacheService.set(cacheKey, data, 0);
+      if (data) {
+        await this.cacheService.set(key, data, 0);
+      }
     }
-    return data;
+    return JSON.parse(String(data)) as T;
   }
 
   async save(payload: SaveSettingDto): Promise<void> {
-    const cacheKey = formatString(CACHE_KEY_SETTING.KEY, payload.key);
     const setting = await this.settingRepository.findOne({
       where: {
         key: payload.key,
@@ -69,6 +61,6 @@ export class SettingService {
       );
     }
     await this.settingRepository.save(this.settingRepository.create(payload));
-    await this.cacheService.remove(cacheKey);
+    await this.cacheService.remove(payload.key);
   }
 }

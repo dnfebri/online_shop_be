@@ -7,7 +7,7 @@ import { lowerCaseTransformer } from 'src/shared/transformers/lower-case.transfo
 export class AuthEmailLoginDto {
   @ApiProperty({ example: 'test@example.com' })
   @Transform(lowerCaseTransformer)
-  @Validate(IsExist, ['User'], {
+  @Validate(IsExist, ['Admin'], {
     message: 'emailNotExists',
   })
   email: string;

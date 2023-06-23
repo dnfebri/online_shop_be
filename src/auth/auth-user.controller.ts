@@ -9,7 +9,7 @@ import {
   SerializeOptions,
   Body,
 } from '@nestjs/common';
-import { AuthService } from './auth.service';
+import { AuthUserService } from './auth-user.service';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthEmailLoginDto } from './dto/auth-email-login.dto';
 import { AuthForgotPasswordDto } from './dto/auth-forgot-password.dto';
@@ -29,7 +29,7 @@ import { OtpDto } from './dto/otp.dto';
   version: '1',
 })
 export class AuthUserController {
-  constructor(private readonly service: AuthService) {}
+  constructor(private readonly service: AuthUserService) {}
 
   @SerializeOptions({
     groups: ['me'],
@@ -38,10 +38,10 @@ export class AuthUserController {
   @HttpCode(HttpStatus.CREATED)
   async register(
     @Body() createUserDto: AuthRegisterLoginDto,
-  ): Promise<OkResponse<void>> {
+  ): Promise<OkResponse<string>> {
     return okTransform(
       await this.service.register(createUserDto),
-      'We have already send OTP for registration',
+      'We have already send OTP for activation',
       HttpStatus.CREATED,
     );
   }
@@ -49,7 +49,9 @@ export class AuthUserController {
   @Post('/confirm')
   @HttpCode(HttpStatus.NO_CONTENT)
   async confirmEmail(@Body() payload: OtpDto): Promise<OkResponse<void>> {
-    return okTransform(await this.service.confirmation(payload.otp));
+    return okTransform(
+      await this.service.confirmation(payload.hash, payload.otp),
+    );
   }
 
   @SerializeOptions({
@@ -60,7 +62,7 @@ export class AuthUserController {
   async userLogin(
     @Body() loginDto: AuthEmailLoginDto,
   ): Promise<OkResponse<Readonly<{ token: string; user: User }>>> {
-    return okTransform(await this.service.validateUserLogin(loginDto));
+    return okTransform(await this.service.validateLogin(loginDto));
   }
 
   @Post('/forgot/password')

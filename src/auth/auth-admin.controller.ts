@@ -8,7 +8,6 @@ import {
   SerializeOptions,
   Body,
 } from '@nestjs/common';
-import { AuthService } from './auth.service';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthEmailLoginDto } from './dto/auth-email-login.dto';
 import { AuthGuard } from '@nestjs/passport';
@@ -18,6 +17,7 @@ import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
 import { SessionUser } from 'src/shared/decorators/user.decorator';
 import { Admin } from 'src/entities/admin.entity';
 import { Roles } from 'src/shared/decorators/role.decorator';
+import { AuthAdminService } from './auth-admin.service';
 
 @ApiTags('Auth Admin')
 @Controller({
@@ -26,7 +26,7 @@ import { Roles } from 'src/shared/decorators/role.decorator';
 })
 @Roles('admin')
 export class AuthAdminController {
-  constructor(private readonly service: AuthService) {}
+  constructor(private readonly service: AuthAdminService) {}
 
   @SerializeOptions({
     groups: ['me'],
@@ -36,7 +36,7 @@ export class AuthAdminController {
   async adminLogin(
     @Body() loginDto: AuthEmailLoginDto,
   ): Promise<OkResponse<Readonly<{ token: string; user: Admin }>>> {
-    return okTransform(await this.service.validateAdminLogin(loginDto));
+    return okTransform(await this.service.validateLogin(loginDto));
   }
 
   @ApiBearerAuth()
@@ -49,6 +49,6 @@ export class AuthAdminController {
   async admin(
     @SessionUser() user: User,
   ): Promise<OkResponse<NullableType<Admin>>> {
-    return okTransform(await this.service.adminDetail(user.id));
+    return okTransform(await this.service.me(user.id));
   }
 }

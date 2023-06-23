@@ -1,0 +1,77 @@
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { AuthEmailLoginDto } from './dto/auth-email-login.dto';
+import { LoginResponseType } from '../shared/types/auth/login-response.type';
+import { CacheService } from 'src/core/cache/cache.service';
+import { CACHE_KEY_AUTH } from 'src/shared/constants';
+import { formatString } from 'src/shared/utils/string';
+import authConfig from 'src/shared/config/auth.config';
+import { ConfigType } from '@nestjs/config';
+import { parseTimeToSeconds } from 'src/shared/utils/date';
+import { compare } from 'bcryptjs';
+import { ErrorException } from 'src/shared/exceptions/error.exception';
+import { AdminService } from 'src/app-backoffice/admin/admin.service';
+import { Admin } from 'src/entities/admin.entity';
+import { NullableType } from 'src/shared/types/nullable.type';
+
+@Injectable()
+export class AuthAdminService {
+  constructor(
+    @Inject(authConfig.KEY)
+    private config: ConfigType<typeof authConfig>,
+    private jwtService: JwtService,
+    private adminService: AdminService,
+    private cacheService: CacheService,
+  ) {}
+
+  async validateLogin(
+    loginDto: AuthEmailLoginDto,
+  ): Promise<LoginResponseType<Admin>> {
+    const user = await this.adminService.findOne({
+      email: loginDto.email,
+    });
+
+    if (!user) {
+      throw new ErrorException(
+        {
+          email: 'notFound',
+        },
+        HttpStatus.NOT_FOUND,
+      );
+    }
+
+    const isValidPassword = await compare(loginDto.password, user.password);
+
+    if (!isValidPassword) {
+      throw new ErrorException(
+        {
+          password: 'incorrectPassword',
+        },
+        HttpStatus.UNPROCESSABLE_ENTITY,
+      );
+    }
+
+    const token = this.jwtService.sign({
+      id: user.id,
+      role: user.role,
+    });
+
+    await this.cacheService.set(
+      formatString(CACHE_KEY_AUTH.SESSION, user.id),
+      true,
+      parseTimeToSeconds(this.config.sessionExpires ?? '1h'),
+    );
+
+    return { token, user };
+  }
+
+  async me(id: string): Promise<NullableType<Admin>> {
+    return this.adminService.findOne({
+      id,
+    });
+  }
+
+  async logout(token: string): Promise<void> {
+    await this.cacheService.remove(formatString(CACHE_KEY_AUTH.SESSION, token));
+  }
+}
