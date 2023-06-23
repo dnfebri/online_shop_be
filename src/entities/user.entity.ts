@@ -7,6 +7,7 @@ import {
   BeforeInsert,
   BeforeUpdate,
   OneToMany,
+  OneToOne,
 } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
 import {
@@ -23,6 +24,7 @@ import { BalanceMutation } from './balance-mutation.entity';
 import { Withdraw } from './withdraw.entity';
 import { Reward } from './reward.entity';
 import { UserStatus } from 'src/enums';
+import { UserMembership } from './user-membership.entity';
 
 @Entity()
 export class User extends EntityHelper {
@@ -54,6 +56,12 @@ export class User extends EntityHelper {
 
   @Column({ type: 'int', default: 0, unsigned: true })
   balance: number;
+
+  @Column({ unique: true })
+  code: string;
+
+  @Column({ nullable: true })
+  referral_code: string;
 
   @Exclude({ toPlainOnly: true })
   public previousPassword: string;
@@ -111,6 +119,9 @@ export class User extends EntityHelper {
 
   @OneToMany(() => Withdraw, (withdraw) => withdraw.user)
   withdraw: Withdraw[];
+
+  @OneToOne(() => UserMembership, (membership) => membership.user)
+  membership: UserMembership[];
 
   @OneToMany(() => Reward, (reward) => reward.user)
   reward: Reward[];

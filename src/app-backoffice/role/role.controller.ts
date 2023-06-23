@@ -63,7 +63,7 @@ export class RoleController {
   })
   @Get(':id')
   @HttpCode(HttpStatus.OK)
-  async findOne(@Param('id') id: string): Promise<NullableType<Role>> {
+  async findOne(@Param('id') id: number): Promise<NullableType<Role>> {
     return await this.roleService.findOne({ id: id });
   }
 
@@ -82,7 +82,7 @@ export class RoleController {
   @Put(':id')
   @HttpCode(HttpStatus.OK)
   async update(
-    @Param('id') id: string,
+    @Param('id') id: number,
     @Body() updateRoleDto: UpdateRoleDto,
   ): Promise<Role> {
     return await this.roleService.update(updateRoleDto, id);
@@ -90,7 +90,7 @@ export class RoleController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async remove(@Param('id') id: string): Promise<void> {
+  async remove(@Param('id') id: number): Promise<void> {
     return await this.roleService.softDelete(id);
   }
 }

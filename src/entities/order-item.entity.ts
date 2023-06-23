@@ -18,13 +18,13 @@ export class OrderItem extends EntityHelper {
   @Column()
   name: string;
 
-  @Column()
+  @Column({ unsigned: true })
   price: number;
 
-  @Column()
+  @Column({ unsigned: true })
   qty: number;
 
-  @Column()
+  @Column({ unsigned: true })
   amount: number;
 
   @Column({ nullable: true })
@@ -41,11 +41,14 @@ export class OrderItem extends EntityHelper {
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
 
-  @ManyToOne(() => Order, (order) => order.order_item)
+  @ManyToOne(() => Order, (order) => order.order_item, {
+    nullable: false,
+  })
   order: Order;
 
   @ManyToOne(() => Product, (product) => product.order_item, {
     onDelete: 'SET NULL',
+    nullable: true,
   })
   product: Product;
 

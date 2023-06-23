@@ -8,7 +8,7 @@ import { Repository } from 'typeorm';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
-import { NotificationTemplate } from 'src/entities/notifications-template.entity';
+import { NotificationTemplate } from 'src/entities/notification-template.entity';
 import { CreateNotificationTemplateDto } from './dto/create-notification-template.dto';
 import { UpdateNotificationTemplateDto } from './dto/update-notification-template.dto';
 
@@ -60,7 +60,7 @@ export class NotificationTemplateService {
 
   async update(
     data: UpdateNotificationTemplateDto,
-    id: string,
+    id: number,
   ): Promise<NotificationTemplate> {
     const notification = await this.notificationsRepository.findOne({
       where: {
@@ -78,7 +78,7 @@ export class NotificationTemplateService {
     );
   }
 
-  async softDelete(id: string): Promise<void> {
+  async softDelete(id: number): Promise<void> {
     try {
       await this.notificationsRepository.softDelete(id);
     } catch (error) {

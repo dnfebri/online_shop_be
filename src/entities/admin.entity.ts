@@ -55,7 +55,7 @@ export class Admin extends EntityHelper {
 
   @Expose({ groups: ['admin', 'me'] })
   @ManyToOne(() => Role, (role) => role.admin, {
-    nullable: true,
+    nullable: false,
   })
   @JoinColumn()
   role: Role;

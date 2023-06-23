@@ -22,7 +22,7 @@ import { NullableType } from 'src/shared/types/nullable.type';
 import { UpdateShippingDto } from './dto/update-shippings.dto';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
-import { ShippingExpedition } from 'src/entities/shipping-expeditions.entity';
+import { Expedition } from 'src/entities/expedition.entity';
 
 @ApiTags('Backoffice Shippings')
 @ApiBearerAuth()
@@ -39,7 +39,7 @@ export class ShippingsController {
   })
   @HttpCode(HttpStatus.CREATED)
   @Post()
-  async create(@Body() data: CreateShippingDto): Promise<ShippingExpedition> {
+  async create(@Body() data: CreateShippingDto): Promise<Expedition> {
     return await this.shippingService.create(data);
   }
 
@@ -53,7 +53,7 @@ export class ShippingsController {
   async findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
-  ): Promise<InfinityPaginationResultType<ShippingExpedition>> {
+  ): Promise<InfinityPaginationResultType<Expedition>> {
     if (limit > 50) {
       limit = 50;
     }
@@ -72,9 +72,7 @@ export class ShippingsController {
   })
   @HttpCode(HttpStatus.CREATED)
   @Get(':id')
-  async findOne(
-    @Param('id') id: string,
-  ): Promise<NullableType<ShippingExpedition>> {
+  async findOne(@Param('id') id: number): Promise<NullableType<Expedition>> {
     return await this.shippingService.findById({ id: id });
   }
 
@@ -85,8 +83,8 @@ export class ShippingsController {
   @Put(':id')
   async update(
     @Body() data: UpdateShippingDto,
-    @Param('id') id: string,
-  ): Promise<ShippingExpedition> {
+    @Param('id') id: number,
+  ): Promise<Expedition> {
     return await this.shippingService.update(data, id);
   }
 
@@ -95,7 +93,7 @@ export class ShippingsController {
   })
   @HttpCode(HttpStatus.NO_CONTENT)
   @Delete(':id')
-  async remove(@Param('id') id: string): Promise<void> {
+  async remove(@Param('id') id: number): Promise<void> {
     return await this.shippingService.softDelete(id);
   }
 }

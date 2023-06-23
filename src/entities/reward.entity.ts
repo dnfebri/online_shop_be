@@ -3,13 +3,13 @@ import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
 import {
   Column,
   Entity,
-  JoinTable,
+  JoinColumn,
   ManyToOne,
   OneToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
 import { OrderItem } from './order-item.entity';
-import { RewardStatus } from 'src/app-store/reward/status.enum';
+import { RewardStatus } from 'src/enums';
 
 @Entity()
 export class Reward extends EntityHelper {
@@ -22,7 +22,7 @@ export class Reward extends EntityHelper {
   @Column()
   referral_code: string;
 
-  @Column()
+  @Column({ unsigned: true })
   amount: number;
 
   @Column({ type: 'enum', enum: RewardStatus })
@@ -34,10 +34,12 @@ export class Reward extends EntityHelper {
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
 
-  @ManyToOne(() => User, (user) => user.reward)
+  @ManyToOne(() => User, (user) => user.reward, { nullable: false })
   user: User;
 
-  @OneToOne(() => OrderItem, (orderItem) => orderItem.reward)
-  @JoinTable()
+  @OneToOne(() => OrderItem, (orderItem) => orderItem.reward, {
+    nullable: false,
+  })
+  @JoinColumn()
   order_item: OrderItem;
 }

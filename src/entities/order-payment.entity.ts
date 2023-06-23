@@ -7,10 +7,10 @@ import {
   PrimaryGeneratedColumn,
 } from 'typeorm';
 import { Order } from './order.entity';
-import { PaymentStatus } from 'src/app-store/payment/status.enum';
+import { PaymentStatus } from 'src/enums';
 
 @Entity()
-export class Payment extends EntityHelper {
+export class OrderPayment extends EntityHelper {
   @PrimaryGeneratedColumn()
   id: number;
 
@@ -23,13 +23,13 @@ export class Payment extends EntityHelper {
   @Column()
   code: string;
 
-  @Column()
+  @Column({ unsigned: true })
   fee: number;
 
-  @Column()
+  @Column({ unsigned: true })
   order_amount: number;
 
-  @Column()
+  @Column({ unsigned: true })
   total_amount: number;
 
   @Column({ type: 'enum', enum: PaymentStatus, default: PaymentStatus.PENDING })
@@ -47,7 +47,7 @@ export class Payment extends EntityHelper {
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
 
-  @OneToOne(() => Order, (order) => order.payment)
+  @OneToOne(() => Order, (order) => order.payment, { nullable: false })
   @JoinColumn()
   order: Order;
 }

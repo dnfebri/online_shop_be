@@ -1,9 +1,5 @@
 import { User } from 'src/entities/user.entity';
-import {
-  AuditTrail,
-  DeletedTrail,
-  EntityHelper,
-} from 'src/shared/utils/entity-helper';
+import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
 import {
   Column,
   Entity,
@@ -12,8 +8,8 @@ import {
   OneToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
-import { Payment } from './payment.entity';
-import { Shipping } from './shipping.entity';
+import { OrderPayment } from './order-payment.entity';
+import { OrderShipping } from './order-shipping.entity';
 import { OrderItem } from './order-item.entity';
 import { OrderLog } from './order-log.entity';
 import { OrderStatus } from 'src/enums';
@@ -26,16 +22,16 @@ export class Order extends EntityHelper {
   @Column({ unique: true })
   invoice: string;
 
-  @Column()
+  @Column({ unsigned: true })
   payment_fee: number;
 
-  @Column()
+  @Column({ unsigned: true })
   shipping_fee: number;
 
-  @Column()
+  @Column({ unsigned: true })
   amount: number;
 
-  @Column()
+  @Column({ unsigned: true })
   total_amount: number;
 
   @Column({ type: 'enum', enum: OrderStatus, default: OrderStatus.NEW })
@@ -44,25 +40,18 @@ export class Order extends EntityHelper {
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
 
-  @Column(() => DeletedTrail, { prefix: false })
-  deleted_trail: DeletedTrail;
+  @OneToOne(() => OrderPayment, (payment) => payment.order)
+  payment: OrderPayment;
 
-  @OneToOne(() => Payment, (payment) => payment.order, {
-    nullable: true,
-  })
-  payment: Payment;
+  @OneToOne(() => OrderShipping, (shipping) => shipping.order)
+  shipping: OrderShipping;
 
-  @OneToOne(() => Shipping, (shipping) => shipping.order, {
-    nullable: true,
-  })
-  shipping: Shipping;
-
-  @ManyToOne(() => User, (user) => user.order)
+  @ManyToOne(() => User, (user) => user.order, { nullable: false })
   user: User;
 
   @OneToMany(() => OrderItem, (orderItem) => orderItem.order)
   order_item: OrderItem[];
 
   @OneToMany(() => OrderLog, (orderLog) => orderLog.order)
-  order_log: OrderLog[];
+  log: OrderLog[];
 }

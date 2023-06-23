@@ -1,15 +1,11 @@
 import { Expose } from 'class-transformer';
 import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
-import {
-  AuditTrail,
-  DeletedTrail,
-  EntityHelper,
-} from 'src/shared/utils/entity-helper';
+import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
 
 @Entity()
-export class PaymentChannels extends EntityHelper {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
+export class PaymentChannel extends EntityHelper {
+  @PrimaryGeneratedColumn()
+  id: number;
 
   @Expose({ groups: ['admin'] })
   @Column()
@@ -48,8 +44,4 @@ export class PaymentChannels extends EntityHelper {
   @Expose({ groups: ['admin'] })
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
-
-  @Expose({ groups: ['admin'] })
-  @Column(() => DeletedTrail, { prefix: false })
-  deleted_trail: DeletedTrail;
 }

@@ -9,16 +9,16 @@ import { CreatePaymentDto } from './dto/create-payments.dto';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { UpdatePaymentDto } from './dto/update-payments.dto';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
-import { PaymentChannels } from 'src/entities/payment-channels.entity';
+import { PaymentChannel } from 'src/entities/payment-channel.entity';
 
 @Injectable()
 export class PaymentsService {
   constructor(
-    @InjectRepository(PaymentChannels)
-    private paymentRepository: Repository<PaymentChannels>,
+    @InjectRepository(PaymentChannel)
+    private paymentRepository: Repository<PaymentChannel>,
   ) {}
 
-  async create(data: CreatePaymentDto): Promise<PaymentChannels> {
+  async create(data: CreatePaymentDto): Promise<PaymentChannel> {
     try {
       return await this.paymentRepository.save(
         this.paymentRepository.create(data),
@@ -30,7 +30,7 @@ export class PaymentsService {
 
   async findManyWithPagination(
     paginationOptions: IPaginationOptions,
-  ): Promise<PaymentChannels[]> {
+  ): Promise<PaymentChannel[]> {
     try {
       return await this.paymentRepository.find({
         skip: (paginationOptions.page - 1) * paginationOptions.limit,
@@ -41,7 +41,7 @@ export class PaymentsService {
     }
   }
 
-  async findById(condition: EntityCondition<PaymentChannels>) {
+  async findById(condition: EntityCondition<PaymentChannel>) {
     const payment = this.paymentRepository.findOne({
       where: condition,
     });
@@ -53,7 +53,7 @@ export class PaymentsService {
     });
   }
 
-  async update(data: UpdatePaymentDto, id: string): Promise<PaymentChannels> {
+  async update(data: UpdatePaymentDto, id: number): Promise<PaymentChannel> {
     const payment = await this.paymentRepository.findOne({
       where: {
         id: id,
@@ -70,7 +70,7 @@ export class PaymentsService {
     );
   }
 
-  async softDelete(id: string): Promise<void> {
+  async softDelete(id: number): Promise<void> {
     try {
       await this.paymentRepository.softDelete(id);
     } catch (error) {

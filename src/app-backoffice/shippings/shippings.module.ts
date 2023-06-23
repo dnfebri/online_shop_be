@@ -2,10 +2,10 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ShippingsController } from './shippings.controller';
 import { ShippingsService } from './shippings.service';
-import { ShippingExpedition } from 'src/entities/shipping-expeditions.entity';
+import { Expedition } from 'src/entities/expedition.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([ShippingExpedition])],
+  imports: [TypeOrmModule.forFeature([Expedition])],
   controllers: [ShippingsController],
   providers: [ShippingsService],
 })

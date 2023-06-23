@@ -1,4 +1,4 @@
 export enum WithdrawStatus {
   PENDING = 'pending',
-  DISBURSE = 'disburse',
+  COMPLETED = 'completed',
 }

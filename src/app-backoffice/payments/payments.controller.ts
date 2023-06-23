@@ -22,7 +22,7 @@ import { NullableType } from 'src/shared/types/nullable.type';
 import { UpdatePaymentDto } from './dto/update-payments.dto';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
-import { PaymentChannels } from 'src/entities/payment-channels.entity';
+import { PaymentChannel } from 'src/entities/payment-channel.entity';
 
 @ApiTags('Backoffice Payments')
 @ApiBearerAuth()
@@ -37,7 +37,7 @@ export class PaymentsController {
   @SerializeOptions({ groups: ['admin'] })
   @HttpCode(HttpStatus.CREATED)
   @Post()
-  async create(@Body() data: CreatePaymentDto): Promise<PaymentChannels> {
+  async create(@Body() data: CreatePaymentDto): Promise<PaymentChannel> {
     return await this.paymentService.create(data);
   }
 
@@ -51,7 +51,7 @@ export class PaymentsController {
   async findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
-  ): Promise<InfinityPaginationResultType<PaymentChannels>> {
+  ): Promise<InfinityPaginationResultType<PaymentChannel>> {
     if (limit > 50) {
       limit = 50;
     }
@@ -69,8 +69,8 @@ export class PaymentsController {
   @HttpCode(HttpStatus.OK)
   @Get(':id')
   async findOne(
-    @Param('id') id: string,
-  ): Promise<NullableType<PaymentChannels>> {
+    @Param('id') id: number,
+  ): Promise<NullableType<PaymentChannel>> {
     return await this.paymentService.findById({ id: id });
   }
 
@@ -79,15 +79,15 @@ export class PaymentsController {
   @Put(':id')
   async update(
     @Body() data: UpdatePaymentDto,
-    @Param('id') id: string,
-  ): Promise<PaymentChannels> {
+    @Param('id') id: number,
+  ): Promise<PaymentChannel> {
     return await this.paymentService.update(data, id);
   }
 
   @SerializeOptions({ groups: ['admin'] })
   @HttpCode(HttpStatus.OK)
   @Delete(':id')
-  async remove(@Param('id') id: string): Promise<void> {
+  async remove(@Param('id') id: number): Promise<void> {
     return await this.paymentService.softDelete(id);
   }
 }
