@@ -5,6 +5,7 @@ import { NullableType } from 'src/shared/types/nullable.type';
 import { Repository } from 'typeorm';
 import { FilterProductDto } from './dto/filter-product.dto';
 import { CategoryService } from '../category/category.service';
+import { EntityCondition } from 'src/shared/types/entity-condition.type';
 
 @Injectable()
 export class ProductService {
@@ -14,34 +15,38 @@ export class ProductService {
     private readonly categoryService: CategoryService,
   ) {}
 
-  async findOne(id: number): Promise<NullableType<Product>> {
-    return await this.productRepository.findOne({
-      where: { id },
+  findOne(fields: EntityCondition<Product>): Promise<NullableType<Product>> {
+    return this.productRepository.findOne({
+      where: fields,
     });
   }
 
   async findOneBySlug(slug: string): Promise<NullableType<any>> {
-    const product = await this.productRepository.findOneBy({ slug: slug });
+    const product = await this.productRepository
+      .createQueryBuilder('product')
+      .leftJoinAndSelect('product.variants', 'variants')
+      .leftJoinAndSelect('product.category', 'category')
+      .where('product.slug = :slug', { slug: slug })
+      .getOne();
 
     if (!product) {
       throw new BadRequestException('Product not found');
     }
 
-    const query = await this.productRepository
-      .createQueryBuilder('product')
-      .leftJoinAndSelect('product.variant', 'variant')
-      .where('product.id = :productId', { productId: product?.id })
-      .getOne();
+    console.log(product);
 
-    const categories = await this.categoryService.nestedTree(1);
+    const categories = await this.categoryService.rootTree(product.category.id);
 
-    return { ...query, categories };
+    Object.assign(product, { categories });
+
+    return product;
   }
 
-  async findFiltered(filter: FilterProductDto): Promise<Product[]> {
+  async findFiltered(filter: Partial<FilterProductDto>): Promise<Product[]> {
     const product = this.productRepository
       .createQueryBuilder('product')
-      .where('is_active = 1');
+      .leftJoinAndSelect('product.variants', 'variants')
+      .where('product.is_active = 1');
 
     if (filter.search) {
       const keywords = filter.search.replace(/[^0-9a-zA-Z ]/g, '').split(' ');
@@ -77,11 +82,11 @@ export class ProductService {
     }
 
     if (filter.ob == 2) {
-      product.orderBy('price', 'ASC');
+      product.orderBy('product.price', 'ASC');
     } else if (filter.ob == 3) {
-      product.orderBy('price', 'DESC');
+      product.orderBy('product.price', 'DESC');
     } else {
-      product.orderBy('id', 'DESC');
+      product.orderBy('product.id', 'DESC');
     }
 
     return await product.getMany();

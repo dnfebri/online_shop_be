@@ -10,7 +10,7 @@ import { Cart } from './cart.entity';
 import { ProductVariant } from './product-variant.entity';
 import { OrderItem } from './order-item.entity';
 import { Category } from './category.entity';
-import { Image } from 'src/shared/types/image.type';
+import { Expose } from 'class-transformer';
 
 @Entity()
 export class Product extends EntityHelper {
@@ -18,7 +18,7 @@ export class Product extends EntityHelper {
   id: number;
 
   @Column({ type: 'json', nullable: true })
-  imgs: Image;
+  imgs: object;
 
   @Column({ unique: true })
   slug: string;
@@ -35,14 +35,17 @@ export class Product extends EntityHelper {
   @Column({ type: 'text' })
   description: string;
 
+  @Expose({ groups: ['admin'] })
   @Column({
     default: true,
   })
   is_active: boolean;
 
+  @Expose({ groups: ['admin'] })
   @Column({ type: 'json', nullable: true })
-  reward: string;
+  reward: object;
 
+  @Expose({ groups: ['admin'] })
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
 

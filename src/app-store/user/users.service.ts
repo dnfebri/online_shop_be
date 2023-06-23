@@ -21,6 +21,8 @@ export class UsersService {
   async create(payload: CreateUserDto): Promise<User> {
     let isUnique = false;
 
+    console.log(payload);
+
     const data = Object.assign(payload, {
       referral_code: '',
       referral_parent: '',

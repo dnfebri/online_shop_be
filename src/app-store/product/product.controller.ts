@@ -4,6 +4,7 @@ import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
 import { ProductService } from './prodcut.service';
 import { Product } from 'src/entities/product.entity';
 import { NullableType } from 'src/shared/types/nullable.type';
+import { FilterProductDto } from './dto/filter-product.dto';
 
 @ApiTags('Product')
 @Controller({
@@ -14,7 +15,9 @@ export class ProductController {
   constructor(private readonly productService: ProductService) {}
 
   @Get()
-  async findFiltered(@Query() filter: any): Promise<OkResponse<Product[]>> {
+  async findFiltered(
+    @Query() filter: FilterProductDto,
+  ): Promise<OkResponse<Product[]>> {
     return okTransform(await this.productService.findFiltered(filter));
   }
 
