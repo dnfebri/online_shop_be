@@ -11,6 +11,15 @@ export class ReferralService {
     private referralRepository: Repository<Referral>,
   ) {}
 
+  async create(payload: {
+    code: string;
+    parent_code: string;
+  }): Promise<Referral> {
+    return await this.referralRepository.save(
+      this.referralRepository.create(payload),
+    );
+  }
+
   async findOneByCode(code: string): Promise<NullableType<Referral>> {
     return await this.referralRepository.findOne({ where: { code } });
   }
