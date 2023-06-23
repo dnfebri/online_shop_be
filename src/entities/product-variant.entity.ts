@@ -9,15 +9,14 @@ import {
 import { Product } from './product.entity';
 import { Cart } from './cart.entity';
 import { Expose } from 'class-transformer';
-import { Image } from 'src/shared/types/image.type';
 
 @Entity()
 export class ProductVariant extends EntityHelper {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ type: 'json', nullable: true })
-  imgs: Image;
+  @Column({ nullable: true })
+  img: string;
 
   @Column()
   name: string;

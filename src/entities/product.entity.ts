@@ -11,7 +11,6 @@ import { ProductVariant } from './product-variant.entity';
 import { OrderItem } from './order-item.entity';
 import { Category } from './category.entity';
 import { Expose } from 'class-transformer';
-import { Image } from 'src/shared/types/image.type';
 
 @Entity()
 export class Product extends EntityHelper {
@@ -19,7 +18,7 @@ export class Product extends EntityHelper {
   id: number;
 
   @Column({ type: 'json', nullable: true })
-  imgs: Image;
+  imgs: object;
 
   @Column({ unique: true })
   slug: string;

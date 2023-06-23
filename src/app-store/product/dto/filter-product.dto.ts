@@ -1,18 +1,24 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { IsOptional } from 'class-validator';
 
 export class FilterProductDto {
   @ApiProperty({ example: 'shampo mobil', nullable: true })
-  search?: string;
+  @IsOptional()
+  search: string;
 
   @ApiProperty({ example: 1, nullable: true })
-  ct?: number;
+  @IsOptional()
+  ct: number;
 
   @ApiProperty({ example: 1, nullable: true })
-  ob?: number;
+  @IsOptional()
+  ob: number;
 
   @ApiProperty({ example: 100000, nullable: true })
-  pmin?: number;
+  @IsOptional()
+  pmin: number;
 
   @ApiProperty({ example: 500000, nullable: true })
-  pmax?: number;
+  @IsOptional()
+  pmax: number;
 }

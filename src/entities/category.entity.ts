@@ -1,6 +1,7 @@
 import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
 import { Column, Entity, ManyToOne, OneToMany, PrimaryColumn } from 'typeorm';
 import { Product } from './product.entity';
+import { Expose } from 'class-transformer';
 
 @Entity()
 export class Category extends EntityHelper {
@@ -19,6 +20,7 @@ export class Category extends EntityHelper {
   @OneToMany(() => Product, (product) => product.category)
   products: Product[];
 
+  @Expose({ groups: ['admin'] })
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
 }

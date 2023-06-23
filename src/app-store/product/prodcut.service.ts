@@ -24,7 +24,8 @@ export class ProductService {
   async findOneBySlug(slug: string): Promise<NullableType<any>> {
     const product = await this.productRepository
       .createQueryBuilder('product')
-      .leftJoinAndSelect('product.variant', 'variant')
+      .leftJoinAndSelect('product.variants', 'variants')
+      .leftJoinAndSelect('product.category', 'category')
       .where('product.slug = :slug', { slug: slug })
       .getOne();
 
@@ -32,7 +33,9 @@ export class ProductService {
       throw new BadRequestException('Product not found');
     }
 
-    const categories = await this.categoryService.nestedTree(1);
+    console.log(product);
+
+    const categories = await this.categoryService.rootTree(product.category.id);
 
     Object.assign(product, { categories });
 
@@ -42,7 +45,7 @@ export class ProductService {
   async findFiltered(filter: Partial<FilterProductDto>): Promise<Product[]> {
     const product = this.productRepository
       .createQueryBuilder('product')
-      .leftJoinAndSelect('product.variant', 'variant')
+      .leftJoinAndSelect('product.variants', 'variants')
       .where('product.is_active = 1');
 
     if (filter.search) {
