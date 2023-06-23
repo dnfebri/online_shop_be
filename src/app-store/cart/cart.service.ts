@@ -17,7 +17,7 @@ export class CartService {
     private cartRepository: Repository<Cart>,
     private productService: ProductService,
     private productVariantService: ProductVariantService,
-  ) { }
+  ) {}
 
   findOne(fields: EntityCondition<Cart>): Promise<NullableType<Cart>> {
     return this.cartRepository.findOne({
@@ -34,8 +34,7 @@ export class CartService {
   }
 
   async create(createCartDto: CreateCartDto, user: User): Promise<Cart> {
-    
-    console.log(createCartDto)
+    console.log(createCartDto);
 
     const product = await this.productService.findOne({
       id: createCartDto.product_id,
@@ -45,8 +44,8 @@ export class CartService {
     if (!product) throw new BadRequestException('Product not found');
 
     Object.assign(createCartDto, { user, product });
-    let stock = product.stock
-    let findOptions = { user: { id: user.id }, product: { id: product.id } }
+    let stock = product.stock;
+    const findOptions = { user: { id: user.id }, product: { id: product.id } };
 
     if (createCartDto.variant_id) {
       const variant = await this.productVariantService.findOne({
@@ -54,21 +53,21 @@ export class CartService {
         product: { id: createCartDto.product_id },
       });
 
-      if (!variant)
-        throw new BadRequestException('Variant product not found');
+      if (!variant) throw new BadRequestException('Variant product not found');
 
       Object.assign(createCartDto, { variant });
-      stock = variant.stock
-      Object.assign(findOptions, { variant: { id: variant.id } })
+      stock = variant.stock;
+      Object.assign(findOptions, { variant: { id: variant.id } });
     }
 
-    const cart = await this.findOne(findOptions)
+    const cart = await this.findOne(findOptions);
     if (cart) {
-      Object.assign(createCartDto, { qty: cart.qty + createCartDto.qty })
+      Object.assign(createCartDto, { qty: cart.qty + createCartDto.qty });
       Object.assign(cart, createCartDto);
     }
 
-    if (stock < createCartDto.qty) throw new BadRequestException('Stock not available');
+    if (stock < createCartDto.qty)
+      throw new BadRequestException('Stock not available');
 
     return this.cartRepository.save(cart ?? createCartDto);
   }
@@ -78,9 +77,7 @@ export class CartService {
     updateAddressDto: UpdateCartDto,
     user: User,
   ): Promise<Cart> {
-    
-    
-    console.log(updateAddressDto)
+    console.log(updateAddressDto);
 
     const cart = await this.findOne({ id: id, user: { id: user.id } });
 
@@ -89,7 +86,6 @@ export class CartService {
     }
 
     Object.assign(cart, updateAddressDto);
-
 
     return this.cartRepository.save(cart);
   }

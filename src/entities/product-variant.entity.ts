@@ -12,7 +12,6 @@ import { Expose } from 'class-transformer';
 
 @Entity()
 export class ProductVariant extends EntityHelper {
-  
   @PrimaryGeneratedColumn()
   id: number;
 

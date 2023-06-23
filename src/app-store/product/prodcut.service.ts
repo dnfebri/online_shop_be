@@ -13,7 +13,7 @@ export class ProductService {
     @InjectRepository(Product)
     private productRepository: Repository<Product>,
     private readonly categoryService: CategoryService,
-  ) { }
+  ) {}
 
   findOne(fields: EntityCondition<Product>): Promise<NullableType<Product>> {
     return this.productRepository.findOne({
@@ -22,7 +22,6 @@ export class ProductService {
   }
 
   async findOneBySlug(slug: string): Promise<NullableType<any>> {
-
     const product = await this.productRepository
       .createQueryBuilder('product')
       .leftJoinAndSelect('product.variant', 'variant')
