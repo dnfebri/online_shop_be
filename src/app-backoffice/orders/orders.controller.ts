@@ -68,8 +68,8 @@ export class OrdersController {
   @SerializeOptions({ groups: ['admin'] })
   @HttpCode(HttpStatus.OK)
   @Get(':id')
-  async finOne(@Param('id') id: number): Promise<NullableType<Order>> {
-    return await this.ordersService.findById({ id: id });
+  async finOne(@Param('id') id: string): Promise<NullableType<Order>> {
+    return await this.ordersService.findById({ id });
   }
 
   @SerializeOptions({ groups: ['admin'] })
@@ -77,7 +77,7 @@ export class OrdersController {
   @Put(':id')
   async update(
     @Body() data: UpdateOrderDto,
-    @Param('id') id: number,
+    @Param('id') id: string,
   ): Promise<Order> {
     return await this.ordersService.update(data, id);
   }

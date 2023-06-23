@@ -14,6 +14,7 @@ import {
   AuditTrail,
   DeletedTrail,
   EntityHelper,
+  TOTPEntity,
 } from 'src/shared/utils/entity-helper';
 import { AuthProvidersEnum } from 'src/enums/auth-providers.enum';
 import { Exclude, Expose } from 'class-transformer';
@@ -58,10 +59,10 @@ export class User extends EntityHelper {
   balance: number;
 
   @Column({ unique: true })
-  code: string;
+  referral_code: string;
 
   @Column({ nullable: true })
-  referral_code: string;
+  referral_parent: string;
 
   @Exclude({ toPlainOnly: true })
   public previousPassword: string;
@@ -89,18 +90,11 @@ export class User extends EntityHelper {
   @Expose({ groups: ['me', 'admin'] })
   social_id: string | null;
 
-  @Column({ type: String, nullable: true })
-  @Index()
-  @Exclude({ toPlainOnly: true })
-  hash: string | null;
+  @Column(() => TOTPEntity, { prefix: 'verification_' })
+  verification: TOTPEntity;
 
-  @Column({ type: String, nullable: true })
-  @Exclude({ toPlainOnly: true })
-  otp_verification: string | null;
-
-  @Column({ type: String, nullable: true })
-  @Exclude({ toPlainOnly: true })
-  otp_reset_password: string | null;
+  @Column(() => TOTPEntity, { prefix: 'reset_password_' })
+  reset_password: TOTPEntity;
 
   @Column({ nullable: true })
   activated_at: Date;
@@ -109,22 +103,22 @@ export class User extends EntityHelper {
   address: Address[];
 
   @OneToMany(() => Cart, (cart) => cart.user)
-  cart: Cart[];
+  carts: Cart[];
 
   @OneToMany(() => Order, (order) => order.user)
-  order: Order[];
+  orders: Order[];
 
   @OneToMany(() => BalanceMutation, (balanceMutation) => balanceMutation.user)
   balance_mutation: BalanceMutation[];
 
   @OneToMany(() => Withdraw, (withdraw) => withdraw.user)
-  withdraw: Withdraw[];
+  withdraws: Withdraw[];
 
   @OneToOne(() => UserMembership, (membership) => membership.user)
   membership: UserMembership[];
 
   @OneToMany(() => Reward, (reward) => reward.user)
-  reward: Reward[];
+  rewards: Reward[];
 
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;

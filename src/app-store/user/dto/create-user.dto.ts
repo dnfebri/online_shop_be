@@ -38,7 +38,5 @@ export class CreateUserDto {
 
   social_id?: string | null;
 
-  hash?: string | null;
-
   status?: UserStatus;
 }

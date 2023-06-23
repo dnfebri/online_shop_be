@@ -25,7 +25,7 @@ export class UsersService {
     while (!isUnique) {
       code = generateRandomString(10);
       user = await this.findOne({
-        code: code,
+        referral_code: code,
       });
 
       if (!user) isUnique = true;

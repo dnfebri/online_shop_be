@@ -10,6 +10,7 @@ import { Cart } from './cart.entity';
 import { ProductVariant } from './product-variant.entity';
 import { OrderItem } from './order-item.entity';
 import { Category } from './category.entity';
+import { Image } from 'src/shared/types/image.type';
 
 @Entity()
 export class Product extends EntityHelper {
@@ -17,7 +18,7 @@ export class Product extends EntityHelper {
   id: number;
 
   @Column({ type: 'json', nullable: true })
-  imgs: string;
+  imgs: Image;
 
   @Column({ unique: true })
   slug: string;
@@ -45,16 +46,16 @@ export class Product extends EntityHelper {
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
 
-  @ManyToOne(() => Category, (category) => category.product, {
+  @ManyToOne(() => Category, (category) => category.products, {
     nullable: false,
   })
   category: Category;
 
   @OneToMany(() => Cart, (cart) => cart.product)
-  cart: Product[];
+  carts: Product[];
 
   @OneToMany(() => ProductVariant, (variant) => variant.product)
-  variant: ProductVariant[];
+  variants: ProductVariant[];
 
   @OneToMany(() => OrderItem, (orderItem) => orderItem.product)
   order_item: OrderItem[];

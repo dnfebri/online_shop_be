@@ -11,7 +11,7 @@ import { User } from '../entities/user.entity';
 import { AuthEmailLoginDto } from './dto/auth-email-login.dto';
 import { AuthUpdateDto } from './dto/auth-update.dto';
 import { randomStringGenerator } from '@nestjs/common/utils/random-string-generator.util';
-import { AuthProvidersEnum } from './auth-providers.enum';
+import { AuthProvidersEnum } from '../enums/auth-providers.enum';
 import { SocialInterface } from 'src/auth-socials/interfaces/social.interface';
 import { AuthRegisterLoginDto } from './dto/auth-register-login.dto';
 import { UsersService } from 'src/app-store/user/users.service';
@@ -51,17 +51,10 @@ export class AuthService {
   }
 
   async register(dto: AuthRegisterLoginDto): Promise<void> {
-    const hash = this.generateHash();
-
-    await this.cacheService.set(
-      formatString(CACHE_KEY_AUTH.CONFIRMATION, hash),
-      true,
-      parseTimeToSeconds(this.config.tokenExpires ?? '1d'),
-    );
     const user = await this.usersService.create({
       ...dto,
-      hash,
     });
+    // TODO create OTP
     // Notify user has been registered
     this.eventEmitter.emit(
       AUTH_EVENT.AUTH_REGISTERED,
@@ -147,15 +140,7 @@ export class AuthService {
 
     switch (user.status) {
       case UserStatus.NEW:
-        const hash = this.generateHash();
-        user.hash = hash;
         await user.save();
-
-        await this.cacheService.set(
-          formatString(CACHE_KEY_AUTH.CONFIRMATION, hash),
-          true,
-          parseTimeToSeconds(this.config.tokenExpires ?? '1h'),
-        );
 
         throw new ForbiddenException(
           `User is not active yet, we've already send link verification`,
@@ -243,15 +228,10 @@ export class AuthService {
     };
   }
 
-  async confirmEmail(hash: string): Promise<void> {
-    const cacheKey = formatString(CACHE_KEY_AUTH.CONFIRMATION, hash);
-    const isValidToken = await this.cacheService.get<boolean>(cacheKey);
-    if (!isValidToken) {
-      throw new UnauthorizedException('Token is expires / invalid');
-    }
-    const user = await this.usersService.findOne({
-      hash,
-    });
+  async confirmation(otp: string): Promise<void> {
+    const user = await this.usersService.findOne({});
+    console.log(otp);
+    // TODO validate OTP
 
     if (!user) {
       throw new UnauthorizedException('Token is invalid');
@@ -261,11 +241,9 @@ export class AuthService {
       throw new ConflictException('User is already active');
     }
 
-    user.hash = null;
     user.status = UserStatus.ACTIVE;
     user.activated_at = new Date();
     await user.save();
-    await this.cacheService.remove(cacheKey);
     // Notify user has been activate account
     this.eventEmitter.emit(
       AUTH_EVENT.AUTH_ACTIVATED,
@@ -287,37 +265,37 @@ export class AuthService {
       );
     }
 
-    const hash = this.generateHash();
-    user.hash = hash;
     await user.save();
 
-    await this.cacheService.set(
-      formatString(CACHE_KEY_AUTH.RESET_PASSWORD, hash),
-      true,
-      parseTimeToSeconds(this.config.tokenExpires ?? '1d'),
-    );
-    // Send whatsapp link
+    // TODO create OTP
+
     this.eventEmitter.emit(
       AUTH_EVENT.AUTH_ACTIVATED,
       new UserActivatedEvent(user),
     );
   }
 
-  async resetPassword(hash: string, password: string): Promise<void> {
-    const cacheKey = formatString(CACHE_KEY_AUTH.RESET_PASSWORD, hash);
-    const isValidToken = await this.cacheService.get<boolean>(cacheKey);
-    if (!isValidToken) {
+  async resetPasswordVerify(otp: string): Promise<void> {
+    const user = await this.usersService.findOne({});
+    // TODO validate OTP
+    console.log(otp);
+
+    if (!user) {
       throw new UnauthorizedException('Token is expires / invalid');
     }
-    const user = await this.usersService.findOne({
-      hash,
-    });
+    await user.save();
+    // TODO remove alll session
+  }
+
+  async resetPassword(otp: string, password: string): Promise<void> {
+    const user = await this.usersService.findOne({});
+    // TODO validate OTP
+    console.log(otp);
 
     if (!user) {
       throw new UnauthorizedException('Token is expires / invalid');
     }
     user.password = password;
-    user.hash = null;
     await user.save();
     // TODO remove alll session
   }

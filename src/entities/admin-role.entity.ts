@@ -1,5 +1,6 @@
 import { Expose } from 'class-transformer';
 import { Admin } from 'src/entities/admin.entity';
+import { PERMISSIONS } from 'src/enums';
 import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
 import {
   Entity,
@@ -10,20 +11,17 @@ import {
 } from 'typeorm';
 
 @Entity()
-export class Role extends EntityHelper {
+export class AdminRole extends EntityHelper {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Expose({ groups: ['admin'] })
+  @Expose({ groups: ['me', 'admin'] })
   @Column()
   name: string;
 
-  @Expose({ groups: ['admin'] })
-  @Column('simple-json', { nullable: true })
-  permission: {
-    name: string;
-    isActive: boolean;
-  };
+  @Expose({ groups: ['me', 'admin'] })
+  @Column('simple-array', { nullable: true })
+  permissions: PERMISSIONS[];
 
   @Expose({ groups: ['admin'] })
   @Column(() => AuditTrail, { prefix: false })
@@ -32,5 +30,5 @@ export class Role extends EntityHelper {
   @Expose({ groups: ['admin'] })
   @OneToMany(() => Admin, (admin) => admin.role)
   @JoinColumn()
-  admin: Admin[];
+  admins: Admin[];
 }

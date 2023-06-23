@@ -13,7 +13,6 @@ import { AuthService } from './auth.service';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthEmailLoginDto } from './dto/auth-email-login.dto';
 import { AuthForgotPasswordDto } from './dto/auth-forgot-password.dto';
-import { AuthConfirmEmailDto } from './dto/auth-confirm-email.dto';
 import { AuthResetPasswordDto } from './dto/auth-reset-password.dto';
 import { AuthUpdateDto } from './dto/auth-update.dto';
 import { AuthGuard } from '@nestjs/passport';
@@ -22,54 +21,41 @@ import { User } from '../entities/user.entity';
 import { NullableType } from '../shared/types/nullable.type';
 import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
 import { SessionUser } from 'src/shared/decorators/user.decorator';
-import { Admin } from 'src/entities/admin.entity';
+import { OtpDto } from './dto/otp.dto';
 
-@ApiTags('Auth')
+@ApiTags('Auth User')
 @Controller({
-  path: 'auth',
+  path: '/auth/user',
   version: '1',
 })
-export class AuthController {
+export class AuthUserController {
   constructor(private readonly service: AuthService) {}
 
   @SerializeOptions({
     groups: ['me'],
   })
-  @Post('/admin/login')
-  @HttpCode(HttpStatus.OK)
-  async adminLogin(
-    @Body() loginDto: AuthEmailLoginDto,
-  ): Promise<OkResponse<Readonly<{ token: string; user: Admin }>>> {
-    return okTransform(await this.service.validateAdminLogin(loginDto));
-  }
-
-  @SerializeOptions({
-    groups: ['me'],
-  })
-  @Post('/user/register')
+  @Post('/register')
   @HttpCode(HttpStatus.CREATED)
   async register(
     @Body() createUserDto: AuthRegisterLoginDto,
   ): Promise<OkResponse<void>> {
     return okTransform(
       await this.service.register(createUserDto),
-      'We have already send verification link',
+      'We have already send OTP for registration',
       HttpStatus.CREATED,
     );
   }
 
-  @Post('/user/confirm')
+  @Post('/confirm')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async confirmEmail(
-    @Body() confirmEmailDto: AuthConfirmEmailDto,
-  ): Promise<OkResponse<void>> {
-    return okTransform(await this.service.confirmEmail(confirmEmailDto.token));
+  async confirmEmail(@Body() payload: OtpDto): Promise<OkResponse<void>> {
+    return okTransform(await this.service.confirmation(payload.otp));
   }
 
   @SerializeOptions({
     groups: ['me'],
   })
-  @Post('/user/email/login')
+  @Post('/email/login')
   @HttpCode(HttpStatus.OK)
   async userLogin(
     @Body() loginDto: AuthEmailLoginDto,
@@ -77,7 +63,7 @@ export class AuthController {
     return okTransform(await this.service.validateUserLogin(loginDto));
   }
 
-  @Post('/user/forgot/password')
+  @Post('/forgot/password')
   @HttpCode(HttpStatus.OK)
   async forgotPassword(
     @Body() forgotPasswordDto: AuthForgotPasswordDto,
@@ -88,14 +74,22 @@ export class AuthController {
     );
   }
 
-  @Post('/user/reset/password')
+  @Post('/reset/verify')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async resetPasswordVerify(
+    @Body() payload: OtpDto,
+  ): Promise<OkResponse<void>> {
+    return okTransform(await this.service.resetPasswordVerify(payload.otp));
+  }
+
+  @Post('/reset/password')
   @HttpCode(HttpStatus.NO_CONTENT)
   async resetPassword(
     @Body() resetPasswordDto: AuthResetPasswordDto,
   ): Promise<OkResponse<void>> {
     return okTransform(
       await this.service.resetPassword(
-        resetPasswordDto.token,
+        resetPasswordDto.otp,
         resetPasswordDto.password,
       ),
     );
@@ -105,7 +99,7 @@ export class AuthController {
   @SerializeOptions({
     groups: ['me'],
   })
-  @Get('/user/me')
+  @Get('/me')
   @UseGuards(AuthGuard('jwt'))
   @HttpCode(HttpStatus.OK)
   async me(@SessionUser() user: User): Promise<OkResponse<NullableType<User>>> {
@@ -116,20 +110,7 @@ export class AuthController {
   @SerializeOptions({
     groups: ['me'],
   })
-  @Get('/admin/me')
-  @UseGuards(AuthGuard('jwt'))
-  @HttpCode(HttpStatus.OK)
-  async admin(
-    @SessionUser() user: User,
-  ): Promise<OkResponse<NullableType<Admin>>> {
-    return okTransform(await this.service.adminDetail(user.id));
-  }
-
-  @ApiBearerAuth()
-  @SerializeOptions({
-    groups: ['me'],
-  })
-  @Patch('/user/me')
+  @Patch('/me')
   @UseGuards(AuthGuard('jwt'))
   @HttpCode(HttpStatus.OK)
   async update(
@@ -140,7 +121,7 @@ export class AuthController {
   }
 
   @ApiBearerAuth()
-  @Post('/user/logout')
+  @Post('/logout')
   @UseGuards(AuthGuard('jwt'))
   @HttpCode(HttpStatus.NO_CONTENT)
   async logout(@SessionUser() user: User): Promise<OkResponse<void>> {

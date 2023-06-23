@@ -6,3 +6,4 @@ export * from './withdraw.enum';
 export * from './payment.enum';
 export * from './membership.enum';
 export * from './reward.enum';
+export * from './permissions.enum';

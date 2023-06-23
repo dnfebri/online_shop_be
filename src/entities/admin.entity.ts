@@ -7,6 +7,7 @@ import {
   BeforeUpdate,
   ManyToOne,
   JoinColumn,
+  OneToMany,
 } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
 import {
@@ -14,7 +15,8 @@ import {
   DeletedTrail,
   EntityHelper,
 } from 'src/shared/utils/entity-helper';
-import { Role } from './role.entity';
+import { AdminRole } from './admin-role.entity';
+import { AdminActivity } from './admin-activity.entity';
 
 @Entity()
 export class Admin extends EntityHelper {
@@ -54,9 +56,14 @@ export class Admin extends EntityHelper {
   deleted_trail: DeletedTrail;
 
   @Expose({ groups: ['admin', 'me'] })
-  @ManyToOne(() => Role, (role) => role.admin, {
+  @ManyToOne(() => AdminRole, (role) => role.admins, {
     nullable: false,
   })
   @JoinColumn()
-  role: Role;
+  role: AdminRole;
+
+  @OneToMany(() => AdminActivity, (entity) => entity.admin, {
+    eager: false,
+  })
+  activities: AdminActivity[];
 }

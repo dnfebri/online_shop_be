@@ -25,7 +25,7 @@ export class Withdraw extends EntityHelper {
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
 
-  @ManyToOne(() => User, (user) => user.withdraw, { nullable: false })
+  @ManyToOne(() => User, (user) => user.withdraws, { nullable: false })
   user: User;
 
   @OneToOne(

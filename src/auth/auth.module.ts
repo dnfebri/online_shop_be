@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common';
-import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { PassportModule } from '@nestjs/passport';
 import { JwtModule } from '@nestjs/jwt';
@@ -12,6 +11,8 @@ import { IsExist } from 'src/shared/validators/is-exists.validator';
 import { IsNotExist } from 'src/shared/validators/is-not-exists.validator';
 import { AuthListener } from './listeners';
 import { AdminModule } from 'src/app-backoffice/admin/admin.module';
+import { AuthUserController } from './auth-user.controller';
+import { AuthAdminController } from './auth-admin.controller';
 
 @Module({
   imports: [
@@ -30,7 +31,7 @@ import { AdminModule } from 'src/app-backoffice/admin/admin.module';
       }),
     }),
   ],
-  controllers: [AuthController],
+  controllers: [AuthAdminController, AuthUserController],
   providers: [
     IsExist,
     IsNotExist,

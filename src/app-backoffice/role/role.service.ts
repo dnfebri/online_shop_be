@@ -9,18 +9,18 @@ import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { CreateRoleDto } from './dto/create-role.dto';
-import { Role } from 'src/entities/role.entity';
+import { AdminRole } from 'src/entities/admin-role.entity';
 
 @Injectable()
 export class RoleService {
   constructor(
-    @InjectRepository(Role)
-    private roleRepository: Repository<Role>,
+    @InjectRepository(AdminRole)
+    private roleRepository: Repository<AdminRole>,
   ) {}
 
   async findManyWithPagination(
     paginationOptions: IPaginationOptions,
-  ): Promise<Role[]> {
+  ): Promise<AdminRole[]> {
     try {
       return await this.roleRepository.find({
         skip: (paginationOptions.page - 1) * paginationOptions.limit,
@@ -31,7 +31,9 @@ export class RoleService {
     }
   }
 
-  async findOne(condition: EntityCondition<Role>): Promise<NullableType<Role>> {
+  async findOne(
+    condition: EntityCondition<AdminRole>,
+  ): Promise<NullableType<AdminRole>> {
     const role = await this.roleRepository.findOne({
       where: condition,
     });
@@ -44,7 +46,7 @@ export class RoleService {
     });
   }
 
-  async create(data: CreateRoleDto): Promise<Role> {
+  async create(data: CreateRoleDto): Promise<AdminRole> {
     try {
       return await this.roleRepository.save(this.roleRepository.create(data));
     } catch (error) {
@@ -52,7 +54,7 @@ export class RoleService {
     }
   }
 
-  async update(data: DeepPartial<Role>, id: number): Promise<Role> {
+  async update(data: DeepPartial<AdminRole>, id: number): Promise<AdminRole> {
     const role = await this.roleRepository.findOne({
       where: {
         id: id,
