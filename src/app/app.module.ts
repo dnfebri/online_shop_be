@@ -50,6 +50,8 @@ import { OrdersModule } from 'src/app-backoffice/orders/orders.module';
 import { NotificationTemplateModule } from 'src/app-backoffice/notification-template/notifications-template.module';
 import { APP_GUARD } from '@nestjs/core';
 import { RolesGuard } from 'src/shared/guards/role.guard';
+import { BalanceModule } from 'src/app-store/balance/balance.module';
+import { WithdrawModule } from 'src/app-store/withdraw/withdraw.module';
 
 const BackofficeModules = [
   AdminModule,
@@ -70,6 +72,8 @@ const StoreModules = [
   CartModule,
   RegionModule,
   AddressModule,
+  BalanceModule,
+  WithdrawModule,
 ];
 
 @Module({

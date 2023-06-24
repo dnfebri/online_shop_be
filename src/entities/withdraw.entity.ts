@@ -10,6 +10,7 @@ import {
 } from 'typeorm';
 import { BalanceMutation } from './balance-mutation.entity';
 import { WithdrawStatus } from 'src/enums/withdraw.enum';
+import { Expose } from 'class-transformer';
 
 @Entity()
 export class Withdraw extends EntityHelper {
@@ -22,9 +23,11 @@ export class Withdraw extends EntityHelper {
   @Column({ nullable: true })
   file: string;
 
+  @Expose({ groups: ['admin'] })
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
 
+  @Expose({ groups: ['admin'] })
   @ManyToOne(() => User, (user) => user.withdraws, { nullable: false })
   user: User;
 
