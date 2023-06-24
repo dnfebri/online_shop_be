@@ -23,13 +23,13 @@ export class ShipperService {
   }
 
   async getProvinces() {
-    const apikey: string = await this.settingService.findByKey('shipper');
+    const setting: object = await this.settingService.findByKey('shipper');
 
     return await lastValueFrom(
       this.httpService
         .get(this.HOSTNAME + '/v3/location/provinces?country_id=228&limit=40', {
           headers: {
-            'x-api-key': apikey,
+            'x-api-key': setting['x-api-key'],
           },
         })
         .pipe(
@@ -43,7 +43,7 @@ export class ShipperService {
   }
 
   async getCitiesByProvince(province_id: number) {
-    const apikey: string = await this.settingService.findByKey('shipper');
+    const setting: object = await this.settingService.findByKey('shipper');
 
     return await lastValueFrom(
       this.httpService
@@ -52,7 +52,7 @@ export class ShipperService {
             `/v3/location/province/${province_id}/cities?limit=100`,
           {
             headers: {
-              'x-api-key': apikey,
+              'x-api-key': setting['x-api-key'],
             },
           },
         )
@@ -67,13 +67,13 @@ export class ShipperService {
   }
 
   async getSuburbsByCity(city_id: number) {
-    const apikey: string = await this.settingService.findByKey('shipper');
+    const setting: object = await this.settingService.findByKey('shipper');
 
     return await lastValueFrom(
       this.httpService
         .get(this.HOSTNAME + `/v3/location/city/${city_id}/suburbs?limit=100`, {
           headers: {
-            'x-api-key': apikey,
+            'x-api-key': setting['x-api-key'],
           },
         })
         .pipe(
@@ -87,7 +87,7 @@ export class ShipperService {
   }
 
   async getAreaBySuburbs(suburb_id: number) {
-    const apikey: string = await this.settingService.findByKey('shipper');
+    const setting: object = await this.settingService.findByKey('shipper');
 
     return await lastValueFrom(
       this.httpService
@@ -95,7 +95,7 @@ export class ShipperService {
           this.HOSTNAME + `/v3/location/suburb/${suburb_id}/areas?limit=100`,
           {
             headers: {
-              'x-api-key': apikey,
+              'x-api-key': setting['x-api-key'],
             },
           },
         )
@@ -110,13 +110,13 @@ export class ShipperService {
   }
 
   async getAreaById(area_id: number) {
-    const apikey: string = await this.settingService.findByKey('shipper');
+    const setting: object = await this.settingService.findByKey('shipper');
 
     return await lastValueFrom(
       this.httpService
         .get(this.HOSTNAME + `/v3/location/area/${area_id}`, {
           headers: {
-            'x-api-key': apikey,
+            'x-api-key': setting['x-api-key'],
           },
         })
         .pipe(

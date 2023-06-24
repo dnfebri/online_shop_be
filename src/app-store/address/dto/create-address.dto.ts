@@ -33,7 +33,4 @@ export class CreateAddressDto {
   @ApiProperty({ example: '104.12312312' })
   @IsNotEmpty()
   lng: string;
-
-  @ApiProperty({ default: false, readOnly: true })
-  is_default: boolean;
 }
