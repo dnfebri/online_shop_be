@@ -26,11 +26,23 @@ export class CartService {
   }
 
   async getAll(user: User): Promise<Cart[]> {
-    return await this.cartRepository.find({
-      where: {
-        user: { id: user.id },
-      },
-    });
+    return await this.cartRepository
+      .createQueryBuilder('cart')
+      .leftJoin('cart.product', 'product')
+      .leftJoin('cart.variant', 'variant')
+      .where('cart.user_id = :user', { user: user.id })
+      .select([
+        'cart.id as id',
+        'cart.is_checked as is_checked',
+        'product.slug as slug',
+        'IF(variant.id, CONCAT(product.name, " - ", variant.name), product.name ) as name',
+        'IF(variant.id, variant.stock, product.stock ) as stock',
+        'IF(variant.id, variant.price, product.price ) as price',
+        'cart.qty as qty',
+        'IF(variant.id, variant.price*cart.qty, product.price*cart.qty) as subtotal',
+        'cart.note as note',
+      ])
+      .getRawMany();
   }
 
   async create(createCartDto: CreateCartDto, user: User): Promise<Cart> {
@@ -58,6 +70,13 @@ export class CartService {
       Object.assign(createCartDto, { variant });
       stock = variant.stock;
       Object.assign(findOptions, { variant: { id: variant.id } });
+    } else {
+      const countVariant = await this.productVariantService.count({
+        product: { id: createCartDto.product_id },
+      });
+
+      if (countVariant)
+        throw new BadRequestException('Product variant must be selected');
     }
 
     const cart = await this.findOne(findOptions);

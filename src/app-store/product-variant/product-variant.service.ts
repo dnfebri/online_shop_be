@@ -19,4 +19,12 @@ export class ProductVariantService {
       where: fields,
     });
   }
+
+  count(
+    fields: EntityCondition<ProductVariant>,
+  ): Promise<NullableType<number>> {
+    return this.productVariantRepository.count({
+      where: fields,
+    });
+  }
 }
