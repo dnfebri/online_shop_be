@@ -18,6 +18,9 @@ export class ProductVariant extends EntityHelper {
   @Column({ nullable: true })
   img: string;
 
+  @Column({ nullable: true })
+  sku: string;
+
   @Column()
   name: string;
 

@@ -1,14 +1,20 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class EditColumn1687536458657 implements MigrationInterface {
-  name = 'EditColumn1687536458657';
+export class InitEntities1687580315301 implements MigrationInterface {
+  name = 'InitEntities1687580315301';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
-      `ALTER TABLE \`product_variant\` DROP COLUMN \`img\``,
+      `ALTER TABLE \`product_variant\` DROP COLUMN \`imgs\``,
     );
     await queryRunner.query(
       `ALTER TABLE \`product_variant\` ADD \`img\` varchar(255) NULL`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE \`product_variant\` ADD \`sku\` varchar(255) NULL`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE \`product\` ADD \`sku\` varchar(255) NULL`,
     );
     await queryRunner.query(
       `ALTER TABLE \`order_payment\` DROP FOREIGN KEY \`FK_fb74ab8e4ee3d2c6e73c261d8e3\``,
@@ -187,11 +193,15 @@ export class EditColumn1687536458657 implements MigrationInterface {
     await queryRunner.query(
       `ALTER TABLE \`order_payment\` ADD CONSTRAINT \`FK_fb74ab8e4ee3d2c6e73c261d8e3\` FOREIGN KEY (\`order_id\`) REFERENCES \`order\`(\`id\`) ON DELETE NO ACTION ON UPDATE NO ACTION`,
     );
+    await queryRunner.query(`ALTER TABLE \`product\` DROP COLUMN \`sku\``);
+    await queryRunner.query(
+      `ALTER TABLE \`product_variant\` DROP COLUMN \`sku\``,
+    );
     await queryRunner.query(
       `ALTER TABLE \`product_variant\` DROP COLUMN \`img\``,
     );
     await queryRunner.query(
-      `ALTER TABLE \`product_variant\` ADD \`img\` json NULL`,
+      `ALTER TABLE \`product_variant\` ADD \`imgs\` json NULL`,
     );
   }
 }

@@ -23,6 +23,9 @@ export class Product extends EntityHelper {
   @Column({ unique: true })
   slug: string;
 
+  @Column({ nullable: true })
+  sku: string;
+
   @Column()
   name: string;
 
