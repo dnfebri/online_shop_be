@@ -51,7 +51,7 @@ export class BalanceService {
       );
 
       const before = userBalance[0].balance;
-      let after = 0;
+      let after: number;
 
       if (type == BalanceType.CREDIT) {
         after = before + amount;
