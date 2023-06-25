@@ -3,3 +3,7 @@ export enum PaymentStatus {
   PAID = 'paid',
   EXPIRED = 'expired',
 }
+
+export enum PaymentProvider {
+  XENDIT = 'xendit',
+}

@@ -9,16 +9,16 @@ import { CreatePaymentDto } from './dto/create-payments.dto';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { UpdatePaymentDto } from './dto/update-payments.dto';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
-import { PaymentChannel } from 'src/entities/payment-channel.entity';
+import { Payment } from 'src/entities/payment.entity';
 
 @Injectable()
 export class PaymentsService {
   constructor(
-    @InjectRepository(PaymentChannel)
-    private paymentRepository: Repository<PaymentChannel>,
+    @InjectRepository(Payment)
+    private paymentRepository: Repository<Payment>,
   ) {}
 
-  async create(data: CreatePaymentDto): Promise<PaymentChannel> {
+  async create(data: CreatePaymentDto): Promise<Payment> {
     try {
       return await this.paymentRepository.save(
         this.paymentRepository.create(data),
@@ -30,7 +30,7 @@ export class PaymentsService {
 
   async findManyWithPagination(
     paginationOptions: IPaginationOptions,
-  ): Promise<PaymentChannel[]> {
+  ): Promise<Payment[]> {
     try {
       return await this.paymentRepository.find({
         skip: (paginationOptions.page - 1) * paginationOptions.limit,
@@ -41,7 +41,7 @@ export class PaymentsService {
     }
   }
 
-  async findById(condition: EntityCondition<PaymentChannel>) {
+  async findById(condition: EntityCondition<Payment>) {
     const payment = this.paymentRepository.findOne({
       where: condition,
     });
@@ -53,7 +53,7 @@ export class PaymentsService {
     });
   }
 
-  async update(data: UpdatePaymentDto, id: number): Promise<PaymentChannel> {
+  async update(data: UpdatePaymentDto, id: number): Promise<Payment> {
     const payment = await this.paymentRepository.findOne({
       where: {
         id: id,

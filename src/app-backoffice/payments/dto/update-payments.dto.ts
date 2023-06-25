@@ -1,15 +1,16 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsBoolean, IsNotEmpty } from 'class-validator';
+import { PaymentProvider } from 'src/enums';
 
 export class UpdatePaymentDto {
   @ApiProperty({ example: 'Dana' })
   @IsNotEmpty()
   name: string;
 
-  @ApiProperty({ example: 'provider' })
+  @ApiProperty({ example: 'xendit' })
   @IsNotEmpty()
-  provider: string;
+  provider: PaymentProvider;
 
   @ApiProperty({ example: '6969' })
   @IsNotEmpty()
