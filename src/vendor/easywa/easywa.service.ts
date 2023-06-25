@@ -26,105 +26,82 @@ export class EasywaService {
     private readonly settingService: SettingService,
   ) {}
 
-  async getStatus(): Promise<EasywaResponse | void> {
-    const setting = await this.settingService.findByKey<EasywaAuth>(this.KEY);
-    if (!setting || !setting.email || !setting['secret-key']) return;
+  private async getCredentials(): Promise<EasywaAuth> {
+    try {
+      return await this.settingService.findByKey<EasywaAuth>(this.KEY);
+    } catch (error) {
+      this.logger.error(error?.message ?? 'Error when getting the API key');
+      return Promise.reject('Unable to retrieve the API key');
+    }
+  }
+
+  private async makeRequest<T>(
+    method: 'GET' | 'POST',
+    endpoint: string,
+    body?: any,
+    header?: object,
+  ): Promise<T> {
     return await lastValueFrom(
-      this.httpService
-        .get<EasywaResponse>(this.HOSTNAME + EasywaEndpoint.STATUS, {
-          headers: {
-            email: setting.email.trim(),
-            'secret-key': setting['secret-key'].trim(),
-          },
-        })
-        .pipe(
-          map((response) => response.data),
-          catchError((error: AxiosError<EasywaResponse>) => {
-            this.logger.error(error.response?.data?.msg);
-            return Promise.resolve();
-          }),
-        ),
+      await this.getCredentials().then((credential) =>
+        this.httpService
+          .request<T>({
+            method,
+            url: this.HOSTNAME + endpoint,
+            headers: {
+              email: credential.email.trim(),
+              'secret-key': credential['secret-key'].trim(),
+              ...header,
+            },
+            data: body,
+          })
+          .pipe(
+            map((response) => response.data),
+            catchError((error: AxiosError<EasywaResponse>) => {
+              this.logger.error(
+                error.response?.data.msg ?? error.response?.data,
+                error.response?.data,
+              );
+              return Promise.reject('Error when communicating with the vendor');
+            }),
+          ),
+      ),
+    );
+  }
+
+  async getStatus(): Promise<EasywaResponse | void> {
+    return await this.makeRequest<EasywaResponse | void>(
+      'GET',
+      EasywaEndpoint.STATUS,
     );
   }
 
   async checkNumber(phone: string): Promise<boolean> {
-    const setting = await this.settingService.findByKey<EasywaAuth>(this.KEY);
-    if (!setting || !setting.email || !setting['secret-key']) return true;
-    return await lastValueFrom(
-      this.httpService
-        .post<EasywaResponseCheckNumber>(
-          this.HOSTNAME + EasywaEndpoint.CHECK_NUMBER,
-          {
-            number: phone,
-          },
-          {
-            headers: {
-              email: setting.email.trim(),
-              'secret-key': setting['secret-key'].trim(),
-            },
-          },
-        )
-        .pipe(
-          map((response) => response.data.status),
-          catchError((error: AxiosError<EasywaResponse>) => {
-            this.logger.error(error.response?.data?.msg);
-            return Promise.resolve(true);
-          }),
-        ),
-    );
+    return await this.makeRequest<EasywaResponseCheckNumber>(
+      'POST',
+      EasywaEndpoint.CHECK_NUMBER,
+      {
+        number: phone,
+      },
+    ).then((value) => value.status);
   }
 
   async sendMessage(
     payload: EasywaSendMessagePayload,
   ): Promise<EasywaResponseSendMessage | void> {
-    const setting = await this.settingService.findByKey<EasywaAuth>(this.KEY);
-    if (!setting || !setting.email || !setting['secret-key']) return;
-    return await lastValueFrom(
-      this.httpService
-        .post<EasywaResponseSendMessage>(
-          this.HOSTNAME + EasywaEndpoint.SEND_MESSAGE,
-          payload,
-          {
-            headers: {
-              email: setting.email.trim(),
-              'secret-key': setting['secret-key'].trim(),
-            },
-          },
-        )
-        .pipe(
-          map((response) => response.data),
-          catchError((error: AxiosError<EasywaResponse>) => {
-            this.logger.error(error.response?.data?.msg);
-            return Promise.resolve();
-          }),
-        ),
+    return await this.makeRequest<EasywaResponse | void>(
+      'POST',
+      EasywaEndpoint.SEND_MESSAGE,
+      payload,
     );
   }
 
   async sendMessageGroup(
     payload: EasywaSendMessageGroupPayload,
   ): Promise<EasywaResponseSendGroup | void> {
-    const setting = await this.settingService.findByKey<EasywaAuth>(this.KEY);
-    if (!setting || !setting.email || !setting['secret-key']) return;
-    return await lastValueFrom(
-      this.httpService
-        .post<EasywaResponseSendGroup>(
-          this.HOSTNAME + EasywaEndpoint.SEND_GROUP,
-          payload,
-          {
-            headers: {
-              email: setting.email.trim(),
-              'secret-key': setting['secret-key'].trim(),
-            },
-          },
-        )
-        .pipe(
-          map((response) => response.data),
-          catchError((error: AxiosError<EasywaResponse>) => {
-            this.logger.error(error.response?.data?.msg);
-            return Promise.resolve();
-          }),
-        ),
+    return await this.makeRequest<EasywaResponse | void>(
+      'POST',
+      EasywaEndpoint.SEND_GROUP,
+      payload,
     );
   }
 }
