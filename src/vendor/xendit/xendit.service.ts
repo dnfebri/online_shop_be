@@ -15,6 +15,10 @@ import {
   XenditEWalletPayload,
   XenditEWallet,
 } from './intefaces';
+import {
+  XenditQRCode,
+  XenditQRCodePayload,
+} from './intefaces/qrcode.interface';
 
 @Injectable()
 export class XenditService {
@@ -43,6 +47,7 @@ export class XenditService {
     method: 'GET' | 'POST',
     endpoint: string,
     body?: any,
+    header?: object,
   ): Promise<T> {
     return await lastValueFrom(
       await this.getAuthorization().then((token) =>
@@ -52,6 +57,7 @@ export class XenditService {
             url: this.HOSTNAME + endpoint,
             headers: {
               Authorization: token,
+              ...header,
             },
             data: body,
           })
@@ -93,6 +99,19 @@ export class XenditService {
       'POST',
       `${XenditEndpoint.EWALLET}/charges`,
       payload,
+    );
+  }
+
+  async createQRCode(
+    payload: XenditQRCodePayload,
+  ): Promise<XenditQRCode | void> {
+    return await this.makeRequest<XenditQRCode | void>(
+      'POST',
+      `${XenditEndpoint.QRCODE}`,
+      payload,
+      {
+        'API-Version': '2022-07-31',
+      },
     );
   }
 }
