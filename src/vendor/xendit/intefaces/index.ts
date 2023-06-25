@@ -5,6 +5,7 @@ export {
 } from './virtual-account.interface';
 
 export { XenditEWalletPayload, XenditEWallet } from './ewallet.interface';
+export { XenditRetailayload, XenditRetail } from './retail.interface';
 
 export interface XenditAuth {
   apiKey: string;

@@ -14,6 +14,8 @@ import {
   XenditVirtualAccountPayload,
   XenditEWalletPayload,
   XenditEWallet,
+  XenditRetailayload,
+  XenditRetail,
 } from './intefaces';
 import {
   XenditQRCode,
@@ -112,6 +114,16 @@ export class XenditService {
       {
         'API-Version': '2022-07-31',
       },
+    );
+  }
+
+  async createRetail(
+    payload: XenditRetailayload,
+  ): Promise<XenditRetail | void> {
+    return await this.makeRequest<XenditRetail | void>(
+      'POST',
+      `${XenditEndpoint.RETAIL}`,
+      payload,
     );
   }
 }
