@@ -25,6 +25,7 @@ export type DatabaseConfig = {
   type?: string;
   host?: string;
   port?: number;
+  debug?: boolean;
   password?: string;
   name?: string;
   username?: string;

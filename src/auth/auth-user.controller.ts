@@ -69,7 +69,7 @@ export class AuthUserController {
   @HttpCode(HttpStatus.OK)
   async forgotPassword(
     @Body() forgotPasswordDto: AuthForgotPasswordDto,
-  ): Promise<OkResponse<void>> {
+  ): Promise<OkResponse<string>> {
     return okTransform(
       await this.service.forgotPassword(forgotPasswordDto.email),
       'We have already send verification link',
@@ -81,7 +81,9 @@ export class AuthUserController {
   async resetPasswordVerify(
     @Body() payload: OtpDto,
   ): Promise<OkResponse<void>> {
-    return okTransform(await this.service.resetPasswordVerify(payload.otp));
+    return okTransform(
+      await this.service.resetPasswordVerify(payload.hash, payload.otp),
+    );
   }
 
   @Post('/reset/password')
@@ -91,6 +93,7 @@ export class AuthUserController {
   ): Promise<OkResponse<void>> {
     return okTransform(
       await this.service.resetPassword(
+        resetPasswordDto.hash,
         resetPasswordDto.otp,
         resetPasswordDto.password,
       ),

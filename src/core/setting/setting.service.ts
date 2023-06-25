@@ -41,7 +41,7 @@ export class SettingService {
         await this.cacheService.set(key, data, 0);
       }
     }
-    return JSON.parse(String(data)) as T;
+    return JSON.parse(String(data) ?? {}) as T;
   }
 
   async save(payload: SaveSettingDto): Promise<void> {

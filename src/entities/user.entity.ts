@@ -91,6 +91,7 @@ export class User extends EntityHelper {
   social_id: string | null;
 
   @Column({ nullable: true })
+  @Exclude({ toPlainOnly: true })
   hash: string;
 
   @Column(() => OTPEntity, { prefix: false })

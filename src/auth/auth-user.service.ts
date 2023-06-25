@@ -56,7 +56,7 @@ export class AuthUserService {
   };
 
   private getOTPCacheKey(hash: string): string {
-    return formatString(CACHE_KEY_AUTH.SESSION, hash);
+    return formatString(CACHE_KEY_AUTH.OTP, hash);
   }
 
   async register(dto: AuthRegisterLoginDto): Promise<string> {
@@ -184,9 +184,8 @@ export class AuthUserService {
     switch (user.status) {
       case UserStatus.NEW:
         await user.save();
-
         throw new ForbiddenException(
-          `User is not active yet, we've already send link verification`,
+          `User is not active yet, forgot password to activated`,
         );
       case UserStatus.INACTIVE:
         throw new ForbiddenException(
@@ -272,7 +271,7 @@ export class AuthUserService {
     };
   }
 
-  async forgotPassword(email: string): Promise<void> {
+  async forgotPassword(email: string): Promise<string> {
     const user = await this.usersService.findOne({
       email,
     });
@@ -285,10 +284,6 @@ export class AuthUserService {
         HttpStatus.UNPROCESSABLE_ENTITY,
       );
     }
-
-    await user.save();
-
-    // TODO create OTP
 
     const secret = generateSecret();
     user.hash = generateHash();
@@ -303,35 +298,104 @@ export class AuthUserService {
       this.OTPConfig,
     );
 
+    await this.cacheService.set(this.getOTPCacheKey(user.hash), 1, 60);
+
     this.eventEmitter.emit(
       AUTH_EVENT.AUTH_RESET_PASSWORD,
       new UserResetPasswordEvent(user, passcode),
     );
+
+    return user.hash;
   }
 
-  async resetPasswordVerify(otp: string): Promise<void> {
-    const user = await this.usersService.findOne({});
-    // TODO validate OTP
-    console.log(otp);
+  async resetPasswordVerify(hash: string, passcode: string): Promise<void> {
+    const isSessionValid = await this.cacheService.get(
+      this.getOTPCacheKey(hash),
+    );
+    if (!isSessionValid) {
+      throw new ForbiddenException(
+        'The provided OTP has expired. Please resend new OTP and try again.',
+      );
+    }
+
+    const user = await this.usersService.findOne({
+      hash,
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('Data is invalid');
+    }
+
+    try {
+      const isOTPValid = Hotp.validate(
+        {
+          counter: Number(user.otp.otp_counter),
+          secret: String(user.otp.otp_secret),
+          passcode,
+        },
+        this.OTPConfig,
+      );
+
+      if (!isOTPValid) {
+        throw new ForbiddenException('OTP is invalid');
+      }
+    } catch (error) {
+      throw new ForbiddenException('OTP is invalid');
+    }
 
     if (!user) {
       throw new UnauthorizedException('Token is expires / invalid');
     }
     await user.save();
-    // TODO remove alll session
   }
 
-  async resetPassword(otp: string, password: string): Promise<void> {
-    const user = await this.usersService.findOne({});
-    // TODO validate OTP
-    console.log(otp);
+  async resetPassword(
+    hash: string,
+    passcode: string,
+    password: string,
+  ): Promise<void> {
+    const isSessionValid = await this.cacheService.get(
+      this.getOTPCacheKey(hash),
+    );
+    if (!isSessionValid) {
+      throw new ForbiddenException(
+        'The provided OTP has expired. Please resend new OTP and try again.',
+      );
+    }
+    const user = await this.usersService.findOne({
+      hash,
+    });
 
     if (!user) {
-      throw new UnauthorizedException('Token is expires / invalid');
+      throw new UnauthorizedException('Data is invalid');
     }
+
+    try {
+      const isOTPValid = Hotp.validate(
+        {
+          counter: Number(user.otp.otp_counter),
+          secret: String(user.otp.otp_secret),
+          passcode,
+        },
+        this.OTPConfig,
+      );
+
+      if (!isOTPValid) {
+        throw new ForbiddenException('OTP is invalid');
+      }
+    } catch (error) {
+      throw new ForbiddenException('OTP is invalid');
+    }
+
+    user.status = UserStatus.ACTIVE;
+    user.hash = '';
+    user.activated_at = new Date();
     user.password = password;
     await user.save();
     // TODO remove alll session
+    // Remove OTP session
+    await this.cacheService.remove(this.getOTPCacheKey(hash));
+    await this.logout(user.id);
   }
 
   async me(user: User): Promise<NullableType<User>> {

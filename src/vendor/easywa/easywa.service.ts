@@ -47,9 +47,9 @@ export class EasywaService {
     );
   }
 
-  async checkNumber(phone: string): Promise<EasywaResponseCheckNumber | void> {
+  async checkNumber(phone: string): Promise<boolean> {
     const setting = await this.settingService.findByKey<EasywaAuth>(this.KEY);
-    if (!setting || !setting.email || !setting['secret-key']) return;
+    if (!setting || !setting.email || !setting['secret-key']) return true;
     return await lastValueFrom(
       this.httpService
         .post<EasywaResponseCheckNumber>(
@@ -65,10 +65,10 @@ export class EasywaService {
           },
         )
         .pipe(
-          map((response) => response.data),
+          map((response) => response.data.status),
           catchError((error: AxiosError<EasywaResponse>) => {
             this.logger.error(error.response?.data?.msg);
-            return Promise.resolve();
+            return Promise.resolve(true);
           }),
         ),
     );
