@@ -41,7 +41,12 @@ export class SettingService {
         await this.cacheService.set(key, data, 0);
       }
     }
-    return JSON.parse(String(data) ?? {}) as T;
+    try {
+      return JSON.parse(String(data) ?? {}) as T;
+    } catch (error) {
+      this.logger.error('Invalid data parse, maybe data blank');
+      return undefined as T;
+    }
   }
 
   async save(payload: SaveSettingDto): Promise<void> {
