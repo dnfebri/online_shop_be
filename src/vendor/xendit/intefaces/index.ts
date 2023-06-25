@@ -1,6 +1,6 @@
 export {
   XenditVirtualAccount,
-  XenditVirtualAccountParam,
+  XenditVirtualAccountPayload,
 } from './virtual-account.interface';
 
 export interface XenditAuth {

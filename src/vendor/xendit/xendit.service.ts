@@ -10,7 +10,7 @@ import {
   XenditAuth,
   XenditBalance,
   XenditError,
-  XenditVirtualAccountParam,
+  XenditVirtualAccountPayload,
 } from './intefaces';
 
 @Injectable()
@@ -72,7 +72,17 @@ export class XenditService {
     );
   }
 
-  async createVirtualAccount(payload: XenditVirtualAccountParam): Promise<any> {
+  async createVirtualAccount(
+    payload: XenditVirtualAccountPayload,
+  ): Promise<any> {
+    return await this.makeRequest<XenditBalance | void>(
+      'POST',
+      XenditEndpoint.VIRTUAL_ACCOUNT,
+      payload,
+    );
+  }
+
+  async createQRCode(payload: XenditVirtualAccountPayload): Promise<any> {
     return await this.makeRequest<XenditBalance | void>(
       'POST',
       XenditEndpoint.VIRTUAL_ACCOUNT,

@@ -1,4 +1,4 @@
-export interface XenditVirtualAccountParam {
+export interface XenditVirtualAccountPayload {
   /**
    * An ID of your choice. Often it is a unique identifier like a phone number, email, or transaction ID.
    * Characters: Special and alphanumeric
