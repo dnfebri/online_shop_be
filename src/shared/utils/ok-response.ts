@@ -1,7 +1,7 @@
 import { HttpStatus } from '@nestjs/common';
 
 export interface OkResponse<T> {
-  statusCode: number;
+  status_code: number;
   data: T;
   message: string;
 }
@@ -9,10 +9,10 @@ export interface OkResponse<T> {
 export const okTransform = <T>(
   data: T,
   message = 'Success',
-  statusCode: number = HttpStatus.OK,
+  status_code: number = HttpStatus.OK,
 ): OkResponse<T> => {
   return {
-    statusCode,
+    status_code,
     data,
     message,
   };

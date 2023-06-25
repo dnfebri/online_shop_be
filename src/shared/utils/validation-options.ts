@@ -12,7 +12,7 @@ const validationOptions: ValidationPipeOptions = {
   exceptionFactory: (errors: ValidationError[]) =>
     new HttpException(
       {
-        statusCode: HttpStatus.BAD_REQUEST,
+        status_code: HttpStatus.BAD_REQUEST,
         message: 'Validation Error',
         errors: errors.reduce(
           (accumulator, currentValue) => ({
