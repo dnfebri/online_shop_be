@@ -9,7 +9,6 @@ import {
 import { Product } from './product.entity';
 import { Order } from './order.entity';
 import { Reward } from './reward.entity';
-import { Image } from 'src/shared/types/image.type';
 
 @Entity()
 export class OrderItem extends EntityHelper {
@@ -33,7 +32,7 @@ export class OrderItem extends EntityHelper {
 
   @Column({ type: 'json', nullable: true })
   product_info: {
-    imgs: Image;
+    imgs: object;
     category: string;
     description: string;
     rewards: object;

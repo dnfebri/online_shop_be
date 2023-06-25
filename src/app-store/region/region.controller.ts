@@ -5,7 +5,7 @@ import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
 import { AuthGuard } from '@nestjs/passport';
 
 @ApiBearerAuth()
-@UseGuards(AuthGuard('jwt'))
+@UseGuards(AuthGuard('admin'))
 @ApiTags('Region')
 @Controller({
   path: '/regions',

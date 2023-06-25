@@ -1,5 +1,5 @@
 export enum AUTH_EVENT {
   AUTH_REGISTERED = 'auth.registered',
-  AUTH_ACTIVATED = 'auth.activated',
+  AUTH_VERIFIED = 'auth.verified',
   AUTH_RESET_PASSWORD = 'auth.reset_password',
 }

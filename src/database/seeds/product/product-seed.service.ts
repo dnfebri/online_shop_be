@@ -25,6 +25,7 @@ export class ProductSeedService {
         this.repository.create([
           {
             imgs: imgs,
+            sku: 'MG-P-001',
             name: 'Interior Cleaner',
             slug: 'interior-cleaner',
             price: 75000,
@@ -36,6 +37,7 @@ export class ProductSeedService {
           },
           {
             imgs: imgs,
+            sku: 'MG-P-002',
             name: 'Water Spot Remover',
             slug: 'water-spot-remover',
             price: 100000,
@@ -47,6 +49,7 @@ export class ProductSeedService {
           },
           {
             imgs: imgs,
+            sku: 'MG-P-003',
             name: 'Tire Polish',
             slug: 'tire-polish',
             price: 75000,
@@ -58,6 +61,7 @@ export class ProductSeedService {
           },
           {
             imgs: imgs,
+            sku: 'MG-P-004',
             name: 'Automotive Shampoo',
             slug: 'automotive-shampoo',
             price: 130000,
@@ -69,6 +73,7 @@ export class ProductSeedService {
           },
           {
             imgs: imgs,
+            sku: 'MG-P-005',
             name: 'Black Restorer',
             slug: 'black-restorer',
             price: 75000,
@@ -80,6 +85,7 @@ export class ProductSeedService {
           },
           {
             imgs: imgs,
+            sku: 'MG-P-006',
             name: 'Shine Booster',
             slug: 'shine-booster',
             price: 150000,
@@ -91,6 +97,7 @@ export class ProductSeedService {
           },
           {
             imgs: imgs,
+            sku: 'MG-P-007',
             name: 'Stracth Wax',
             slug: 'stracth-wax',
             price: 100000,

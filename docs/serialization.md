@@ -46,7 +46,7 @@ export class User extends EntityHelper {
 
     @ApiBearerAuth()
     @Roles(RoleEnum.admin)
-    @UseGuards(AuthGuard('jwt'), RolesGuard)
+    @UseGuards(AuthGuard('admin'), RolesGuard)
     @Controller({
       path: 'users',
       version: '1',

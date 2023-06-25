@@ -9,7 +9,7 @@ import { CreateWithdrawDto } from './dto/create-withdraw.dto';
 import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
 
 @ApiBearerAuth()
-@UseGuards(AuthGuard('jwt'))
+@UseGuards(AuthGuard('admin'))
 @ApiTags('Balance')
 @Controller({
   path: 'balance',

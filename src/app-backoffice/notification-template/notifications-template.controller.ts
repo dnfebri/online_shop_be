@@ -26,7 +26,7 @@ import { NotificationTemplateService } from './notification-template.service';
 
 @ApiTags('Backoffice Notifications Template')
 @ApiBearerAuth()
-@UseGuards(AuthGuard('jwt'))
+@UseGuards(AuthGuard('admin'))
 @Controller({
   version: '1',
   path: '/backoffice/notification-templates',

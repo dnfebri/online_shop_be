@@ -26,7 +26,7 @@ import { Product } from 'src/entities/product.entity';
 
 @ApiTags('Backoffice Products')
 @ApiBearerAuth()
-@UseGuards(AuthGuard('jwt'))
+@UseGuards(AuthGuard('admin'))
 @Controller({
   version: '1',
   path: '/backoffice/products',

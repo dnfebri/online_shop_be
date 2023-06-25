@@ -26,7 +26,7 @@ import { PaymentChannel } from 'src/entities/payment-channel.entity';
 
 @ApiTags('Backoffice Payments')
 @ApiBearerAuth()
-@UseGuards(AuthGuard('jwt'))
+@UseGuards(AuthGuard('admin'))
 @Controller({
   version: '1',
   path: '/backoffice/payments',

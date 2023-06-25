@@ -1,7 +1,7 @@
 import {
-  ConflictException,
   Injectable,
   InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DeepPartial, Repository } from 'typeorm';
@@ -31,10 +31,13 @@ export class AdminService {
     condition: EntityCondition<Admin>,
   ): Promise<NullableType<Admin>> {
     const admin = await this.adminsRepository.findOne({
+      relations: {
+        role: true,
+      },
       where: condition,
     });
     if (!admin) {
-      throw new ConflictException('Cant find admin');
+      throw new NotFoundException('Cant find admin');
     }
     return await this.adminsRepository.findOne({
       where: condition,
@@ -53,20 +56,10 @@ export class AdminService {
   }
 
   async update(id: string, payload: DeepPartial<Admin>): Promise<Admin> {
-    const admin = await this.adminsRepository.findOne({
-      where: {
-        id: id,
-      },
+    const admin = await this.findOne({
+      id,
     });
-    if (!admin) {
-      throw new ConflictException('Cant find admin');
-    }
-    return await this.adminsRepository.save(
-      this.adminsRepository.create({
-        id,
-        ...payload,
-      }),
-    );
+    return await this.adminsRepository.save({ id: admin?.id, ...payload });
   }
 
   async softDelete(id: string): Promise<void> {

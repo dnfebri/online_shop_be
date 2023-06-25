@@ -26,7 +26,7 @@ import { Category } from 'src/entities/category.entity';
 
 @ApiBearerAuth()
 @ApiTags('Backoffice Categories')
-@UseGuards(AuthGuard('jwt'))
+@UseGuards(AuthGuard('user'))
 @Controller({
   version: '1',
   path: '/backoffice/categories',

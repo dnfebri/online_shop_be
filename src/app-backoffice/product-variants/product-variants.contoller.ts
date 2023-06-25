@@ -26,7 +26,7 @@ import { ProductVariant } from 'src/entities/product-variant.entity';
 
 @ApiTags('Backoffice Product Variants')
 @ApiBearerAuth()
-@UseGuards(AuthGuard('jwt'))
+@UseGuards(AuthGuard('admin'))
 @Controller({
   version: '1',
   path: '/backoffice/products/variants',

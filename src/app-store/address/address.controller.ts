@@ -20,7 +20,7 @@ import { NullableType } from 'src/shared/types/nullable.type';
 import { Address } from 'src/entities/address.entity';
 
 @ApiBearerAuth()
-@UseGuards(AuthGuard('jwt'))
+@UseGuards(AuthGuard('admin'))
 @ApiTags('Address')
 @Controller({
   path: 'address',
