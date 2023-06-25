@@ -22,7 +22,7 @@ import { NullableType } from 'src/shared/types/nullable.type';
 import { UpdatePaymentDto } from './dto/update-payments.dto';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
-import { PaymentChannel } from 'src/entities/payment-channel.entity';
+import { Payment } from 'src/entities/payment.entity';
 
 @ApiTags('Backoffice Payments')
 @ApiBearerAuth()
@@ -37,7 +37,7 @@ export class PaymentsController {
   @SerializeOptions({ groups: ['admin'] })
   @HttpCode(HttpStatus.CREATED)
   @Post()
-  async create(@Body() data: CreatePaymentDto): Promise<PaymentChannel> {
+  async create(@Body() data: CreatePaymentDto): Promise<Payment> {
     return await this.paymentService.create(data);
   }
 
@@ -51,7 +51,7 @@ export class PaymentsController {
   async findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
-  ): Promise<InfinityPaginationResultType<PaymentChannel>> {
+  ): Promise<InfinityPaginationResultType<Payment>> {
     if (limit > 50) {
       limit = 50;
     }
@@ -68,9 +68,7 @@ export class PaymentsController {
   @SerializeOptions({ groups: ['admin'] })
   @HttpCode(HttpStatus.OK)
   @Get(':id')
-  async findOne(
-    @Param('id') id: number,
-  ): Promise<NullableType<PaymentChannel>> {
+  async findOne(@Param('id') id: number): Promise<NullableType<Payment>> {
     return await this.paymentService.findById({ id: id });
   }
 
@@ -80,7 +78,7 @@ export class PaymentsController {
   async update(
     @Body() data: UpdatePaymentDto,
     @Param('id') id: number,
-  ): Promise<PaymentChannel> {
+  ): Promise<Payment> {
     return await this.paymentService.update(data, id);
   }
 

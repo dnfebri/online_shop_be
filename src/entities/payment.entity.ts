@@ -3,7 +3,7 @@ import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
 import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
 
 @Entity()
-export class PaymentChannel extends EntityHelper {
+export class Payment extends EntityHelper {
   @PrimaryGeneratedColumn()
   id: number;
 
@@ -21,18 +21,18 @@ export class PaymentChannel extends EntityHelper {
 
   @Expose({ groups: ['admin'] })
   @Column()
-  fee: number;
+  fee_flat: number;
 
   @Expose({ groups: ['admin'] })
   @Column()
   fee_percentage: number;
 
   @Expose({ groups: ['admin'] })
-  @Column()
+  @Column({ default: 0 })
   min_amount: number;
 
   @Expose({ groups: ['admin'] })
-  @Column()
+  @Column({ default: 100000 })
   max_amount: number;
 
   @Expose({ groups: ['admin'] })

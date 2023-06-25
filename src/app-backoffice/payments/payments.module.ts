@@ -2,10 +2,10 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { PaymentsController } from './payments.controller';
 import { PaymentsService } from './payments.service';
-import { PaymentChannel } from 'src/entities/payment-channel.entity';
+import { Payment } from 'src/entities/payment.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([PaymentChannel])],
+  imports: [TypeOrmModule.forFeature([Payment])],
   controllers: [PaymentsController],
   providers: [PaymentsService],
 })
