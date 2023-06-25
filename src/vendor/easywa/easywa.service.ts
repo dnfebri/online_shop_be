@@ -28,7 +28,9 @@ export class EasywaService {
 
   private async getCredentials(): Promise<EasywaAuth> {
     try {
-      return await this.settingService.findByKey<EasywaAuth>(this.KEY);
+      const { email, 'secret-key': secretKey } =
+        await this.settingService.findByKey<EasywaAuth>(this.KEY);
+      return { email, 'secret-key': secretKey };
     } catch (error) {
       this.logger.error(error?.message ?? 'Error when getting the API key');
       return Promise.reject('Unable to retrieve the API key');
@@ -82,7 +84,9 @@ export class EasywaService {
       {
         number: phone,
       },
-    ).then((value) => value.status);
+    )
+      .then((value) => value.status)
+      .catch(() => Promise.resolve(true));
   }
 
   async sendMessage(
