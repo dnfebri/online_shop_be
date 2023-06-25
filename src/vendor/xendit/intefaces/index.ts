@@ -1,15 +1,14 @@
 export {
   XenditVirtualAccount,
   XenditVirtualAccountPayload,
+  XenditVirtualAccountPayment,
 } from './virtual-account.interface';
+
+export { XenditEWalletPayload, XenditEWallet } from './ewallet.interface';
 
 export interface XenditAuth {
   apiKey: string;
 }
-
-// interface XenditMeta {
-//   [key: string]: string;
-// }
 
 interface XenditErrorPath {
   path: string;

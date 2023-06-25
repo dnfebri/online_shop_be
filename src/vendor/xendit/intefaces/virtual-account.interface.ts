@@ -233,3 +233,108 @@ export interface XenditVirtualAccount {
    */
   status: string;
 }
+
+export interface XenditVirtualAccountPayment {
+  /**
+   * ID of the Virtual Account Payment. Use this ID for support escalation and reconciliation.
+   */
+  id: string;
+
+  /**
+   * Our internal system’s payment ID.
+   */
+  payment_id: string;
+
+  /**
+   * ID of the Virtual Account that was paid.
+   */
+  callback_virtual_account_id: string;
+
+  /**
+   * External ID of the Virtual Account.
+   */
+  external_id: string;
+
+  /**
+   * Bank code of the Virtual Account.
+   */
+  bank_code: string;
+
+  /**
+   * Virtual Account merchant code identified via the first 4-5 digits of Virtual Account number.
+   */
+  merchant_code: string;
+
+  /**
+   * Virtual Account number exclude the prefix (merchant code).
+   */
+  account_number: string;
+
+  /**
+   * The currency of payment in which the virtual account can accept, if it's not specified, it will be using IDR by default.
+   */
+  currency: string;
+
+  /**
+   * The country in which the virtual account operates, if it's not specified, it will be using ID by default.
+   */
+  country: string;
+
+  /**
+   * Amount that was paid to the Virtual Account.
+   */
+  amount: number;
+
+  /**
+   * Date time of the Virtual Account transaction.
+   */
+  transaction_timestamp: string;
+
+  /**
+   * Name of the end user that paid into the Virtual Account. Available for BNC, DBS, and SAHABAT_SAMPOERNA.
+   */
+  sender_name?: string;
+
+  /**
+   * Additional information from the bank.
+   */
+  payment_detail?: {
+    /**
+     * Banking channels or interface such as mobile banking, ATM, etc. that were used by the end user to pay the Virtual Account.
+     * Available for BNC.
+     * The possible values are: API, ATM, DEBIT_CARD, EDC, INTERNET_BANKING, MOBILE_BANKING, and TELLER.
+     */
+    payment_interface?: string;
+
+    /**
+     * Reference number from the bank that can be used for reconciliation.
+     * Available for BCA and BNC.
+     */
+    reference?: string;
+
+    /**
+     * A remark that is inputted by the payer when they are about to make a payment.
+     * Available for SAHABAT_SAMPOERNA.
+     */
+    remark?: string;
+
+    /**
+     * Account number of the end user that paid into the Virtual Account.
+     * Available for BNC.
+     */
+    sender_account_number?: string;
+
+    /**
+     * Channel code (generally a bank code) that was used by the end user to pay the Virtual Account.
+     * Available for BNC.
+     */
+    sender_channel_code?: string;
+  };
+
+  /**
+   * The transfer processing method that was used by the end user to pay the Virtual Account.
+   * Available for BNC.
+   * The possible values are: BI_FAST, INHOUSE, RTGS, RTOL, and SKN.
+   */
+  transfer_method?: string;
+}

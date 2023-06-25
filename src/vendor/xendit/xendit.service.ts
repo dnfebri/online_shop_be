@@ -10,7 +10,10 @@ import {
   XenditAuth,
   XenditBalance,
   XenditError,
+  XenditVirtualAccount,
   XenditVirtualAccountPayload,
+  XenditEWalletPayload,
+  XenditEWallet,
 } from './intefaces';
 
 @Injectable()
@@ -57,6 +60,7 @@ export class XenditService {
             catchError((error: AxiosError<XenditError>) => {
               this.logger.error(
                 error.response?.data.message ?? error.response?.data,
+                error.response?.data.errors,
               );
               return Promise.reject('Error when communicating with the vendor');
             }),
@@ -74,18 +78,20 @@ export class XenditService {
 
   async createVirtualAccount(
     payload: XenditVirtualAccountPayload,
-  ): Promise<any> {
-    return await this.makeRequest<XenditBalance | void>(
+  ): Promise<XenditVirtualAccount | void> {
+    return await this.makeRequest<XenditVirtualAccount | void>(
       'POST',
       XenditEndpoint.VIRTUAL_ACCOUNT,
       payload,
     );
   }
 
-  async createQRCode(payload: XenditVirtualAccountPayload): Promise<any> {
-    return await this.makeRequest<XenditBalance | void>(
+  async createEWallet(
+    payload: XenditEWalletPayload,
+  ): Promise<XenditEWallet | void> {
+    return await this.makeRequest<XenditEWallet | void>(
       'POST',
-      XenditEndpoint.VIRTUAL_ACCOUNT,
+      `${XenditEndpoint.EWALLET}/charges`,
       payload,
     );
   }
