@@ -33,8 +33,6 @@ export class ProductService {
       throw new BadRequestException('Product not found');
     }
 
-    console.log(product);
-
     const categories = await this.categoryService.rootTree(product.category.id);
 
     Object.assign(product, { categories });

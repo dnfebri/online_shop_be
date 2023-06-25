@@ -25,7 +25,7 @@ export class IsNotExist implements ValidatorConstraintInterface {
     const repository = validationArguments.constraints[0] as string;
     const currentValue = validationArguments.object as ValidationEntity;
     const entity = (await this.dataSource.getRepository(repository).findOne({
-      select: [validationArguments.property],
+      select: ['id', validationArguments.property],
       where: {
         [validationArguments.property]: value,
       },

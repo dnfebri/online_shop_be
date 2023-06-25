@@ -47,13 +47,7 @@ export class DeletedTrail {
   deleted_by: string;
 }
 
-export class TOTPEntity {
-  @Column({ type: String, nullable: true })
-  @Exclude({ toPlainOnly: true })
-  otp_secret: string | null;
-}
-
-export class HTOTPEntity {
+export class OTPEntity {
   @Column({ type: String, nullable: true })
   @Exclude({ toPlainOnly: true })
   otp_secret: string | null;

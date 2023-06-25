@@ -24,6 +24,7 @@ export class UserRegisteredListener {
     await this.whatsappService.sendMessage({
       message: template.replace('[passcode]', event.passcode),
       number: event.data.phone,
+      type: 'sync',
     });
   }
 }

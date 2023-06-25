@@ -18,7 +18,7 @@ import { InfinityPaginationResultType } from 'src/shared/types/infinity-paginati
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 
 @ApiBearerAuth()
-@UseGuards(AuthGuard('jwt'))
+@UseGuards(AuthGuard('admin'))
 @ApiTags('Balance')
 @Controller({
   path: 'balance',

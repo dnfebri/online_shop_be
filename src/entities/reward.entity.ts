@@ -26,7 +26,7 @@ export class Reward extends EntityHelper {
   amount: number;
 
   @Column({ type: 'enum', enum: RewardStatus })
-  type: RewardStatus;
+  status: RewardStatus;
 
   @Column({ nullable: true })
   description: string;

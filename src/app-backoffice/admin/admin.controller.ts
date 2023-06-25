@@ -20,13 +20,13 @@ import { Admin } from '../../entities/admin.entity';
 import { UpdateAdminDto } from './dto/update-admin.dto';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
-import { AuthGuard } from '@nestjs/passport';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { CreateAdminDto } from './dto/create-admin.dto';
+import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 
 @ApiTags('Backoffice Admin')
 @ApiBearerAuth()
-@UseGuards(AuthGuard('jwt'))
+@UseGuards(AuthAdminGuard)
 @Controller({
   path: '/backoffice/admins',
   version: '1',

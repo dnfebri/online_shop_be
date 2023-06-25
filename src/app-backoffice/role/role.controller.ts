@@ -26,7 +26,7 @@ import { AdminRole } from 'src/entities/admin-role.entity';
 
 @ApiTags('Backoffice Role')
 @ApiBearerAuth()
-@UseGuards(AuthGuard('jwt'))
+@UseGuards(AuthGuard('admin'))
 @Controller({
   version: '1',
   path: '/backoffice/roles',

@@ -41,7 +41,7 @@ export class SettingService {
         await this.cacheService.set(key, data, 0);
       }
     }
-    return JSON.parse(String(data)) as T;
+    return JSON.parse(String(data) ?? {}) as T;
   }
 
   async save(payload: SaveSettingDto): Promise<void> {
@@ -50,17 +50,20 @@ export class SettingService {
         key: payload.key,
       },
     });
-    if (setting) {
-      await this.settingRepository.update(
-        {
-          key: payload.key,
-        },
-        {
-          value: payload.value,
-        },
+    await this.cacheService.remove(payload.key).then(async () => {
+      if (setting) {
+        return await this.settingRepository.update(
+          {
+            key: payload.key,
+          },
+          {
+            value: payload.value,
+          },
+        );
+      }
+      return await this.settingRepository.save(
+        this.settingRepository.create(payload),
       );
-    }
-    await this.settingRepository.save(this.settingRepository.create(payload));
-    await this.cacheService.remove(payload.key);
+    });
   }
 }

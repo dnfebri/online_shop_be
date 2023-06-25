@@ -26,8 +26,11 @@ import { compare } from 'bcryptjs';
 import { ErrorException } from 'src/shared/exceptions/error.exception';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { AUTH_EVENT } from 'src/shared/constants/events/auth';
-import { UserRegisteredEvent } from './events/user-registered.event';
-import { UserActivatedEvent } from './events';
+import {
+  UserRegisteredEvent,
+  UserResetPasswordEvent,
+  UserVerifiedEvent,
+} from './events';
 import { UserStatus } from 'src/enums';
 import { Hotp, ValidTotpConfig, generateSecret } from 'time2fa';
 import { generateHash } from 'src/shared/utils/random-string';
@@ -52,6 +55,10 @@ export class AuthUserService {
     secretSize: 10,
   };
 
+  private getOTPCacheKey(hash: string): string {
+    return formatString(CACHE_KEY_AUTH.OTP, hash);
+  }
+
   async register(dto: AuthRegisterLoginDto): Promise<string> {
     const isPhoneValid = await this.whatsappService.checkNumber(dto.phone);
     if (!isPhoneValid) {
@@ -66,16 +73,18 @@ export class AuthUserService {
 
     const secret = generateSecret();
     user.hash = generateHash();
-    user.verification.otp_counter = 1;
-    user.verification.otp_secret = secret;
+    user.otp.otp_counter = 1;
+    user.otp.otp_secret = secret;
     await user.save();
     const passcode = Hotp.generatePasscode(
       {
-        counter: user.verification.otp_counter,
+        counter: user.otp.otp_counter,
         secret,
       },
       this.OTPConfig,
     );
+
+    await this.cacheService.set(this.getOTPCacheKey(user.hash), 1, 60);
 
     // Notify user has been registered
     this.eventEmitter.emit(
@@ -86,6 +95,14 @@ export class AuthUserService {
   }
 
   async confirmation(hash: string, passcode: string): Promise<void> {
+    const isSessionValid = await this.cacheService.get(
+      this.getOTPCacheKey(hash),
+    );
+    if (!isSessionValid) {
+      throw new ForbiddenException(
+        'The provided OTP has expired. Please resend new OTP and try again.',
+      );
+    }
     const user = await this.usersService.findOne({
       hash,
     });
@@ -94,16 +111,20 @@ export class AuthUserService {
       throw new UnauthorizedException('Data is invalid');
     }
 
-    const isOTPValid = Hotp.validate(
-      {
-        counter: Number(user.verification.otp_counter),
-        secret: String(user.verification.otp_secret),
-        passcode,
-      },
-      this.OTPConfig,
-    );
+    try {
+      const isOTPValid = Hotp.validate(
+        {
+          counter: Number(user.otp.otp_counter),
+          secret: String(user.otp.otp_secret),
+          passcode,
+        },
+        this.OTPConfig,
+      );
 
-    if (!isOTPValid) {
+      if (!isOTPValid) {
+        throw new ForbiddenException('OTP is invalid');
+      }
+    } catch (error) {
       throw new ForbiddenException('OTP is invalid');
     }
 
@@ -112,12 +133,15 @@ export class AuthUserService {
     }
 
     user.status = UserStatus.ACTIVE;
+    user.hash = '';
     user.activated_at = new Date();
     await user.save();
+    // Remove OTP session
+    await this.cacheService.remove(this.getOTPCacheKey(hash));
     // Notify user has been activate account
     this.eventEmitter.emit(
-      AUTH_EVENT.AUTH_ACTIVATED,
-      new UserActivatedEvent(user),
+      AUTH_EVENT.AUTH_VERIFIED,
+      new UserVerifiedEvent(user),
     );
   }
 
@@ -160,9 +184,8 @@ export class AuthUserService {
     switch (user.status) {
       case UserStatus.NEW:
         await user.save();
-
         throw new ForbiddenException(
-          `User is not active yet, we've already send link verification`,
+          `User is not active yet, forgot password to activated`,
         );
       case UserStatus.INACTIVE:
         throw new ForbiddenException(
@@ -172,6 +195,7 @@ export class AuthUserService {
 
     const token = this.jwtService.sign({
       id: user.id,
+      access: 'user',
     });
 
     await this.cacheService.set(
@@ -232,6 +256,7 @@ export class AuthUserService {
 
     const token = this.jwtService.sign({
       id: user.id,
+      access: 'user',
     });
 
     await this.cacheService.set(
@@ -246,7 +271,7 @@ export class AuthUserService {
     };
   }
 
-  async forgotPassword(email: string): Promise<void> {
+  async forgotPassword(email: string): Promise<string> {
     const user = await this.usersService.findOne({
       email,
     });
@@ -260,39 +285,117 @@ export class AuthUserService {
       );
     }
 
+    const secret = generateSecret();
+    user.hash = generateHash();
+    user.otp.otp_counter = Number(user.otp.otp_counter) + 1;
+    user.otp.otp_secret = secret;
     await user.save();
+    const passcode = Hotp.generatePasscode(
+      {
+        counter: user.otp.otp_counter,
+        secret,
+      },
+      this.OTPConfig,
+    );
 
-    // TODO create OTP
+    await this.cacheService.set(this.getOTPCacheKey(user.hash), 1, 60);
 
     this.eventEmitter.emit(
-      AUTH_EVENT.AUTH_ACTIVATED,
-      new UserActivatedEvent(user),
+      AUTH_EVENT.AUTH_RESET_PASSWORD,
+      new UserResetPasswordEvent(user, passcode),
     );
+
+    return user.hash;
   }
 
-  async resetPasswordVerify(otp: string): Promise<void> {
-    const user = await this.usersService.findOne({});
-    // TODO validate OTP
-    console.log(otp);
+  async resetPasswordVerify(hash: string, passcode: string): Promise<void> {
+    const isSessionValid = await this.cacheService.get(
+      this.getOTPCacheKey(hash),
+    );
+    if (!isSessionValid) {
+      throw new ForbiddenException(
+        'The provided OTP has expired. Please resend new OTP and try again.',
+      );
+    }
+
+    const user = await this.usersService.findOne({
+      hash,
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('Data is invalid');
+    }
+
+    try {
+      const isOTPValid = Hotp.validate(
+        {
+          counter: Number(user.otp.otp_counter),
+          secret: String(user.otp.otp_secret),
+          passcode,
+        },
+        this.OTPConfig,
+      );
+
+      if (!isOTPValid) {
+        throw new ForbiddenException('OTP is invalid');
+      }
+    } catch (error) {
+      throw new ForbiddenException('OTP is invalid');
+    }
 
     if (!user) {
       throw new UnauthorizedException('Token is expires / invalid');
     }
     await user.save();
-    // TODO remove alll session
   }
 
-  async resetPassword(otp: string, password: string): Promise<void> {
-    const user = await this.usersService.findOne({});
-    // TODO validate OTP
-    console.log(otp);
+  async resetPassword(
+    hash: string,
+    passcode: string,
+    password: string,
+  ): Promise<void> {
+    const isSessionValid = await this.cacheService.get(
+      this.getOTPCacheKey(hash),
+    );
+    if (!isSessionValid) {
+      throw new ForbiddenException(
+        'The provided OTP has expired. Please resend new OTP and try again.',
+      );
+    }
+    const user = await this.usersService.findOne({
+      hash,
+    });
 
     if (!user) {
-      throw new UnauthorizedException('Token is expires / invalid');
+      throw new UnauthorizedException('Data is invalid');
     }
+
+    try {
+      const isOTPValid = Hotp.validate(
+        {
+          counter: Number(user.otp.otp_counter),
+          secret: String(user.otp.otp_secret),
+          passcode,
+        },
+        this.OTPConfig,
+      );
+
+      if (!isOTPValid) {
+        throw new ForbiddenException('OTP is invalid');
+      }
+    } catch (error) {
+      throw new ForbiddenException('OTP is invalid');
+    }
+
+    user.status = UserStatus.ACTIVE;
+    user.hash = '';
+    user.activated_at = new Date();
     user.password = password;
     await user.save();
     // TODO remove alll session
+    // Remove OTP session
+    await this.cacheService.remove(this.getOTPCacheKey(hash));
+    await this.logout(user.id);
   }
 
   async me(user: User): Promise<NullableType<User>> {

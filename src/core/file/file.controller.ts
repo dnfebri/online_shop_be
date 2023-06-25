@@ -22,7 +22,7 @@ export class FilesController {
   constructor(private readonly filesService: FilesService) {}
 
   @ApiBearerAuth()
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard('admin'))
   @Post('upload')
   @ApiConsumes('multipart/form-data')
   @ApiBody({

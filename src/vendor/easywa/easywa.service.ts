@@ -28,7 +28,7 @@ export class EasywaService {
 
   async getStatus(): Promise<EasywaResponse | void> {
     const setting = await this.settingService.findByKey<EasywaAuth>(this.KEY);
-    if (!setting || !setting.email) return;
+    if (!setting || !setting.email || !setting['secret-key']) return;
     return await lastValueFrom(
       this.httpService
         .get<EasywaResponse>(this.HOSTNAME + EasywaEndpoint.STATUS, {
@@ -47,10 +47,9 @@ export class EasywaService {
     );
   }
 
-  async checkNumber(phone: string): Promise<EasywaResponseCheckNumber | void> {
+  async checkNumber(phone: string): Promise<boolean> {
     const setting = await this.settingService.findByKey<EasywaAuth>(this.KEY);
-    console.log(setting);
-    if (!setting || !setting.email) return;
+    if (!setting || !setting.email || !setting['secret-key']) return true;
     return await lastValueFrom(
       this.httpService
         .post<EasywaResponseCheckNumber>(
@@ -66,13 +65,10 @@ export class EasywaService {
           },
         )
         .pipe(
-          map((response) => {
-            console.log(response.data);
-            return response.data;
-          }),
+          map((response) => response.data.status),
           catchError((error: AxiosError<EasywaResponse>) => {
             this.logger.error(error.response?.data?.msg);
-            return Promise.resolve();
+            return Promise.resolve(true);
           }),
         ),
     );
@@ -82,7 +78,7 @@ export class EasywaService {
     payload: EasywaSendMessagePayload,
   ): Promise<EasywaResponseSendMessage | void> {
     const setting = await this.settingService.findByKey<EasywaAuth>(this.KEY);
-    if (!setting || !setting.email) return;
+    if (!setting || !setting.email || !setting['secret-key']) return;
     return await lastValueFrom(
       this.httpService
         .post<EasywaResponseSendMessage>(
@@ -109,7 +105,7 @@ export class EasywaService {
     payload: EasywaSendMessageGroupPayload,
   ): Promise<EasywaResponseSendGroup | void> {
     const setting = await this.settingService.findByKey<EasywaAuth>(this.KEY);
-    if (!setting || !setting.email) return;
+    if (!setting || !setting.email || !setting['secret-key']) return;
     return await lastValueFrom(
       this.httpService
         .post<EasywaResponseSendGroup>(

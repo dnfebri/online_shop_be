@@ -1,31 +1,31 @@
 import { ExtractJwt, Strategy } from 'passport-jwt';
-import { Injectable, UnauthorizedException } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
-import { PassportStrategy } from '@nestjs/passport';
-import { ConfigService } from '@nestjs/config';
-import { JwtPayloadType } from '../../shared/types/auth/jwt-payload.type';
+import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import { ConfigType } from '@nestjs/config';
 import { OrNeverType } from '../../shared/types/or-never.type';
 import { CacheService } from 'src/core/cache/cache.service';
 import { formatString } from 'src/shared/utils/string';
 import { CACHE_KEY_AUTH } from 'src/shared/constants';
+import { PassportStrategy } from '@nestjs/passport';
+import { JwtPayloadType } from 'src/shared/types/auth/jwt-payload.type';
+import authConfig from 'src/shared/config/auth.config';
 
 @Injectable()
-export class JwtStrategy extends PassportStrategy(Strategy) {
+export class JWTAdminStrategy extends PassportStrategy(Strategy, 'admin') {
   constructor(
-    private jwtService: JwtService,
-    private configService: ConfigService,
+    @Inject(authConfig.KEY)
+    private config: ConfigType<typeof authConfig>,
     private cacheService: CacheService,
   ) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
-      secretOrKey: configService.get('auth.secret'),
+      secretOrKey: config.secret,
     });
   }
 
   public async validate(
     payload: JwtPayloadType,
   ): Promise<OrNeverType<JwtPayloadType>> {
-    if (!payload.id) {
+    if (!payload.id || payload.access !== 'admin') {
       throw new UnauthorizedException();
     }
 

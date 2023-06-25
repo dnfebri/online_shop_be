@@ -19,6 +19,7 @@ export class ProductVariantSeedService {
       await this.repository.save(
         this.repository.create([
           {
+            sku: 'MG-P-250ML-001',
             img: '/asset/250ml.jpg',
             name: '250 ml',
             price: 75000,
@@ -28,6 +29,7 @@ export class ProductVariantSeedService {
           },
           {
             img: '/asset/500ml.jpg',
+            sku: 'MG-P-500ML-001',
             name: '500 ml',
             price: 15000,
             stock: 100,

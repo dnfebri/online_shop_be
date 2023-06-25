@@ -24,7 +24,7 @@ import { UpdateUserDto } from './dto/update-user-backoffice.dto';
 
 @ApiBearerAuth()
 @ApiTags('Backoffice User')
-@UseGuards(AuthGuard('jwt'))
+@UseGuards(AuthGuard('admin'))
 @Controller({
   path: '/backoffice/user',
   version: '1',

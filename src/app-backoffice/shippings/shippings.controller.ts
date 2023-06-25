@@ -26,7 +26,7 @@ import { Expedition } from 'src/entities/expedition.entity';
 
 @ApiTags('Backoffice Shippings')
 @ApiBearerAuth()
-@UseGuards(AuthGuard('jwt'))
+@UseGuards(AuthGuard('admin'))
 @Controller({
   version: '1',
   path: '/backoffice/shippings',

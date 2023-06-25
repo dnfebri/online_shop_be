@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common';
 import { AuthUserService } from './auth-user.service';
 import { PassportModule } from '@nestjs/passport';
 import { JwtModule } from '@nestjs/jwt';
-import { JwtStrategy } from './strategies/jwt.strategy';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AnonymousStrategy } from './strategies/anonymous.strategy';
 import { UsersModule } from 'src/app-store/user/user.module';
@@ -15,6 +14,8 @@ import { AuthUserController } from './auth-user.controller';
 import { AuthAdminController } from './auth-admin.controller';
 import { AuthAdminService } from './auth-admin.service';
 import { NotificationTemplateModule } from 'src/app-backoffice/notification-template/notifications-template.module';
+import { JWTAdminStrategy } from './strategies/jwt-admin.strategy';
+import { JWTUserStrategy } from './strategies/jwt-user.strategy';
 
 @Module({
   imports: [
@@ -40,7 +41,8 @@ import { NotificationTemplateModule } from 'src/app-backoffice/notification-temp
     IsNotExist,
     AuthAdminService,
     AuthUserService,
-    JwtStrategy,
+    JWTAdminStrategy,
+    JWTUserStrategy,
     AnonymousStrategy,
     ...AuthListener,
   ],

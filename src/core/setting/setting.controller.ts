@@ -15,7 +15,7 @@ import { SettingEasywaDto } from './dto/setting-easywa.dto';
 
 @ApiTags('Backoffice Setting')
 @ApiBearerAuth()
-@UseGuards(AuthGuard('jwt'))
+@UseGuards(AuthGuard('admin'))
 @Controller({
   path: '/backoffice/settings',
   version: '1',

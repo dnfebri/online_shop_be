@@ -26,7 +26,7 @@ import { CreateOrderDto } from './dto/create-orders.dto';
 
 @ApiTags('Backoffice Orders')
 @ApiBearerAuth()
-@UseGuards(AuthGuard('jwt'))
+@UseGuards(AuthGuard('admin'))
 @Controller({
   version: '1',
   path: '/backoffice/orders',

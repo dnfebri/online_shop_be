@@ -15,13 +15,13 @@ import { AuthEmailLoginDto } from './dto/auth-email-login.dto';
 import { AuthForgotPasswordDto } from './dto/auth-forgot-password.dto';
 import { AuthResetPasswordDto } from './dto/auth-reset-password.dto';
 import { AuthUpdateDto } from './dto/auth-update.dto';
-import { AuthGuard } from '@nestjs/passport';
 import { AuthRegisterLoginDto } from './dto/auth-register-login.dto';
 import { User } from '../entities/user.entity';
 import { NullableType } from '../shared/types/nullable.type';
 import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
 import { SessionUser } from 'src/shared/decorators/user.decorator';
 import { OtpDto } from './dto/otp.dto';
+import { AuthUserGuard } from 'src/shared/guards/auth.guard';
 
 @ApiTags('Auth User')
 @Controller({
@@ -69,7 +69,7 @@ export class AuthUserController {
   @HttpCode(HttpStatus.OK)
   async forgotPassword(
     @Body() forgotPasswordDto: AuthForgotPasswordDto,
-  ): Promise<OkResponse<void>> {
+  ): Promise<OkResponse<string>> {
     return okTransform(
       await this.service.forgotPassword(forgotPasswordDto.email),
       'We have already send verification link',
@@ -81,7 +81,9 @@ export class AuthUserController {
   async resetPasswordVerify(
     @Body() payload: OtpDto,
   ): Promise<OkResponse<void>> {
-    return okTransform(await this.service.resetPasswordVerify(payload.otp));
+    return okTransform(
+      await this.service.resetPasswordVerify(payload.hash, payload.otp),
+    );
   }
 
   @Post('/reset/password')
@@ -91,6 +93,7 @@ export class AuthUserController {
   ): Promise<OkResponse<void>> {
     return okTransform(
       await this.service.resetPassword(
+        resetPasswordDto.hash,
         resetPasswordDto.otp,
         resetPasswordDto.password,
       ),
@@ -102,7 +105,7 @@ export class AuthUserController {
     groups: ['me'],
   })
   @Get('/me')
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthUserGuard)
   @HttpCode(HttpStatus.OK)
   async me(@SessionUser() user: User): Promise<OkResponse<NullableType<User>>> {
     return okTransform(await this.service.me(user));
@@ -113,7 +116,7 @@ export class AuthUserController {
     groups: ['me'],
   })
   @Patch('/me')
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthUserGuard)
   @HttpCode(HttpStatus.OK)
   async update(
     @SessionUser() user: User,
@@ -124,7 +127,7 @@ export class AuthUserController {
 
   @ApiBearerAuth()
   @Post('/logout')
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthUserGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
   async logout(@SessionUser() user: User): Promise<OkResponse<void>> {
     return okTransform(await this.service.logout(user.id));

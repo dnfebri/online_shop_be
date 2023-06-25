@@ -10,21 +10,19 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthEmailLoginDto } from './dto/auth-email-login.dto';
-import { AuthGuard } from '@nestjs/passport';
 import { User } from '../entities/user.entity';
 import { NullableType } from '../shared/types/nullable.type';
 import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
 import { SessionUser } from 'src/shared/decorators/user.decorator';
 import { Admin } from 'src/entities/admin.entity';
-import { Roles } from 'src/shared/decorators/role.decorator';
 import { AuthAdminService } from './auth-admin.service';
+import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 
 @ApiTags('Auth Admin')
 @Controller({
   path: '/auth/admin',
   version: '1',
 })
-@Roles('admin')
 export class AuthAdminController {
   constructor(private readonly service: AuthAdminService) {}
 
@@ -44,11 +42,19 @@ export class AuthAdminController {
     groups: ['me'],
   })
   @Get('/me')
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthAdminGuard)
   @HttpCode(HttpStatus.OK)
   async admin(
     @SessionUser() user: User,
   ): Promise<OkResponse<NullableType<Admin>>> {
     return okTransform(await this.service.me(user.id));
+  }
+
+  @ApiBearerAuth()
+  @Post('/logout')
+  @UseGuards(AuthAdminGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async logout(@SessionUser() user: User): Promise<OkResponse<void>> {
+    return okTransform(await this.service.logout(user.id));
   }
 }

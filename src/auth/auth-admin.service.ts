@@ -53,7 +53,12 @@ export class AuthAdminService {
 
     const token = this.jwtService.sign({
       id: user.id,
-      role: user.role,
+      email: user.email,
+      access: 'admin',
+      role: {
+        name: user.role.name,
+        permission: user.role.permissions,
+      },
     });
 
     await this.cacheService.set(
