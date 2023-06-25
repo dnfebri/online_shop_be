@@ -9,7 +9,7 @@ throw new ForbiddenException(`User is not active yet, we've already sent a link 
 
 // Result
 {
-  "statusCode": 403,
+  "status_code": 403,
   "message": "User is not active yet, we've already sent a link verification.",
   "error": "Forbidden"
 }
@@ -27,7 +27,7 @@ throw new ErrorException({
 
 // Result
 {
-  "statusCode": 422,
+  "status_code": 422,
   "message": "Validation Error",
   "errors": {
     "password": "incorrectPassword"

@@ -12,6 +12,7 @@ import validationOptions from './shared/utils/validation-options';
 import { AllConfigType } from './shared/config/config.type';
 import helmet from 'helmet';
 import { NestExpressApplication } from '@nestjs/platform-express';
+import { HttpExceptionFilter } from './shared/filters/exception.filter';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -19,6 +20,7 @@ async function bootstrap() {
   });
   useContainer(app.select(AppModule), { fallbackOnErrors: true });
   const configService = app.get(ConfigService<AllConfigType>);
+  app.useGlobalFilters(new HttpExceptionFilter());
 
   app.enableShutdownHooks();
   app.setGlobalPrefix(
