@@ -5,8 +5,13 @@ import { catchError, lastValueFrom, map } from 'rxjs';
 import { AxiosError } from 'axios';
 import { SettingService } from 'src/core/setting/setting.service';
 import { SETTING_XENDIT } from 'src/shared/constants';
-import { XenditAuth, XenditBalance, XenditError } from './xendit.interface';
 import { XenditEndpoint } from './endpoint.enum';
+import {
+  XenditAuth,
+  XenditBalance,
+  XenditError,
+  XenditVirtualAccountParam,
+} from './intefaces';
 
 @Injectable()
 export class XenditService {
@@ -19,33 +24,59 @@ export class XenditService {
     private readonly settingService: SettingService,
   ) {}
 
-  async getAuthorization(): Promise<string> {
-    const apiKey = await this.settingService
-      .findByKey<XenditAuth>(this.KEY)
-      .then((value) => value.apiKey)
-      .catch((error) => {
-        this.logger.error(error?.message ?? 'Error when get api key');
-        throw new Error('Cannot get API Key');
-      });
-    return `Basic ${Buffer.from(`${apiKey}:`).toString('base64')}`;
+  private async getAuthorization(): Promise<string> {
+    try {
+      const { apiKey } = await this.settingService.findByKey<XenditAuth>(
+        this.KEY,
+      );
+      return `Basic ${Buffer.from(`${apiKey}:`).toString('base64')}`;
+    } catch (error) {
+      this.logger.error(error?.message ?? 'Error when getting the API key');
+      return Promise.reject('Unable to retrieve the API key');
+    }
+  }
+
+  private async makeRequest<T>(
+    method: 'GET' | 'POST',
+    endpoint: string,
+    body?: any,
+  ): Promise<T> {
+    return await lastValueFrom(
+      await this.getAuthorization().then((token) =>
+        this.httpService
+          .request<T>({
+            method,
+            url: this.HOSTNAME + endpoint,
+            headers: {
+              Authorization: token,
+            },
+            data: body,
+          })
+          .pipe(
+            map((response) => response.data),
+            catchError((error: AxiosError<XenditError>) => {
+              this.logger.error(
+                error.response?.data.message ?? error.response?.data,
+              );
+              return Promise.reject('Error when communicating with the vendor');
+            }),
+          ),
+      ),
+    );
   }
 
   async getBalance(): Promise<XenditBalance | void> {
-    const token = await this.getAuthorization();
-    return await lastValueFrom(
-      this.httpService
-        .get<XenditBalance>(this.HOSTNAME + XenditEndpoint.BALANCE, {
-          headers: {
-            Authorization: token,
-          },
-        })
-        .pipe(
-          map((response) => response.data),
-          catchError((error: AxiosError<XenditError>) => {
-            this.logger.error(error.response?.data.message);
-            return Promise.reject('Error when communicate to vendor');
-          }),
-        ),
+    return await this.makeRequest<XenditBalance | void>(
+      'GET',
+      XenditEndpoint.BALANCE,
+    );
+  }
+
+  async createVirtualAccount(payload: XenditVirtualAccountParam): Promise<any> {
+    return await this.makeRequest<XenditBalance | void>(
+      'POST',
+      XenditEndpoint.VIRTUAL_ACCOUNT,
+      payload,
     );
   }
 }

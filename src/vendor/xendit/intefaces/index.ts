@@ -1,3 +1,8 @@
+export {
+  XenditVirtualAccount,
+  XenditVirtualAccountParam,
+} from './virtual-account.interface';
+
 export interface XenditAuth {
   apiKey: string;
 }

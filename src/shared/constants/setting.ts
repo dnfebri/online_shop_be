@@ -1,2 +1,2 @@
-export const SETTING_EASYWA = 'setting:easywa';
-export const SETTING_XENDIT = 'setting:xendit';
+export const SETTING_EASYWA = 'SETTING:EASYWA';
+export const SETTING_XENDIT = 'SETTING:XENDIT';
