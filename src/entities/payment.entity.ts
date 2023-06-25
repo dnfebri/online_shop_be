@@ -1,6 +1,7 @@
 import { Expose } from 'class-transformer';
 import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
 import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
+import { PaymentProvider } from 'src/enums';
 
 @Entity()
 export class Payment extends EntityHelper {
@@ -12,8 +13,8 @@ export class Payment extends EntityHelper {
   name: string;
 
   @Expose({ groups: ['admin'] })
-  @Column()
-  provider: string;
+  @Column('enum', { enum: PaymentProvider })
+  provider: PaymentProvider;
 
   @Expose({ groups: ['admin'] })
   @Column()
