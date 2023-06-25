@@ -1,3 +1,4 @@
+import { Expose } from 'class-transformer';
 import { User } from 'src/entities/user.entity';
 import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
 import { Column, Entity, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
@@ -46,6 +47,7 @@ export class Address extends EntityHelper {
   })
   user: User;
 
+  @Expose({ groups: ['admin'] })
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
 }
