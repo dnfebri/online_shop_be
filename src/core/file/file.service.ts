@@ -1,7 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { FileEntity } from './entities/file.entity';
+import { FileEntity } from '../../entities/file.entity';
 import { Repository } from 'typeorm';
 import { AllConfigType } from 'src/shared/config/config.type';
 import { ErrorException } from 'src/shared/exceptions/error.exception';

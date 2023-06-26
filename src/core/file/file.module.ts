@@ -7,7 +7,7 @@ import { randomStringGenerator } from '@nestjs/common/utils/random-string-genera
 import { S3Client } from '@aws-sdk/client-s3';
 import * as multerS3 from 'multer-s3';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { FileEntity } from './entities/file.entity';
+import { FileEntity } from '../../entities/file.entity';
 import { FilesService } from './file.service';
 import { AllConfigType } from 'src/shared/config/config.type';
 import { ErrorException } from 'src/shared/exceptions/error.exception';
