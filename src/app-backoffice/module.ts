@@ -1,3 +1,4 @@
+import { AuthAdminModule } from 'src/auth/auth-admin.module';
 import { AdminModule } from './admin/admin.module';
 import { CategoriesModule } from './categories/categories.module';
 import { NotificationTemplateModule } from './notification-template/notifications-template.module';
@@ -10,6 +11,7 @@ import { ShippingsModule } from './shippings/shippings.module';
 import { UsersModule } from 'src/app-store/user/user.module';
 
 export const backofficeModules = [
+  AuthAdminModule,
   AdminModule,
   CategoriesModule,
   NotificationTemplateModule,

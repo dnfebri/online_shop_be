@@ -15,11 +15,11 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { HttpExceptionFilter } from './shared/filters/exception.filter';
 import { backofficeModules } from './app-backoffice/module';
 import { storeModule } from './app-store/module';
-import { AuthModule } from './auth/auth.module';
 import { AuthFacebookModule } from './auth-socials/auth-facebook/auth-facebook.module';
 import { AuthAppleModule } from './auth-socials/auth-apple/auth-apple.module';
 import { AuthGoogleModule } from './auth-socials/auth-google/auth-google.module';
 import * as basicAuth from 'express-basic-auth';
+import { AuthUserModule } from './auth/auth-user.module';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -77,7 +77,7 @@ async function bootstrap() {
         .build(),
       {
         include: [
-          AuthModule,
+          AuthUserModule,
           AuthFacebookModule,
           AuthAppleModule,
           AuthGoogleModule,
@@ -105,7 +105,7 @@ async function bootstrap() {
         .addBearerAuth()
         .build(),
       {
-        include: [...backofficeModules],
+        include: backofficeModules,
       },
     ),
     {
