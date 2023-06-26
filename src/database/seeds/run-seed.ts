@@ -1,4 +1,5 @@
 import { NestFactory } from '@nestjs/core';
+import { PaymentSeedService } from './payment/payment-seed.service';
 import { AdminSeedService } from './admin/admin-seed.service';
 import { SeedModule } from './seed.module';
 import { UserSeedService } from './user/user-seed.service';
@@ -20,6 +21,8 @@ const runSeed = async () => {
   await app.get(ProductVariantSeedService).run();
 
   await app.get(NotificationTemplateUserSeedService).run();
+
+  await app.get(PaymentSeedService).run();
 
   await app.close();
 };

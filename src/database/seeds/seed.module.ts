@@ -14,8 +14,11 @@ import { ProductVariantSeedModule } from './product-variant/product-variant-seed
 
 import { NotificationTemplateSeedModule } from './notification-template/notification-template-seed.module';
 
+import { PaymentSeedModule } from './payment/payment-seed.module';
+
 @Module({
   imports: [
+    PaymentSeedModule,
     NotificationTemplateSeedModule,
     AdminSeedModule,
     UserSeedModule,
