@@ -19,6 +19,7 @@ import { AuthModule } from './auth/auth.module';
 import { AuthFacebookModule } from './auth-socials/auth-facebook/auth-facebook.module';
 import { AuthAppleModule } from './auth-socials/auth-apple/auth-apple.module';
 import { AuthGoogleModule } from './auth-socials/auth-google/auth-google.module';
+import * as basicAuth from 'express-basic-auth';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -47,6 +48,20 @@ async function bootstrap() {
       xPoweredBy: false,
     }),
   );
+
+  // Swagger AUth
+  if (process.env.NODE_ENV !== 'development') {
+    app.use(
+      ['/docs'],
+      basicAuth({
+        challenge: true,
+        realm: 'Swagger',
+        users: {
+          admin: String(process.env.SWAGGER_SECRET),
+        },
+      }),
+    );
+  }
 
   // Auth Swagger
   SwaggerModule.setup(

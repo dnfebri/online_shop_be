@@ -271,15 +271,15 @@ export class AuthUserService {
     };
   }
 
-  async forgotPassword(email: string): Promise<string> {
+  async forgotPassword(phone: string): Promise<string> {
     const user = await this.usersService.findOne({
-      email,
+      phone,
     });
 
     if (!user) {
       throw new ErrorException(
         {
-          email: 'emailNotExists',
+          phone: 'emailNotExists',
         },
         HttpStatus.UNPROCESSABLE_ENTITY,
       );
@@ -393,7 +393,6 @@ export class AuthUserService {
     user.password = password;
     await user.save();
     // TODO remove alll session
-    // Remove OTP session
     await this.cacheService.remove(this.getOTPCacheKey(hash));
     await this.logout(user.id);
   }
