@@ -3,12 +3,13 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Withdraw } from 'src/entities/withdraw.entity';
 import { Repository } from 'typeorm';
 import { User } from 'src/entities/user.entity';
-import { BalanceType, WithdrawStatus } from 'src/enums';
+import { BalanceType, UserStatus, WithdrawStatus } from 'src/enums';
 import { BalanceService } from '../balance/balance.service';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { CreateWithdrawDto } from './dto/create-withdraw.dto';
 import { compare } from 'bcryptjs';
+import { UsersService } from '../user/users.service';
 
 @Injectable()
 export class WithdrawService {
@@ -16,14 +17,18 @@ export class WithdrawService {
     @InjectRepository(Withdraw)
     private withdrawRepository: Repository<Withdraw>,
     private balanceService: BalanceService,
+    private userService: UsersService,
   ) {}
 
-  async create(payload: CreateWithdrawDto, user: User): Promise<Withdraw> {
-    const isValidPassword = await compare(
-      payload.password,
-      '$2a$10$4diIlTK.e.5IFf/C78yFbeQtBnGF0QTmrlA6SrShnnUnUU3VjQWmO',
-    );
+  async create(payload: CreateWithdrawDto, auth: User): Promise<Withdraw> {
+    const user = await this.userService.findOne({
+      id: auth.id,
+      status: UserStatus.ACTIVE,
+    });
 
+    if (!user) throw new BadRequestException('User not found/ineligible');
+
+    const isValidPassword = await compare(payload.password, user.hash);
     if (!isValidPassword) throw new BadRequestException('Invalid password');
 
     const count: number = await this.withdrawRepository.count();
@@ -40,6 +45,7 @@ export class WithdrawService {
     return await this.withdrawRepository.save(
       this.withdrawRepository.create({
         status: WithdrawStatus.PENDING,
+        amount: balance.amount,
         balance_mutation: { id: balance.id },
         user: { id: user.id },
       }),
