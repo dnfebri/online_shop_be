@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Category } from 'src/entities/category.entity';
-import { NullableType } from 'src/shared/types/nullable.type';
 import { Repository } from 'typeorm';
 
 @Injectable()
@@ -10,10 +9,6 @@ export class CategoryService {
     @InjectRepository(Category)
     private categoryRepository: Repository<Category>,
   ) {}
-
-  async findOne(id: number): Promise<NullableType<Category>> {
-    return await this.categoryRepository.findOne({ where: { id } });
-  }
 
   async nestedTree(id: number): Promise<Category[]> {
     return await this.categoryRepository.query(`WITH RECURSIVE tree AS (

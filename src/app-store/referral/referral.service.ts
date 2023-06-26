@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Referral } from 'src/entities/referral.entity';
-import { NullableType } from 'src/shared/types/nullable.type';
 import { Repository } from 'typeorm';
 
 @Injectable()
@@ -18,10 +17,6 @@ export class ReferralService {
     return await this.referralRepository.save(
       this.referralRepository.create(payload),
     );
-  }
-
-  async findOneByCode(code: string): Promise<NullableType<Referral>> {
-    return await this.referralRepository.findOne({ where: { code } });
   }
 
   async rootTree(code: string, level = 5): Promise<Referral[]> {

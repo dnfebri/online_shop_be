@@ -7,23 +7,22 @@ import { User } from '../../entities/user.entity';
 import { ShipperService } from 'src/vendor/shipper/shipper.service';
 import { UpdateAddressDto } from './dto/update-address.dto';
 import { NullableType } from 'src/shared/types/nullable.type';
+import { EntityCondition } from 'src/shared/types/entity-condition.type';
 
 @Injectable()
 export class AddressService {
   constructor(
     @InjectRepository(Address)
     private addressRepository: Repository<Address>,
-  ) {}
+  ) { }
 
   @Inject(ShipperService)
   private readonly shipperService: ShipperService;
 
-  async findOne(id: number, user: User): Promise<NullableType<Address>> {
-    return await this.addressRepository.findOne({
-      where: {
-        id: id,
-        user: { id: user.id },
-      },
+
+  findOne(fields: EntityCondition<Address>): Promise<NullableType<Address>> {
+    return this.addressRepository.findOne({
+      where: fields,
     });
   }
 
@@ -88,7 +87,7 @@ export class AddressService {
     updateAddressDto: UpdateAddressDto,
     user: User,
   ): Promise<Address> {
-    const address = await this.findOne(id, user);
+    const address = await this.findOne({ id: id, user: { id: user.id } });
 
     if (!address) {
       throw new BadRequestException('Address not found');
@@ -139,7 +138,7 @@ export class AddressService {
   }
 
   async delete(id: number, user: User): Promise<Address> {
-    const address = await this.findOne(id, user);
+    const address = await this.findOne({ id: id, user: { id: user.id } });
 
     if (!address) {
       throw new BadRequestException('Address not found');
