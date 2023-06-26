@@ -8,7 +8,7 @@ import { formatString } from 'src/shared/utils/string';
 import authConfig from 'src/shared/config/auth.config';
 import { ConfigType } from '@nestjs/config';
 import { parseTimeToSeconds } from 'src/shared/utils/date';
-import { compare } from 'bcryptjs';
+import { compare } from 'bcrypt';
 import { ErrorException } from 'src/shared/exceptions/error.exception';
 import { AdminService } from 'src/app-backoffice/admin/admin.service';
 import { Admin } from 'src/entities/admin.entity';

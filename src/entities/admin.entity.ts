@@ -9,7 +9,7 @@ import {
   JoinColumn,
   OneToMany,
 } from 'typeorm';
-import * as bcrypt from 'bcryptjs';
+import { genSalt, hash } from 'bcrypt';
 import {
   AuditTrail,
   DeletedTrail,
@@ -42,8 +42,8 @@ export class Admin extends EntityHelper {
   @BeforeUpdate()
   async setPassword() {
     if (this.previousPassword !== this.password && this.password) {
-      const salt = await bcrypt.genSalt();
-      this.password = await bcrypt.hash(this.password, salt);
+      const salt = await genSalt();
+      this.password = await hash(this.password, salt);
     }
   }
 

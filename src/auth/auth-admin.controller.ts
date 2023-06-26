@@ -8,7 +8,7 @@ import {
   SerializeOptions,
   Body,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiExcludeController, ApiTags } from '@nestjs/swagger';
 import { AuthEmailLoginDto } from './dto/auth-email-login.dto';
 import { User } from '../entities/user.entity';
 import { NullableType } from '../shared/types/nullable.type';
@@ -19,6 +19,7 @@ import { AuthAdminService } from './auth-admin.service';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 
 @ApiTags('Auth Admin')
+@ApiExcludeController()
 @Controller({
   path: '/auth/admin',
   version: '1',

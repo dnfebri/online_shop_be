@@ -63,34 +63,6 @@ async function bootstrap() {
     );
   }
 
-  // Auth Swagger
-  SwaggerModule.setup(
-    'docs/auth',
-    app,
-    SwaggerModule.createDocument(
-      app,
-      new DocumentBuilder()
-        .setTitle('API Auth')
-        .setDescription('API Auth docs')
-        .setVersion('1.0')
-        .addBearerAuth()
-        .build(),
-      {
-        include: [
-          AuthModule,
-          AuthFacebookModule,
-          AuthAppleModule,
-          AuthGoogleModule,
-        ],
-      },
-    ),
-    {
-      swaggerOptions: {
-        persistAuthorization: true,
-      },
-    },
-  );
-
   // Store Swagger
   SwaggerModule.setup(
     'docs/store',
@@ -103,7 +75,15 @@ async function bootstrap() {
         .setVersion('1.0')
         .addBearerAuth()
         .build(),
-      { include: [...storeModule] },
+      {
+        include: [
+          AuthModule,
+          AuthFacebookModule,
+          AuthAppleModule,
+          AuthGoogleModule,
+          ...storeModule,
+        ],
+      },
     ),
     {
       swaggerOptions: {

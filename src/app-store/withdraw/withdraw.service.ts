@@ -8,8 +8,8 @@ import { BalanceService } from '../balance/balance.service';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { CreateWithdrawDto } from './dto/create-withdraw.dto';
-import { compare } from 'bcryptjs';
 import { UsersService } from '../user/users.service';
+import { compare } from 'bcrypt';
 
 @Injectable()
 export class WithdrawService {
