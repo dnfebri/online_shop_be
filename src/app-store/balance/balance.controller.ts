@@ -10,15 +10,15 @@ import {
 } from '@nestjs/common';
 import { BalanceService } from './balance.service';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { AuthGuard } from '@nestjs/passport';
 import { SessionUser } from 'src/shared/decorators/user.decorator';
 import { User } from 'src/entities/user.entity';
 import { BalanceMutation } from 'src/entities/balance-mutation.entity';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
+import { AuthUserGuard } from 'src/shared/guards/auth.guard';
 
 @ApiBearerAuth()
-@UseGuards(AuthGuard('admin'))
+@UseGuards(AuthUserGuard)
 @ApiTags('Balance')
 @Controller({
   path: 'balance',

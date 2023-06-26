@@ -9,7 +9,6 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { AuthGuard } from '@nestjs/passport';
 import { SessionUser } from 'src/shared/decorators/user.decorator';
 import { User } from '../../entities/user.entity';
 import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
@@ -17,9 +16,10 @@ import { CartService } from './cart.service';
 import { Cart } from 'src/entities/cart.entity';
 import { CreateCartDto } from './dto/create-cart.dto';
 import { UpdateCartDto } from './dto/update-cart.dto';
+import { AuthUserGuard } from 'src/shared/guards/auth.guard';
 
 @ApiBearerAuth()
-@UseGuards(AuthGuard('admin'))
+@UseGuards(AuthUserGuard)
 @ApiTags('Cart')
 @Controller({
   path: 'carts',

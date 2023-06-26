@@ -2,10 +2,10 @@ import { Controller, Get, Param, UseGuards } from '@nestjs/common';
 import { RegionService } from './region.service';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
-import { AuthGuard } from '@nestjs/passport';
+import { AuthUserGuard } from 'src/shared/guards/auth.guard';
 
 @ApiBearerAuth()
-@UseGuards(AuthGuard('admin'))
+@UseGuards(AuthUserGuard)
 @ApiTags('Region')
 @Controller({
   path: '/regions',
