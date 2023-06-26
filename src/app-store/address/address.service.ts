@@ -14,11 +14,10 @@ export class AddressService {
   constructor(
     @InjectRepository(Address)
     private addressRepository: Repository<Address>,
-  ) { }
+  ) {}
 
   @Inject(ShipperService)
   private readonly shipperService: ShipperService;
-
 
   findOne(fields: EntityCondition<Address>): Promise<NullableType<Address>> {
     return this.addressRepository.findOne({

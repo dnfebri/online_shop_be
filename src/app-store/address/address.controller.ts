@@ -27,7 +27,7 @@ import { AuthUserGuard } from 'src/shared/guards/auth.guard';
   version: '1',
 })
 export class AddressController {
-  constructor(private readonly addressService: AddressService) { }
+  constructor(private readonly addressService: AddressService) {}
 
   @Get()
   async find(@SessionUser() user: User): Promise<OkResponse<Address[]>> {
@@ -39,7 +39,9 @@ export class AddressController {
     @Param('id') id: number,
     @SessionUser() user: User,
   ): Promise<OkResponse<NullableType<Address>>> {
-    return okTransform(await this.addressService.findOne({ id: id, user: { id: user.id } }));
+    return okTransform(
+      await this.addressService.findOne({ id: id, user: { id: user.id } }),
+    );
   }
 
   @Post()
