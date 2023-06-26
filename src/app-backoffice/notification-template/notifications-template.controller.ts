@@ -24,7 +24,7 @@ import { CreateNotificationTemplateDto } from './dto/create-notification-templat
 import { UpdateNotificationTemplateDto } from './dto/update-notification-template.dto';
 import { NotificationTemplateService } from './notification-template.service';
 
-@ApiTags('Backoffice Notifications Template')
+@ApiTags('Notifications Template')
 @ApiBearerAuth()
 @UseGuards(AuthGuard('admin'))
 @Controller({
