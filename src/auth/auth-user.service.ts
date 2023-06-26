@@ -8,7 +8,6 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { User } from '../entities/user.entity';
-import { AuthEmailLoginDto } from './dto/auth-email-login.dto';
 import { AuthUpdateDto } from './dto/auth-update.dto';
 import { AuthProvidersEnum } from '../enums/auth-providers.enum';
 import { SocialInterface } from 'src/auth-socials/interfaces/social.interface';
@@ -35,6 +34,7 @@ import { UserStatus } from 'src/enums';
 import { Hotp, ValidTotpConfig, generateSecret } from 'time2fa';
 import { generateHash } from 'src/shared/utils/random-string';
 import { EasywaService } from 'src/vendor/easywa/easywa.service';
+import { AuthUserLoginDto } from './dto/auth-user-login.dto';
 
 @Injectable()
 export class AuthUserService {
@@ -146,10 +146,10 @@ export class AuthUserService {
   }
 
   async validateLogin(
-    loginDto: AuthEmailLoginDto,
+    loginDto: AuthUserLoginDto,
   ): Promise<LoginResponseType<User>> {
     const user = await this.usersService.findOne({
-      email: loginDto.email,
+      phone: loginDto.phone,
     });
 
     if (!user) {

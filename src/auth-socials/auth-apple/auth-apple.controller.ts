@@ -6,7 +6,7 @@ import { AuthAppleLoginDto } from './dto/auth-apple-login.dto';
 import { LoginResponseType } from '../../shared/types/auth/login-response.type';
 import { User } from 'src/entities/user.entity';
 
-@ApiTags('Auth')
+@ApiTags('Auth Provider')
 @Controller({
   path: 'auth/apple',
   version: '1',
