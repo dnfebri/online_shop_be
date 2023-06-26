@@ -20,6 +20,9 @@ export class Withdraw extends EntityHelper {
   @Column({ type: 'enum', enum: WithdrawStatus })
   status: WithdrawStatus;
 
+  @Column()
+  amount: number;
+
   @Column({ nullable: true })
   file: string;
 
