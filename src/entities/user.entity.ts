@@ -58,9 +58,11 @@ export class User extends EntityHelper {
   @Column({ type: 'int', default: 0, unsigned: true })
   balance: number;
 
+  @Expose({ groups: ['me', 'admin'] })
   @Column({ unique: true })
   referral_code: string;
 
+  @Expose({ groups: ['admin'] })
   @Column({ nullable: true })
   referral_parent: string;
 
@@ -116,7 +118,7 @@ export class User extends EntityHelper {
   withdraws: Withdraw[];
 
   @OneToOne(() => UserMembership, (membership) => membership.user)
-  membership: UserMembership[];
+  membership: UserMembership;
 
   @OneToMany(() => Reward, (reward) => reward.user)
   rewards: Reward[];

@@ -19,6 +19,12 @@ export class AppController {
 
   @Get('xendit')
   async xendit() {
-    return await this.xenditService.getBalance();
+    return await this.xenditService.createRetail({
+      expected_amount: 50000,
+      external_id: Math.random().toString(),
+      name: 'Testing',
+      retail_outlet_name: 'INDOMARET',
+      is_single_use: true,
+    });
   }
 }

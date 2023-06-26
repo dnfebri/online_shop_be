@@ -13,6 +13,12 @@ import { AllConfigType } from './shared/config/config.type';
 import helmet from 'helmet';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { HttpExceptionFilter } from './shared/filters/exception.filter';
+import { backofficeModules } from './app-backoffice/module';
+import { storeModule } from './app-store/module';
+import { AuthModule } from './auth/auth.module';
+import { AuthFacebookModule } from './auth-socials/auth-facebook/auth-facebook.module';
+import { AuthAppleModule } from './auth-socials/auth-apple/auth-apple.module';
+import { AuthGoogleModule } from './auth-socials/auth-google/auth-google.module';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -42,19 +48,77 @@ async function bootstrap() {
     }),
   );
 
-  const options = new DocumentBuilder()
-    .setTitle('API')
-    .setDescription('API docs')
-    .setVersion('1.0')
-    .addBearerAuth()
-    .build();
-
-  const document = SwaggerModule.createDocument(app, options);
-  SwaggerModule.setup('docs', app, document, {
-    swaggerOptions: {
-      persistAuthorization: true,
+  // Auth Swagger
+  SwaggerModule.setup(
+    'docs/auth',
+    app,
+    SwaggerModule.createDocument(
+      app,
+      new DocumentBuilder()
+        .setTitle('API Auth')
+        .setDescription('API Auth docs')
+        .setVersion('1.0')
+        .addBearerAuth()
+        .build(),
+      {
+        include: [
+          AuthModule,
+          AuthFacebookModule,
+          AuthAppleModule,
+          AuthGoogleModule,
+        ],
+      },
+    ),
+    {
+      swaggerOptions: {
+        persistAuthorization: true,
+      },
     },
-  });
+  );
+
+  // Store Swagger
+  SwaggerModule.setup(
+    'docs/store',
+    app,
+    SwaggerModule.createDocument(
+      app,
+      new DocumentBuilder()
+        .setTitle('API')
+        .setDescription('API docs')
+        .setVersion('1.0')
+        .addBearerAuth()
+        .build(),
+      { include: [...storeModule] },
+    ),
+    {
+      swaggerOptions: {
+        persistAuthorization: true,
+      },
+    },
+  );
+
+  // Backoffice Swagger
+  SwaggerModule.setup(
+    'docs/backoffice',
+    app,
+    SwaggerModule.createDocument(
+      app,
+      new DocumentBuilder()
+        .setTitle('API Backoffce')
+        .setDescription('API Backoffce docs')
+        .setVersion('1.0')
+        .addBearerAuth()
+        .build(),
+      {
+        include: [...backofficeModules],
+      },
+    ),
+    {
+      swaggerOptions: {
+        persistAuthorization: true,
+      },
+    },
+  );
 
   await app.listen(configService.getOrThrow('app.port', { infer: true }));
 }

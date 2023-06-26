@@ -11,7 +11,6 @@ import {
 } from '@nestjs/common';
 import { AuthUserService } from './auth-user.service';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { AuthEmailLoginDto } from './dto/auth-email-login.dto';
 import { AuthForgotPasswordDto } from './dto/auth-forgot-password.dto';
 import { AuthResetPasswordDto } from './dto/auth-reset-password.dto';
 import { AuthUpdateDto } from './dto/auth-update.dto';
@@ -22,6 +21,7 @@ import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
 import { SessionUser } from 'src/shared/decorators/user.decorator';
 import { OtpDto } from './dto/otp.dto';
 import { AuthUserGuard } from 'src/shared/guards/auth.guard';
+import { AuthUserLoginDto } from './dto/auth-user-login.dto';
 
 @ApiTags('Auth User')
 @Controller({
@@ -57,10 +57,10 @@ export class AuthUserController {
   @SerializeOptions({
     groups: ['me'],
   })
-  @Post('/email/login')
+  @Post('/login')
   @HttpCode(HttpStatus.OK)
   async userLogin(
-    @Body() loginDto: AuthEmailLoginDto,
+    @Body() loginDto: AuthUserLoginDto,
   ): Promise<OkResponse<Readonly<{ token: string; user: User }>>> {
     return okTransform(await this.service.validateLogin(loginDto));
   }

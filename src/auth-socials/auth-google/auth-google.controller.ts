@@ -6,7 +6,7 @@ import { AuthGoogleLoginDto } from './dto/auth-google-login.dto';
 import { LoginResponseType } from '../../shared/types/auth/login-response.type';
 import { User } from 'src/entities/user.entity';
 
-@ApiTags('Auth')
+@ApiTags('Auth Provider')
 @Controller({
   path: 'auth/google',
   version: '1',
