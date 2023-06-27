@@ -24,7 +24,7 @@ import { CreateRoleDto } from './dto/create-role.dto';
 import { UpdateRoleDto } from './dto/update-role.dto';
 import { AdminRole } from 'src/entities/admin-role.entity';
 
-@ApiTags('Backoffice Role')
+@ApiTags('Role')
 @ApiBearerAuth()
 @UseGuards(AuthGuard('admin'))
 @Controller({

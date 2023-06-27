@@ -14,7 +14,7 @@ import { SettingEasywaDto } from './dto/setting-easywa.dto';
 import { SettingXenditDto } from './dto/setting-xendit.dto';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 
-@ApiTags('Backoffice Setting')
+@ApiTags('Setting')
 @ApiBearerAuth()
 @UseGuards(AuthAdminGuard)
 @Controller({

@@ -24,7 +24,7 @@ import { NullableType } from 'src/shared/types/nullable.type';
 import { CreateAdminDto } from './dto/create-admin.dto';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 
-@ApiTags('Backoffice Admin')
+@ApiTags('Admin')
 @ApiBearerAuth()
 @UseGuards(AuthAdminGuard)
 @Controller({

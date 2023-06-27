@@ -71,7 +71,7 @@ export class AuthUserController {
     @Body() forgotPasswordDto: AuthForgotPasswordDto,
   ): Promise<OkResponse<string>> {
     return okTransform(
-      await this.service.forgotPassword(forgotPasswordDto.email),
+      await this.service.forgotPassword(forgotPasswordDto.phone),
       'We have already send verification link',
     );
   }

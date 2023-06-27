@@ -24,7 +24,7 @@ import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { Product } from 'src/entities/product.entity';
 
-@ApiTags('Backoffice Products')
+@ApiTags('Products')
 @ApiBearerAuth()
 @UseGuards(AuthGuard('admin'))
 @Controller({

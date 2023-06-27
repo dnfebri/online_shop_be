@@ -9,7 +9,6 @@ import {
   OneToMany,
   OneToOne,
 } from 'typeorm';
-import * as bcrypt from 'bcryptjs';
 import {
   AuditTrail,
   DeletedTrail,
@@ -26,6 +25,7 @@ import { Withdraw } from './withdraw.entity';
 import { Reward } from './reward.entity';
 import { UserStatus } from 'src/enums';
 import { UserMembership } from './user-membership.entity';
+import { make } from 'src/shared/utils/hash';
 
 @Entity()
 export class User extends EntityHelper {
@@ -76,10 +76,12 @@ export class User extends EntityHelper {
 
   @BeforeInsert()
   @BeforeUpdate()
-  async setPassword() {
+  setPassword() {
     if (this.previousPassword !== this.password && this.password) {
-      const salt = await bcrypt.genSalt();
-      this.password = await bcrypt.hash(this.password, salt);
+      this.password = make(this.password);
+    }
+    if (!this.previousPassword) {
+      this.previousPassword = this.password;
     }
   }
 
@@ -94,8 +96,10 @@ export class User extends EntityHelper {
 
   @Column({ nullable: true })
   @Exclude({ toPlainOnly: true })
+  @Index()
   hash: string;
 
+  @Exclude({ toPlainOnly: true })
   @Column(() => OTPEntity, { prefix: false })
   otp: OTPEntity;
 

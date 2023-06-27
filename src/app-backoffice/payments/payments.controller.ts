@@ -24,7 +24,7 @@ import { InfinityPaginationResultType } from 'src/shared/types/infinity-paginati
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { Payment } from 'src/entities/payment.entity';
 
-@ApiTags('Backoffice Payments')
+@ApiTags('Payments')
 @ApiBearerAuth()
 @UseGuards(AuthGuard('admin'))
 @Controller({

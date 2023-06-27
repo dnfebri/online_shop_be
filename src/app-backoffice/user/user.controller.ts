@@ -23,7 +23,7 @@ import { NullableType } from 'src/shared/types/nullable.type';
 import { UpdateUserDto } from './dto/update-user-backoffice.dto';
 
 @ApiBearerAuth()
-@ApiTags('Backoffice User')
+@ApiTags('User')
 @UseGuards(AuthGuard('admin'))
 @Controller({
   path: '/backoffice/user',

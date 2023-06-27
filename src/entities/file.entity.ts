@@ -7,7 +7,7 @@ import {
 } from 'typeorm';
 import { Allow } from 'class-validator';
 import { EntityHelper } from 'src/shared/utils/entity-helper';
-import appConfig from '../../../shared/config/app.config';
+import appConfig from '../shared/config/app.config';
 import { AppConfig } from 'src/shared/config/config.type';
 
 @Entity({ name: 'file' })

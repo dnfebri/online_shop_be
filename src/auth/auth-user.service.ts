@@ -21,7 +21,6 @@ import { formatString } from 'src/shared/utils/string';
 import authConfig from 'src/shared/config/auth.config';
 import { ConfigType } from '@nestjs/config';
 import { parseTimeToSeconds } from 'src/shared/utils/date';
-import { compare } from 'bcryptjs';
 import { ErrorException } from 'src/shared/exceptions/error.exception';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { AUTH_EVENT } from 'src/shared/constants/events/auth';
@@ -35,6 +34,7 @@ import { Hotp, ValidTotpConfig, generateSecret } from 'time2fa';
 import { generateHash } from 'src/shared/utils/random-string';
 import { EasywaService } from 'src/vendor/easywa/easywa.service';
 import { AuthUserLoginDto } from './dto/auth-user-login.dto';
+import { compare } from 'src/shared/utils/hash';
 
 @Injectable()
 export class AuthUserService {
@@ -170,7 +170,7 @@ export class AuthUserService {
       );
     }
 
-    const isValidPassword = await compare(loginDto.password, user.password);
+    const isValidPassword = compare(loginDto.password, user.password);
 
     if (!isValidPassword) {
       throw new ErrorException(
@@ -271,15 +271,15 @@ export class AuthUserService {
     };
   }
 
-  async forgotPassword(email: string): Promise<string> {
+  async forgotPassword(phone: string): Promise<string> {
     const user = await this.usersService.findOne({
-      email,
+      phone,
     });
 
     if (!user) {
       throw new ErrorException(
         {
-          email: 'emailNotExists',
+          phone: 'phoneNotExists',
         },
         HttpStatus.UNPROCESSABLE_ENTITY,
       );
@@ -393,7 +393,6 @@ export class AuthUserService {
     user.password = password;
     await user.save();
     // TODO remove alll session
-    // Remove OTP session
     await this.cacheService.remove(this.getOTPCacheKey(hash));
     await this.logout(user.id);
   }

@@ -24,7 +24,7 @@ import { InfinityPaginationResultType } from 'src/shared/types/infinity-paginati
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { Expedition } from 'src/entities/expedition.entity';
 
-@ApiTags('Backoffice Shippings')
+@ApiTags('Shippings')
 @ApiBearerAuth()
 @UseGuards(AuthGuard('admin'))
 @Controller({
