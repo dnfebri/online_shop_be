@@ -16,7 +16,7 @@ export class MembershipDto {
 
   @ApiProperty({ example: 'Jhon Albole' })
   @IsNotEmpty()
-  owner: number;
+  owner: string;
 
   @ApiProperty({ example: '0309283943' })
   @IsNotEmpty()

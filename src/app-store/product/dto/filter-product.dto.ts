@@ -2,7 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsOptional } from 'class-validator';
 
 export class FilterProductDto {
-  @ApiProperty({ example: 'shampo mobil', nullable: true })
+  @ApiProperty({ example: 'Stracth Wax', nullable: true })
   @IsOptional()
   search: string;
 
@@ -21,4 +21,12 @@ export class FilterProductDto {
   @ApiProperty({ example: 500000, nullable: true })
   @IsOptional()
   pmax: number;
+
+  @ApiProperty({ example: 1, nullable: true })
+  @IsOptional()
+  page: number;
+
+  @ApiProperty({ example: 10, nullable: true })
+  @IsOptional()
+  limit: number;
 }

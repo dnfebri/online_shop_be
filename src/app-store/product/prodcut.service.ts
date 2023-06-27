@@ -41,10 +41,22 @@ export class ProductService {
   }
 
   async findFiltered(filter: Partial<FilterProductDto>): Promise<Product[]> {
+    const page = filter.page ?? 1;
+    const limit = filter.limit ?? 10;
+
     const product = this.productRepository
       .createQueryBuilder('product')
-      .leftJoinAndSelect('product.variants', 'variants')
-      .where('product.is_active = 1');
+      .where('product.is_active = 1')
+      .select([
+        'product.id',
+        'product.slug',
+        'product.imgs',
+        'product.name',
+        'product.stock',
+        'product.price',
+      ])
+      .skip((page - 1) * limit)
+      .take(limit);
 
     if (filter.search) {
       const keywords = filter.search.replace(/[^0-9a-zA-Z ]/g, '').split(' ');
