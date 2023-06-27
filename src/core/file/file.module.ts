@@ -36,6 +36,10 @@ import { ErrorException } from 'src/shared/exceptions/error.exception';
           s3: () => {
             const s3 = new S3Client({
               region: configService.get('file.awsS3Region', { infer: true }),
+              forcePathStyle: true,
+              endpoint: configService.getOrThrow('file.awsDefaultS3Url', {
+                infer: true,
+              }),
               credentials: {
                 accessKeyId: configService.getOrThrow('file.accessKeyId', {
                   infer: true,

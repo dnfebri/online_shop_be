@@ -9,6 +9,7 @@ import { ProductsModule } from './product/products.module';
 import { RoleModule } from './role/role.module';
 import { ShippingsModule } from './shippings/shippings.module';
 import { UsersModule } from 'src/app-store/user/user.module';
+import { FilesModule } from 'src/core/file/file.module';
 
 export const backofficeModules = [
   AuthAdminModule,
@@ -22,4 +23,5 @@ export const backofficeModules = [
   RoleModule,
   ShippingsModule,
   UsersModule,
+  FilesModule,
 ];
