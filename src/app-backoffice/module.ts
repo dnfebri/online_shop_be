@@ -8,10 +8,9 @@ import { ProductVariantsModule } from './product-variants/product-variants.modul
 import { ProductsModule } from './product/products.module';
 import { RoleModule } from './role/role.module';
 import { ShippingsModule } from './shippings/shippings.module';
-import { UsersModule } from 'src/app-store/user/user.module';
 import { FilesModule } from 'src/core/file/file.module';
 
-export const backofficeModules = [
+export const BackofficeModules = [
   AuthAdminModule,
   AdminModule,
   CategoriesModule,
@@ -22,6 +21,5 @@ export const backofficeModules = [
   ProductVariantsModule,
   RoleModule,
   ShippingsModule,
-  UsersModule,
   FilesModule,
 ];

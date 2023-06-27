@@ -8,8 +8,9 @@ import { ReferralModule } from './referral/referral.module';
 import { RegionModule } from './region/region.module';
 import { UsersModule } from './user/user.module';
 import { WithdrawModule } from './withdraw/withdraw.module';
+import { CheckoutModule } from './checkout/checkout.module';
 
-export const storeModule = [
+export const StoreModules = [
   AddressModule,
   BalanceModule,
   CartModule,
@@ -20,4 +21,5 @@ export const storeModule = [
   RegionModule,
   UsersModule,
   WithdrawModule,
+  CheckoutModule,
 ];

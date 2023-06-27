@@ -13,8 +13,8 @@ import { AllConfigType } from './shared/config/config.type';
 import helmet from 'helmet';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { HttpExceptionFilter } from './shared/filters/exception.filter';
-import { backofficeModules } from './app-backoffice/module';
-import { storeModule } from './app-store/module';
+import { BackofficeModules } from './app-backoffice/module';
+import { StoreModules } from './app-store/module';
 import { AuthFacebookModule } from './auth-socials/auth-facebook/auth-facebook.module';
 import { AuthAppleModule } from './auth-socials/auth-apple/auth-apple.module';
 import { AuthGoogleModule } from './auth-socials/auth-google/auth-google.module';
@@ -81,7 +81,7 @@ async function bootstrap() {
           AuthFacebookModule,
           AuthAppleModule,
           AuthGoogleModule,
-          ...storeModule,
+          ...StoreModules,
         ],
       },
     ),
@@ -105,7 +105,7 @@ async function bootstrap() {
         .addBearerAuth()
         .build(),
       {
-        include: backofficeModules,
+        include: BackofficeModules,
       },
     ),
     {
