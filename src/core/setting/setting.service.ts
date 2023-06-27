@@ -1,17 +1,16 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Setting } from './entities/setting.entity';
+import { Setting } from '../../entities/setting.entity';
 import { Repository } from 'typeorm';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { NullableType } from 'src/shared/types/nullable.type';
-import { formatString } from 'src/shared/utils/string';
-import { CACHE_KEY_SETTING } from 'src/shared/constants';
 import { CacheService } from '../cache/cache.service';
 import { SaveSettingDto } from './dto/save-setting.dto';
-import { ErrorException } from 'src/shared/exceptions/error.exception';
 
 @Injectable()
 export class SettingService {
+  private logger = new Logger(SettingService.name);
+
   constructor(
     @InjectRepository(Setting)
     private settingRepository: Repository<Setting>,
@@ -24,29 +23,52 @@ export class SettingService {
     });
   }
 
-  async findByKey(key: string): Promise<Setting> {
-    const cacheKey = formatString(CACHE_KEY_SETTING.KEY, key);
-    let data = await this.cacheService.get<Setting>(cacheKey);
+  async findByKey<T>(key: string): Promise<T> {
+    let data = await this.cacheService.get<T>(key);
     if (!data) {
-      const setting = await this.findOne({
-        key,
-      });
-      if (!setting) {
-        throw new ErrorException(
-          {
-            key: 'keyNotFound',
+      data = await this.settingRepository
+        .findOneOrFail({
+          where: {
+            key,
           },
-          HttpStatus.UNPROCESSABLE_ENTITY,
-        );
+        })
+        .then((setting) => setting.value as T)
+        .catch((error) => {
+          this.logger.error(error);
+          return undefined;
+        });
+      if (data) {
+        await this.cacheService.set(key, data, 0);
       }
-      data = setting;
-      await this.cacheService.set(cacheKey, data, 0);
     }
-    return data;
+    try {
+      return JSON.parse(String(data) ?? {}) as T;
+    } catch (error) {
+      this.logger.error('Invalid data parse, maybe data blank');
+      return undefined as T;
+    }
   }
 
   async save(payload: SaveSettingDto): Promise<void> {
-    await this.settingRepository.save(this.settingRepository.create(payload));
-    await this.cacheService.set(payload.key, payload.value);
+    const setting = await this.settingRepository.findOne({
+      where: {
+        key: payload.key,
+      },
+    });
+    await this.cacheService.remove(payload.key).then(async () => {
+      if (setting) {
+        return await this.settingRepository.update(
+          {
+            key: payload.key,
+          },
+          {
+            value: payload.value,
+          },
+        );
+      }
+      return await this.settingRepository.save(
+        this.settingRepository.create(payload),
+      );
+    });
   }
 }

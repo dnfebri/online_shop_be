@@ -1,7 +1,6 @@
-import { User } from '../../../app-store/user/entities/user.entity';
-
-export type JwtPayloadType = Pick<User, 'id'> & {
+export type JwtPayloadType = {
+  id: string;
   iat: number;
   exp: number;
-  type: 'session' | 'token';
+  access: 'user' | 'admin';
 };

@@ -7,9 +7,24 @@ import { DataSource, DataSourceOptions } from 'typeorm';
 import { TypeOrmConfigService } from '../typeorm-config.service';
 import { UserSeedModule } from './user/user-seed.module';
 
+import { AdminSeedModule } from './admin/admin-seed.module';
+import { CategorySeedModule } from './category/category-seed.module';
+import { ProductSeedModule } from './product/product-seed.module';
+import { ProductVariantSeedModule } from './product-variant/product-variant-seed.module';
+
+import { NotificationTemplateSeedModule } from './notification-template/notification-template-seed.module';
+
+import { PaymentSeedModule } from './payment/payment-seed.module';
+
 @Module({
   imports: [
+    PaymentSeedModule,
+    NotificationTemplateSeedModule,
+    AdminSeedModule,
     UserSeedModule,
+    CategorySeedModule,
+    ProductSeedModule,
+    ProductVariantSeedModule,
     ConfigModule.forRoot({
       isGlobal: true,
       load: [databaseConfig, appConfig],

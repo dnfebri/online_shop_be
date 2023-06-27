@@ -1,14 +1,14 @@
 import { HttpException } from '@nestjs/common';
 
 export class ErrorException extends HttpException {
-  constructor(errors: Record<string, string>, statusCode: number) {
+  constructor(errors: Record<string, string>, status_code = 400) {
     super(
       {
-        statusCode,
+        status_code,
         message: 'Validation Error',
         errors,
       },
-      statusCode,
+      status_code,
     );
   }
 }

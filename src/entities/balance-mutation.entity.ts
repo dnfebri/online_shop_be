@@ -1,0 +1,45 @@
+import { User } from 'src/entities/user.entity';
+import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
+import {
+  Column,
+  Entity,
+  ManyToOne,
+  OneToOne,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
+
+import { Withdraw } from './withdraw.entity';
+import { BalanceType } from 'src/enums';
+
+@Entity()
+export class BalanceMutation extends EntityHelper {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column({ unique: true })
+  reference: string;
+
+  @Column({ type: 'enum', enum: BalanceType })
+  type: BalanceType;
+
+  @Column({ type: 'int', default: 0, unsigned: true })
+  amount: number;
+
+  @Column({ type: 'int', default: 0, unsigned: true })
+  before: number;
+
+  @Column({ type: 'int', default: 0, unsigned: true })
+  after: number;
+
+  @Column({ nullable: true })
+  description: string;
+
+  @Column(() => AuditTrail, { prefix: false })
+  audit_trail: AuditTrail;
+
+  @ManyToOne(() => User, (user) => user.balance_mutation, { nullable: false })
+  user: User;
+
+  @OneToOne(() => Withdraw, (withdraw) => withdraw.balance_mutation)
+  withdraw: Withdraw;
+}

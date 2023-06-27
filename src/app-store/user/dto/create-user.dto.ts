@@ -5,7 +5,7 @@ import { IsEmail, IsNotEmpty, MinLength, Validate } from 'class-validator';
 
 import { IsNotExist } from 'src/shared/validators/is-not-exists.validator';
 import { lowerCaseTransformer } from 'src/shared/transformers/lower-case.transformer';
-import { UserStatus } from '../status.enum';
+import { UserStatus } from 'src/enums';
 
 export class CreateUserDto {
   @ApiProperty({ example: 'Jhon Doe' })
@@ -31,11 +31,12 @@ export class CreateUserDto {
   @MinLength(6)
   password?: string;
 
+  @ApiProperty({ example: 'R4X68O5NMR' })
+  referral?: string;
+
   provider?: string;
 
-  socialId?: string | null;
-
-  hash?: string | null;
+  social_id?: string | null;
 
   status?: UserStatus;
 }

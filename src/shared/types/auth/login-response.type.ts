@@ -1,6 +1,4 @@
-import { User } from '../../../app-store/user/entities/user.entity';
-
-export type LoginResponseType = Readonly<{
+export type LoginResponseType<T> = Readonly<{
   token: string;
-  user: User;
+  user: T;
 }>;

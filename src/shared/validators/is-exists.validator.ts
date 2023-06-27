@@ -21,6 +21,9 @@ export class IsExist implements ValidatorConstraintInterface {
     const entity: unknown = await this.dataSource
       .getRepository(repository)
       .findOne({
+        select: [
+          pathToProperty ? pathToProperty : validationArguments.property,
+        ],
         where: {
           [pathToProperty ? pathToProperty : validationArguments.property]:
             pathToProperty ? value?.[pathToProperty] : value,

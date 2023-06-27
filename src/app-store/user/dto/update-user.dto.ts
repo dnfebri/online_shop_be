@@ -33,7 +33,5 @@ export class UpdateUserDto extends PartialType(CreateUserDto) {
 
   provider?: string;
 
-  socialId?: string | null;
-
-  hash?: string | null;
+  social_id?: string | null;
 }

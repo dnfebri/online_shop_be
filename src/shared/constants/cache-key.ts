@@ -1,9 +1,4 @@
 export const CACHE_KEY_AUTH = {
   SESSION: 'AUTH:SESSION:%s',
-  CONFIRMATION: 'AUTH:CONFIRMATION:%s',
-  RESET_PASSWORD: 'AUTH:RESET_PASSWORD:%s',
-};
-
-export const CACHE_KEY_SETTING = {
-  KEY: 'SETTING_KEY:%s',
+  OTP: 'AUTH:OTP:%s',
 };

@@ -1,41 +1,54 @@
 import {
   Body,
   Controller,
-  Get,
   HttpCode,
   HttpStatus,
-  Param,
   Post,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
 import { SettingService } from './setting.service';
-import { Setting } from './entities/setting.entity';
-import { SaveSettingDto } from './dto/save-setting.dto';
-import { AuthGuard } from '@nestjs/passport';
+import { SETTING_EASYWA, SETTING_XENDIT } from 'src/shared/constants';
+import { SettingEasywaDto } from './dto/setting-easywa.dto';
+import { SettingXenditDto } from './dto/setting-xendit.dto';
+import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 
-@ApiTags('Setting')
+@ApiTags('Backoffice Setting')
 @ApiBearerAuth()
-@UseGuards(AuthGuard('jwt'))
-@ApiTags('Users')
+@UseGuards(AuthAdminGuard)
 @Controller({
-  path: 'setting',
+  path: '/backoffice/settings',
   version: '1',
 })
 export class SettingController {
   constructor(private readonly settingService: SettingService) {}
 
-  @Get('/:key')
-  async findByKey(@Param('key') key: string): Promise<OkResponse<Setting>> {
-    return okTransform(await this.settingService.findByKey(key));
+  @Post('/easywa')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async saveEasywa(
+    @Body() payload: SettingEasywaDto,
+  ): Promise<OkResponse<void>> {
+    return okTransform(
+      await this.settingService.save({
+        key: SETTING_EASYWA,
+        value: JSON.stringify(payload),
+      }),
+      undefined,
+      HttpStatus.NO_CONTENT,
+    );
   }
 
-  @Post('/:key')
+  @Post('/xendit')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async save(@Body() payload: SaveSettingDto): Promise<OkResponse<void>> {
+  async saveXendit(
+    @Body() payload: SettingXenditDto,
+  ): Promise<OkResponse<void>> {
     return okTransform(
-      await this.settingService.save(payload),
+      await this.settingService.save({
+        key: SETTING_XENDIT,
+        value: JSON.stringify(payload),
+      }),
       undefined,
       HttpStatus.NO_CONTENT,
     );

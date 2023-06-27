@@ -31,6 +31,10 @@ class EnvironmentVariablesValidator {
   @IsOptional()
   DATABASE_PORT: number;
 
+  @IsBoolean()
+  @IsOptional()
+  DATABASE_DEBUG: boolean;
+
   @ValidateIf((envValues) => !envValues.DATABASE_URL)
   @IsString()
   @IsOptional()
@@ -83,6 +87,7 @@ export default registerAs<DatabaseConfig>('database', () => {
     port: process.env.DATABASE_PORT
       ? parseInt(process.env.DATABASE_PORT, 10)
       : 3306,
+    debug: process.env.DATABASE_DEBUG === 'true',
     password: process.env.DATABASE_PASSWORD,
     name: process.env.DATABASE_NAME,
     username: process.env.DATABASE_USERNAME,
