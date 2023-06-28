@@ -1,4 +1,5 @@
 export enum OrderStatus {
+  PENDING = 'pending',
   NEW = 'new',
   PREPARE = 'prepare',
   SHIPPING = 'shipping',

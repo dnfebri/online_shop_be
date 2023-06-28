@@ -35,11 +35,13 @@ export class WithdrawService {
     const reference = `#WD-${user.id.split('-')[1].toUpperCase()}-${count + 1}`;
 
     const balance = await this.balanceService.create(
-      reference,
-      BalanceType.DEBIT,
-      payload.amount,
+      {
+        reference,
+        type: BalanceType.DEBIT,
+        amount: payload.amount,
+        description: 'Penarikan saldo',
+      },
       user,
-      'Penarikan saldo',
     );
 
     return await this.withdrawRepository.save(

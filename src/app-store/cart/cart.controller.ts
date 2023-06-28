@@ -17,6 +17,7 @@ import { Cart } from 'src/entities/cart.entity';
 import { CreateCartDto } from './dto/create-cart.dto';
 import { UpdateCartDto } from './dto/update-cart.dto';
 import { AuthUserGuard } from 'src/shared/guards/auth.guard';
+import { CartInterface } from './cart.interface';
 
 @ApiBearerAuth()
 @UseGuards(AuthUserGuard)
@@ -29,7 +30,7 @@ export class CartController {
   constructor(private readonly cartService: CartService) {}
 
   @Get()
-  async find(@SessionUser() user: User): Promise<OkResponse<Cart[]>> {
+  async find(@SessionUser() user: User): Promise<OkResponse<CartInterface[]>> {
     return okTransform(await this.cartService.getAll(user));
   }
 

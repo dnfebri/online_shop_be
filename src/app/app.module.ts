@@ -36,7 +36,7 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
 import { APP_GUARD } from '@nestjs/core';
 import { RolesGuard } from 'src/shared/guards/role.guard';
 import { BackofficeModules } from 'src/app-backoffice/module';
-import { StoreModules } from 'src/app-store/module';
+import { StoreModule } from 'src/app-store/store.module';
 
 @Module({
   imports: [
@@ -113,7 +113,7 @@ import { StoreModules } from 'src/app-store/module';
     AuthAppleModule,
     MailModule,
     ...BackofficeModules,
-    ...StoreModules,
+    StoreModule,
     VendorModule,
     AppCacheModule,
     FilesModule,

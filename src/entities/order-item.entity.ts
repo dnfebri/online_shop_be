@@ -32,10 +32,7 @@ export class OrderItem extends EntityHelper {
 
   @Column({ type: 'json', nullable: true })
   product_info: {
-    imgs: object;
-    category: string;
-    description: string;
-    rewards: object;
+    reward: object;
   };
 
   @Column(() => AuditTrail, { prefix: false })

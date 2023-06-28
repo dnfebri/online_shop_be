@@ -9,6 +9,7 @@ import { User } from 'src/entities/user.entity';
 import { Repository, DataSource } from 'typeorm';
 import { BalanceType } from 'src/enums';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
+import { CreateBalanceDto } from './dto/create-balance.dto';
 
 @Injectable()
 export class BalanceService {
@@ -32,11 +33,8 @@ export class BalanceService {
   }
 
   async create(
-    reference: string,
-    type: BalanceType,
-    amount: number,
+    payload: CreateBalanceDto,
     user: User,
-    description: string,
   ): Promise<BalanceMutation> {
     const queryRunner = this.datasource.createQueryRunner();
 
@@ -53,19 +51,19 @@ export class BalanceService {
       const before = userBalance[0].balance;
       let after: number;
 
-      if (type == BalanceType.CREDIT) {
-        after = before + amount;
+      if (payload.type == BalanceType.CREDIT) {
+        after = before + payload.amount;
       } else {
-        after = before - amount;
+        after = before - payload.amount;
       }
 
       const balance = this.balanceMutationRepository.create({
-        reference,
-        type,
-        amount,
+        reference: payload.reference,
+        type: payload.type,
+        amount: payload.amount,
         before,
         after,
-        description,
+        description: payload.description,
         user: { id: user.id },
       });
 
