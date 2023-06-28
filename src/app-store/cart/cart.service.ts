@@ -20,9 +20,7 @@ export class CartService {
     private productVariantService: ProductVariantService,
   ) {}
 
-  count(
-    fields: EntityCondition<Cart>,
-  ): Promise<NullableType<number>> {
+  count(fields: EntityCondition<Cart>): Promise<NullableType<number>> {
     return this.cartRepository.count({
       where: fields,
     });
@@ -76,15 +74,17 @@ export class CartService {
   }
 
   async getAmountSelected(user: User): Promise<number> {
-    return await this.cartRepository
-      .createQueryBuilder('cart')
-      .leftJoin('cart.product', 'product')
-      .leftJoin('cart.variant', 'variant')
-      .where('cart.user_id = :user and is_checked = true', { user: user.id })
-      .select([
-        'sum(IF(variant.id, variant.price*cart.qty, product.price*cart.qty)) as amount',
-      ])
-      .getRawOne()[0].amount ?? 0;
+    return (
+      (await this.cartRepository
+        .createQueryBuilder('cart')
+        .leftJoin('cart.product', 'product')
+        .leftJoin('cart.variant', 'variant')
+        .where('cart.user_id = :user and is_checked = true', { user: user.id })
+        .select([
+          'sum(IF(variant.id, variant.price*cart.qty, product.price*cart.qty)) as amount',
+        ])
+        .getRawOne()[0].amount) ?? 0
+    );
   }
 
   async create(createCartDto: CreateCartDto, user: User): Promise<Cart> {

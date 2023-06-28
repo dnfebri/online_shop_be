@@ -17,7 +17,10 @@ export class MembershipService {
     createMembershipDto: CreateMembershipDto,
     user: User,
   ): Promise<UserMembership> {
-    Object.assign(createMembershipDto, { status: MembershipStatus.REVIEW, user });
+    Object.assign(createMembershipDto, {
+      status: MembershipStatus.REVIEW,
+      user,
+    });
 
     return this.membershipRepository.save(createMembershipDto);
   }

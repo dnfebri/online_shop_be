@@ -7,24 +7,22 @@ import { Repository } from 'typeorm';
 
 @Injectable()
 export class ExpeditionService {
-    constructor(
-        @InjectRepository(Expedition)
-        private expeditionRepository: Repository<Expedition>,
-    ) { }
+  constructor(
+    @InjectRepository(Expedition)
+    private expeditionRepository: Repository<Expedition>,
+  ) {}
 
-    findOne(
-        fields: EntityCondition<Expedition>,
-    ): Promise<NullableType<Expedition>> {
-        return this.expeditionRepository.findOne({
-            where: fields,
-        });
-    }
+  findOne(
+    fields: EntityCondition<Expedition>,
+  ): Promise<NullableType<Expedition>> {
+    return this.expeditionRepository.findOne({
+      where: fields,
+    });
+  }
 
-    findMany(
-        fields: EntityCondition<Expedition>,
-    ): Promise<Expedition[]> {
-        return this.expeditionRepository.find({
-            where: fields,
-        });
-    }
+  findMany(fields: EntityCondition<Expedition>): Promise<Expedition[]> {
+    return this.expeditionRepository.find({
+      where: fields,
+    });
+  }
 }

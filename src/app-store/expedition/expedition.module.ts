@@ -6,6 +6,6 @@ import { Expedition } from 'src/entities/expedition.entity';
 @Module({
   imports: [TypeOrmModule.forFeature([Expedition])],
   providers: [ExpeditionService],
-  exports: [ExpeditionService]
+  exports: [ExpeditionService],
 })
 export class ExpeditionModule {}

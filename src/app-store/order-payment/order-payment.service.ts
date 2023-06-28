@@ -13,8 +13,7 @@ export class OrderPaymentService {
 
   create(payload: CreateOrderPaymentDto): Promise<OrderPayment> {
     return this.orderPaymentRepository.save(
-      this.orderPaymentRepository.create(payload)
+      this.orderPaymentRepository.create(payload),
     );
   }
-
 }

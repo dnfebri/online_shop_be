@@ -25,7 +25,9 @@ export class ShipperService {
   }
 
   async getProvinces() {
-    const setting: object = await this.settingService.findByKey('SETTING:SHIPPER');
+    const setting: object = await this.settingService.findByKey(
+      'SETTING:SHIPPER',
+    );
 
     return await lastValueFrom(
       this.httpService
@@ -45,7 +47,9 @@ export class ShipperService {
   }
 
   async getCitiesByProvince(province_id: number) {
-    const setting: object = await this.settingService.findByKey('SETTING:SHIPPER');
+    const setting: object = await this.settingService.findByKey(
+      'SETTING:SHIPPER',
+    );
 
     return await lastValueFrom(
       this.httpService
@@ -69,7 +73,9 @@ export class ShipperService {
   }
 
   async getSuburbsByCity(city_id: number) {
-    const setting: object = await this.settingService.findByKey('SETTING:SHIPPER');
+    const setting: object = await this.settingService.findByKey(
+      'SETTING:SHIPPER',
+    );
 
     return await lastValueFrom(
       this.httpService
@@ -89,7 +95,9 @@ export class ShipperService {
   }
 
   async getAreaBySuburbs(suburb_id: number) {
-    const setting: object = await this.settingService.findByKey('SETTING:SHIPPER');
+    const setting: object = await this.settingService.findByKey(
+      'SETTING:SHIPPER',
+    );
 
     return await lastValueFrom(
       this.httpService
@@ -112,7 +120,9 @@ export class ShipperService {
   }
 
   async getAreaById(area_id: number) {
-    const setting: object = await this.settingService.findByKey('SETTING:SHIPPER');
+    const setting: object = await this.settingService.findByKey(
+      'SETTING:SHIPPER',
+    );
     return await lastValueFrom(
       this.httpService
         .get(this.HOSTNAME + `/v3/location/area/${area_id}`, {
@@ -131,7 +141,9 @@ export class ShipperService {
   }
 
   async getPricing(payload: ShipperPricingInterface, type: ShipperPricingEnum) {
-    const setting: object = await this.settingService.findByKey('SETTING:SHIPPER');
+    const setting: object = await this.settingService.findByKey(
+      'SETTING:SHIPPER',
+    );
     return await lastValueFrom(
       this.httpService
         .get(this.HOSTNAME + `v3/pricing/domestic/${type}`, {

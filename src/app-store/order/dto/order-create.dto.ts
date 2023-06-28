@@ -1,19 +1,19 @@
-import { User } from "src/entities/user.entity";
-import { OrderStatus } from "src/enums";
-import { ulid } from "ulid";
+import { User } from 'src/entities/user.entity';
+import { OrderStatus } from 'src/enums';
+import { ulid } from 'ulid';
 
 export class CreateOrderDto {
-    invoice?: string = ulid();
+  invoice?: string = ulid();
 
-    payment_fee: number;
+  payment_fee: number;
 
-    shipping_fee: number;
+  shipping_fee: number;
 
-    amount: number;
+  amount: number;
 
-    total_amount: number;
+  total_amount: number;
 
-    status: OrderStatus;
+  status: OrderStatus;
 
-    user: User;
+  user: User;
 }

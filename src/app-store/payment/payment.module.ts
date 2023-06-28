@@ -6,6 +6,6 @@ import { Payment } from 'src/entities/payment.entity';
 @Module({
   imports: [TypeOrmModule.forFeature([Payment])],
   providers: [PaymentService],
-  exports: [PaymentService]
+  exports: [PaymentService],
 })
 export class PaymentModule {}

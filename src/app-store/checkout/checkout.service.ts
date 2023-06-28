@@ -25,8 +25,6 @@ import {
 import { BalanceService } from '../balance/balance.service';
 import { AddressService } from '../address/address.service';
 import { SettingService } from 'src/core/setting/setting.service';
-import { OrderItem } from 'src/entities/order-item.entity';
-import { Cart } from 'src/entities/cart.entity';
 import { CartInterface } from '../cart/cart.interface';
 
 @Injectable()
@@ -172,7 +170,6 @@ export class CheckoutService {
       await queryRunner.commitTransaction();
 
       return order.invoice;
-      
     } catch (error) {
       await queryRunner.rollbackTransaction();
       console.error('checkout transaction:', error);

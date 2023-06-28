@@ -9,11 +9,9 @@ export class OrderService {
   constructor(
     @InjectRepository(Order)
     private orderRepository: Repository<Order>,
-  ) { }
+  ) {}
 
   create(payload: CreateOrderDto): Promise<Order> {
-    return this.orderRepository.save(
-      this.orderRepository.create(payload)
-    );
+    return this.orderRepository.save(this.orderRepository.create(payload));
   }
 }

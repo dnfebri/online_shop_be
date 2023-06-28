@@ -10,10 +10,10 @@ export class OrderItemService {
     @InjectRepository(OrderItem)
     private orderItemRepository: Repository<OrderItem>,
   ) {}
-  
+
   create(payload: CreateOrderItemDto): Promise<OrderItem> {
     return this.orderItemRepository.save(
-      this.orderItemRepository.create(payload)
+      this.orderItemRepository.create(payload),
     );
   }
 }
