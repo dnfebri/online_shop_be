@@ -9,6 +9,7 @@ export { XenditRetailayload, XenditRetail } from './retail.interface';
 
 export interface XenditAuth {
   apiKey: string;
+  callbackToken: string;
 }
 
 interface XenditErrorPath {

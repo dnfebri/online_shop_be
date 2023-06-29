@@ -45,6 +45,20 @@ export class XenditService {
     }
   }
 
+  async validateCallback(token: string): Promise<boolean> {
+    try {
+      const { callbackToken } = await this.settingService.findByKey<XenditAuth>(
+        this.KEY,
+      );
+      return callbackToken === token;
+    } catch (error) {
+      this.logger.error(
+        error?.message ?? 'Error when getting the Callback Token',
+      );
+      return Promise.reject('Unable to retrieve the Callback Token');
+    }
+  }
+
   private async makeRequest<T>(
     method: 'GET' | 'POST',
     endpoint: string,
