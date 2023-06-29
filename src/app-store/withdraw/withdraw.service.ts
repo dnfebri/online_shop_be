@@ -28,7 +28,7 @@ export class WithdrawService {
 
     if (!user) throw new BadRequestException('User not found/ineligible');
 
-    const isValidPassword = await compare(payload.password, user.hash);
+    const isValidPassword = await compare(payload.password, user.password);
     if (!isValidPassword) throw new BadRequestException('Invalid password');
 
     const count: number = await this.withdrawRepository.count();
