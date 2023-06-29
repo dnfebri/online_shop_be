@@ -57,15 +57,17 @@ export class BalanceService {
         after = before - payload.amount;
       }
 
-      const balance = this.balanceMutationRepository.create({
-        reference: payload.reference,
-        type: payload.type,
-        amount: payload.amount,
-        before,
-        after,
-        description: payload.description,
-        user: { id: user.id },
-      });
+      const balance = this.balanceMutationRepository.save(
+        this.balanceMutationRepository.create({
+          reference: payload.reference,
+          type: payload.type,
+          amount: payload.amount,
+          before,
+          after,
+          description: payload.description,
+          user: { id: user.id },
+        }),
+      );
 
       //release balance
       await queryRunner.query(
@@ -74,7 +76,7 @@ export class BalanceService {
 
       await queryRunner.commitTransaction();
 
-      return this.balanceMutationRepository.save(balance);
+      return balance;
     } catch (error) {
       await queryRunner.rollbackTransaction();
       if (error.code == 'ER_WARN_DATA_OUT_OF_RANGE')

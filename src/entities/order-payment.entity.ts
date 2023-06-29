@@ -39,10 +39,10 @@ export class OrderPayment extends EntityHelper {
   expired_at: Date;
 
   @Column({ type: 'json', nullable: true })
-  response: null;
+  response: object;
 
   @Column({ type: 'json', nullable: true })
-  callback: null;
+  callback: object;
 
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;

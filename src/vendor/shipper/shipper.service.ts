@@ -3,8 +3,11 @@ import { HttpService } from '@nestjs/axios';
 import { catchError, lastValueFrom, map } from 'rxjs';
 import { AxiosError } from 'axios';
 import { SettingService } from 'src/core/setting/setting.service';
-import { ShipperPricingInterface } from './shipper.interface';
-import { ShipperPricingEnum } from './shipper.enum';
+import { ShipperRateType } from './shipper.enum';
+import {
+  ShipperOrderPayload,
+  ShipperPricingPayload,
+} from './shipper.interface';
 
 @Injectable()
 export class ShipperService {
@@ -24,17 +27,23 @@ export class ShipperService {
     }
   }
 
-  async getProvinces() {
+  private async makeRequest(
+    method: 'GET' | 'POST',
+    endpoint: string,
+    body?: any,
+  ) {
     const setting: object = await this.settingService.findByKey(
       'SETTING:SHIPPER',
     );
-
     return await lastValueFrom(
       this.httpService
-        .get(this.HOSTNAME + '/v3/location/provinces?country_id=228&limit=40', {
+        .request({
+          method,
+          url: this.HOSTNAME + endpoint,
           headers: {
             'x-api-key': setting['x-api-key'],
           },
+          data: body,
         })
         .pipe(
           map((response) => response.data.data),
@@ -43,121 +52,54 @@ export class ShipperService {
             return Promise.resolve();
           }),
         ),
+    );
+  }
+
+  async getProvinces() {
+    return await this.makeRequest(
+      'GET',
+      '/v3/location/provinces?country_id=228&limit=40',
     );
   }
 
   async getCitiesByProvince(province_id: number) {
-    const setting: object = await this.settingService.findByKey(
-      'SETTING:SHIPPER',
-    );
-
-    return await lastValueFrom(
-      this.httpService
-        .get(
-          this.HOSTNAME +
-            `/v3/location/province/${province_id}/cities?limit=100`,
-          {
-            headers: {
-              'x-api-key': setting['x-api-key'],
-            },
-          },
-        )
-        .pipe(
-          map((response) => response.data.data),
-          catchError((error: AxiosError) => {
-            this.logger.error(error.message);
-            return Promise.resolve();
-          }),
-        ),
+    return await this.makeRequest(
+      'GET',
+      `/v3/location/province/${province_id}/cities?limit=100`,
     );
   }
 
   async getSuburbsByCity(city_id: number) {
-    const setting: object = await this.settingService.findByKey(
-      'SETTING:SHIPPER',
-    );
-
-    return await lastValueFrom(
-      this.httpService
-        .get(this.HOSTNAME + `/v3/location/city/${city_id}/suburbs?limit=100`, {
-          headers: {
-            'x-api-key': setting['x-api-key'],
-          },
-        })
-        .pipe(
-          map((response) => response.data.data),
-          catchError((error: AxiosError) => {
-            this.logger.error(error.message);
-            return Promise.resolve();
-          }),
-        ),
+    return await this.makeRequest(
+      'GET',
+      `/v3/location/city/${city_id}/suburbs?limit=100`,
     );
   }
 
   async getAreaBySuburbs(suburb_id: number) {
-    const setting: object = await this.settingService.findByKey(
-      'SETTING:SHIPPER',
-    );
-
-    return await lastValueFrom(
-      this.httpService
-        .get(
-          this.HOSTNAME + `/v3/location/suburb/${suburb_id}/areas?limit=100`,
-          {
-            headers: {
-              'x-api-key': setting['x-api-key'],
-            },
-          },
-        )
-        .pipe(
-          map((response) => response.data.data),
-          catchError((error: AxiosError) => {
-            this.logger.error(error.message);
-            return Promise.resolve();
-          }),
-        ),
+    return await this.makeRequest(
+      'GET',
+      `/v3/location/suburb/${suburb_id}/areas?limit=100`,
     );
   }
 
   async getAreaById(area_id: number) {
-    const setting: object = await this.settingService.findByKey(
-      'SETTING:SHIPPER',
-    );
-    return await lastValueFrom(
-      this.httpService
-        .get(this.HOSTNAME + `/v3/location/area/${area_id}`, {
-          headers: {
-            'x-api-key': setting['x-api-key'],
-          },
-        })
-        .pipe(
-          map((response) => response.data.data),
-          catchError((error: AxiosError) => {
-            this.logger.error(error.message);
-            return Promise.resolve();
-          }),
-        ),
+    return await this.makeRequest('GET', `/v3/location/area/${area_id}`);
+  }
+
+  async getPricing(payload: ShipperPricingPayload, rate_type: ShipperRateType) {
+    return await this.makeRequest(
+      'POST',
+      `/v3/pricing/domestic/${rate_type}`,
+      payload,
     );
   }
 
-  async getPricing(payload: ShipperPricingInterface, type: ShipperPricingEnum) {
-    const setting: object = await this.settingService.findByKey(
-      'SETTING:SHIPPER',
-    );
-    return await lastValueFrom(
-      this.httpService
-        .get(this.HOSTNAME + `v3/pricing/domestic/${type}`, {
-          headers: {
-            'x-api-key': setting['x-api-key'],
-          },
-        })
-        .pipe(
-          map((response) => response.data.data),
-          catchError((error: AxiosError) => {
-            this.logger.error(error.message);
-            return Promise.resolve();
-          }),
-        ),
-    );
+  async createOrder(payload: ShipperOrderPayload) {
+    return await this.makeRequest('POST', `/v3/order`, payload);
+  }
+
+  async getOrder(external_id: string) {
+    return await this.makeRequest('GET', `/v3/order/${external_id}`);
   }
 }
