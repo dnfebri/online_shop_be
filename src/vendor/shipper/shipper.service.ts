@@ -3,6 +3,8 @@ import { HttpService } from '@nestjs/axios';
 import { catchError, lastValueFrom, map } from 'rxjs';
 import { AxiosError } from 'axios';
 import { SettingService } from 'src/core/setting/setting.service';
+import { ShipperPricingInterface } from './shipper.interface';
+import { ShipperPricingEnum } from './shipper.enum';
 
 @Injectable()
 export class ShipperService {
@@ -23,7 +25,9 @@ export class ShipperService {
   }
 
   async getProvinces() {
-    const setting: object = await this.settingService.findByKey('shipper');
+    const setting: object = await this.settingService.findByKey(
+      'SETTING:SHIPPER',
+    );
 
     return await lastValueFrom(
       this.httpService
@@ -43,7 +47,9 @@ export class ShipperService {
   }
 
   async getCitiesByProvince(province_id: number) {
-    const setting: object = await this.settingService.findByKey('shipper');
+    const setting: object = await this.settingService.findByKey(
+      'SETTING:SHIPPER',
+    );
 
     return await lastValueFrom(
       this.httpService
@@ -67,7 +73,9 @@ export class ShipperService {
   }
 
   async getSuburbsByCity(city_id: number) {
-    const setting: object = await this.settingService.findByKey('shipper');
+    const setting: object = await this.settingService.findByKey(
+      'SETTING:SHIPPER',
+    );
 
     return await lastValueFrom(
       this.httpService
@@ -87,7 +95,9 @@ export class ShipperService {
   }
 
   async getAreaBySuburbs(suburb_id: number) {
-    const setting: object = await this.settingService.findByKey('shipper');
+    const setting: object = await this.settingService.findByKey(
+      'SETTING:SHIPPER',
+    );
 
     return await lastValueFrom(
       this.httpService
@@ -110,11 +120,33 @@ export class ShipperService {
   }
 
   async getAreaById(area_id: number) {
-    const setting: object = await this.settingService.findByKey('shipper');
-
+    const setting: object = await this.settingService.findByKey(
+      'SETTING:SHIPPER',
+    );
     return await lastValueFrom(
       this.httpService
         .get(this.HOSTNAME + `/v3/location/area/${area_id}`, {
+          headers: {
+            'x-api-key': setting['x-api-key'],
+          },
+        })
+        .pipe(
+          map((response) => response.data.data),
+          catchError((error: AxiosError) => {
+            this.logger.error(error.message);
+            return Promise.resolve();
+          }),
+        ),
+    );
+  }
+
+  async getPricing(payload: ShipperPricingInterface, type: ShipperPricingEnum) {
+    const setting: object = await this.settingService.findByKey(
+      'SETTING:SHIPPER',
+    );
+    return await lastValueFrom(
+      this.httpService
+        .get(this.HOSTNAME + `v3/pricing/domestic/${type}`, {
           headers: {
             'x-api-key': setting['x-api-key'],
           },

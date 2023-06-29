@@ -9,6 +9,7 @@ import { UpdateCartDto } from './dto/update-cart.dto';
 import { ProductService } from '../product/prodcut.service';
 import { ProductVariantService } from '../product-variant/product-variant.service';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
+import { CartInterface } from './cart.interface';
 
 @Injectable()
 export class CartService {
@@ -19,13 +20,19 @@ export class CartService {
     private productVariantService: ProductVariantService,
   ) {}
 
+  count(fields: EntityCondition<Cart>): Promise<NullableType<number>> {
+    return this.cartRepository.count({
+      where: fields,
+    });
+  }
+
   findOne(fields: EntityCondition<Cart>): Promise<NullableType<Cart>> {
     return this.cartRepository.findOne({
       where: fields,
     });
   }
 
-  async getAll(user: User): Promise<Cart[]> {
+  async getAll(user: User): Promise<CartInterface[]> {
     return await this.cartRepository
       .createQueryBuilder('cart')
       .leftJoin('cart.product', 'product')
@@ -45,7 +52,7 @@ export class CartService {
       .getRawMany();
   }
 
-  async getSelected(user: User): Promise<Cart[]> {
+  async getSelected(user: User): Promise<CartInterface[]> {
     return await this.cartRepository
       .createQueryBuilder('cart')
       .leftJoin('cart.product', 'product')
@@ -61,8 +68,23 @@ export class CartService {
         'cart.qty as qty',
         'IF(variant.id, variant.price*cart.qty, product.price*cart.qty) as subtotal',
         'cart.note as note',
+        'product.reward as reward',
       ])
       .getRawMany();
+  }
+
+  async getAmountSelected(user: User): Promise<number> {
+    return (
+      (await this.cartRepository
+        .createQueryBuilder('cart')
+        .leftJoin('cart.product', 'product')
+        .leftJoin('cart.variant', 'variant')
+        .where('cart.user_id = :user and is_checked = true', { user: user.id })
+        .select([
+          'sum(IF(variant.id, variant.price*cart.qty, product.price*cart.qty)) as amount',
+        ])
+        .getRawOne()[0].amount) ?? 0
+    );
   }
 
   async create(createCartDto: CreateCartDto, user: User): Promise<Cart> {

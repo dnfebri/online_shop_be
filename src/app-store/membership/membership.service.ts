@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { UserMembership } from 'src/entities/user-membership.entity';
 import { Repository } from 'typeorm';
 import { User } from 'src/entities/user.entity';
-import { MembershipDto } from './dto/membership.dto';
+import { CreateMembershipDto } from './dto/create-membership.dto';
 import { MembershipStatus } from 'src/enums';
 
 @Injectable()
@@ -14,11 +14,14 @@ export class MembershipService {
   ) {}
 
   async create(
-    membershipDto: MembershipDto,
+    createMembershipDto: CreateMembershipDto,
     user: User,
   ): Promise<UserMembership> {
-    Object.assign(membershipDto, { status: MembershipStatus.REVIEW, user });
+    Object.assign(createMembershipDto, {
+      status: MembershipStatus.REVIEW,
+      user,
+    });
 
-    return this.membershipRepository.save(membershipDto);
+    return this.membershipRepository.save(createMembershipDto);
   }
 }

@@ -6,6 +6,7 @@ export enum PaymentStatus {
 
 export enum PaymentProvider {
   XENDIT = 'xendit',
+  BALANCE = 'balance',
 }
 
 export enum PaymentGroup {

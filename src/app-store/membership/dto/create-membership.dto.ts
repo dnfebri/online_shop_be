@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsNotEmpty } from 'class-validator';
 
-export class MembershipDto {
+export class CreateMembershipDto {
   @ApiProperty({ example: '0207048579270002' })
   @IsNotEmpty()
   nik: string;
