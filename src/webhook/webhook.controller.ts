@@ -1,9 +1,16 @@
-import { Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import {
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { WebhookService } from './webhook.service';
 import { ApiTags } from '@nestjs/swagger';
 import { XenditQRCodePayment } from 'src/vendor/xendit/intefaces/qrcode.interface';
 import { XenditEWalletEvent } from 'src/vendor/xendit/intefaces/ewallet.interface';
 import { XenditVirtualAccountPayment } from 'src/vendor/xendit/intefaces';
+import { XenditWebhookGuard } from 'src/shared/guards/xendit-webhook.guard';
 
 @ApiTags('Webhook')
 @Controller({
@@ -14,6 +21,7 @@ export class WebhookController {
   constructor(private readonly webhookService: WebhookService) {}
 
   @Post('/xendit/qris')
+  @UseGuards(XenditWebhookGuard)
   @HttpCode(HttpStatus.OK)
   async handleXenditQRIS(payload: XenditQRCodePayment): Promise<string> {
     await this.webhookService.handleXenditQRIS(payload);
@@ -21,6 +29,7 @@ export class WebhookController {
   }
 
   @Post('/xendit/ewallet')
+  @UseGuards(XenditWebhookGuard)
   @HttpCode(HttpStatus.OK)
   async handleXenditEWallet(payload: XenditEWalletEvent): Promise<string> {
     await this.webhookService.handleXenditEWallet(payload);
@@ -28,6 +37,7 @@ export class WebhookController {
   }
 
   @Post('/xendit/va')
+  @UseGuards(XenditWebhookGuard)
   @HttpCode(HttpStatus.OK)
   async handleXenditVA(payload: XenditVirtualAccountPayment): Promise<string> {
     await this.webhookService.handleXenditVA(payload);
