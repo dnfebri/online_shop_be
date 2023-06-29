@@ -18,19 +18,19 @@ export class Payment extends EntityHelper {
   @Column('enum', { enum: PaymentGroup })
   group: PaymentGroup;
 
-  @Column()
+  @Column({ nullable: true })
   code: string;
 
-  @Column()
+  @Column({ unsigned: true })
   fee_flat: number;
 
-  @Column()
+  @Column('float', { unsigned: true })
   fee_percentage: number;
 
-  @Column({ default: 0 })
+  @Column({ default: 0, unsigned: true })
   min_amount: number;
 
-  @Column({ default: 100000 })
+  @Column({ default: 100000, unsigned: true })
   max_amount: number;
 
   @Column({

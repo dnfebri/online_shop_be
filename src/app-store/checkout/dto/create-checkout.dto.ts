@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsNotEmpty } from 'class-validator';
-import { ShipperPricingEnum } from 'src/vendor/shipper/shipper.enum';
+import { ShipperRateType } from 'src/vendor/shipper/shipper.enum';
 
 export class CreateCheckoutDto {
   @ApiProperty({ example: 1 })
@@ -11,9 +11,9 @@ export class CreateCheckoutDto {
   @IsNotEmpty()
   payment_id: number;
 
-  @ApiProperty({ example: ShipperPricingEnum.REGULER })
+  @ApiProperty({ example: ShipperRateType.REGULER })
   @IsNotEmpty()
-  expedition_type: ShipperPricingEnum;
+  expedition_type: ShipperRateType;
 
   @ApiProperty({ example: '1' })
   @IsNotEmpty()

@@ -7,7 +7,6 @@ import { PaymentsModule } from './payments/payments.module';
 import { ProductVariantsModule } from './product-variants/product-variants.module';
 import { ProductsModule } from './product/products.module';
 import { RoleModule } from './role/role.module';
-import { ShippingsModule } from './shippings/shippings.module';
 import { FilesModule } from 'src/core/file/file.module';
 
 export const BackofficeModules = [
@@ -20,6 +19,5 @@ export const BackofficeModules = [
   ProductsModule,
   ProductVariantsModule,
   RoleModule,
-  ShippingsModule,
   FilesModule,
 ];

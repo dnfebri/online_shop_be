@@ -1,13 +1,6 @@
 import { User } from 'src/entities/user.entity';
 import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
-import {
-  Column,
-  Entity,
-  JoinColumn,
-  ManyToOne,
-  OneToOne,
-  PrimaryGeneratedColumn,
-} from 'typeorm';
+import { Column, Entity, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
 import { OrderItem } from './order-item.entity';
 import { RewardStatus } from 'src/enums';
 
@@ -37,9 +30,8 @@ export class Reward extends EntityHelper {
   @ManyToOne(() => User, (user) => user.rewards, { nullable: false })
   user: User;
 
-  @OneToOne(() => OrderItem, (orderItem) => orderItem.reward, {
+  @ManyToOne(() => OrderItem, (orderItem) => orderItem.reward, {
     nullable: false,
   })
-  @JoinColumn()
   order_item: OrderItem;
 }

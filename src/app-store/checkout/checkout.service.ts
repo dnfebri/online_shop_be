@@ -14,33 +14,38 @@ import { OrderPaymentService } from '../order-payment/order-payment.service';
 import { OrderShippingService } from '../order-shipping/order-shipping.service';
 import { UsersService } from '../user/users.service';
 import { PaymentService } from '../payment/payment.service';
-// import { ExpeditionService } from '../expedition/expedition.service';
 import { CreateCheckoutDto } from './dto/create-checkout.dto';
 import {
   BalanceType,
   OrderStatus,
+  PaymentGroup,
   PaymentProvider,
   PaymentStatus,
 } from 'src/enums';
 import { BalanceService } from '../balance/balance.service';
 import { AddressService } from '../address/address.service';
-import { SettingService } from 'src/core/setting/setting.service';
+// import { SettingService } from 'src/core/setting/setting.service';
 import { CartInterface } from '../cart/cart.interface';
+import { XenditService } from 'src/vendor/xendit/xendit.service';
+import { XenditVirtualAccountPayload } from 'src/vendor/xendit/intefaces';
+import { ShipperService } from 'src/vendor/shipper/shipper.service';
+import { ShipperRateType } from 'src/vendor/shipper/shipper.enum';
 
 @Injectable()
 export class CheckoutService {
   constructor(
     private readonly userService: UsersService,
-    private readonly settingService: SettingService,
+    // private readonly settingService: SettingService,
     private readonly addressService: AddressService,
     private readonly paymentService: PaymentService,
-    // private readonly expeditionService: ExpeditionService,
     private readonly cartService: CartService,
     private readonly orderService: OrderService,
     private readonly balanceService: BalanceService,
     private readonly orderItemService: OrderItemService,
     private readonly orderPaymentService: OrderPaymentService,
     private readonly orderShippingService: OrderShippingService,
+    private readonly xenditService: XenditService,
+    private readonly shipperService: ShipperService,
     private datasource: DataSource,
   ) {}
 
@@ -51,16 +56,58 @@ export class CheckoutService {
     const carts = await this.cartService.getSelected(user);
     const address = await this.addressService.getAll(user);
 
-    const setting: object = await this.settingService.findByKey(
-      'SETTING:SHIPPER',
-    );
+    // const setting: object = await this.settingService.findByKey(
+    //   'SETTING:SHIPPER',
+    // );
 
     return {
       address,
       payments,
-      expeditions: setting['type'],
+      expeditions: ['instant', 'regular', 'express', 'trucking', 'same-day'],
       carts,
     };
+  }
+
+  async shippingRates(type: ShipperRateType, address_id: number, user: User) {
+    const { amount, weight, height, width, length } =
+      await this.cartService.getSummarySelected(user);
+
+    const address = await this.addressService.findOne({
+      id: address_id,
+      user: { id: user.id },
+    });
+    if (!address) throw new BadRequestException('invalid Address');
+
+    const payload = {
+      cod: false,
+      for_order: true,
+      item_value: amount,
+      weight,
+      height,
+      width,
+      length,
+      destination: {
+        area_id: address.destination.area_id,
+        lat: address.destination.lat,
+        lng: address.destination.lng,
+        suburb_id: address.destination.suburb_id,
+      },
+      origin: {
+        area_id: 4711,
+        lat: '-6.2195686',
+        lng: '106.8325872',
+        suburb_id: 482,
+      },
+      limit: 100,
+      page: 1,
+      sort_by: ['final_price'],
+    };
+
+    const reslut = await this.shipperService.getPricing(payload, type);
+
+    //TODO format pricing result
+
+    return reslut;
   }
 
   // @Transaction
@@ -83,7 +130,7 @@ export class CheckoutService {
     const countCart = await this.cartService.count({ user: { id: user.id } });
     if (!countCart) throw new BadRequestException('Carts is null');
 
-    const amount = await this.cartService.getAmountSelected(user);
+    const { amount } = await this.cartService.getSummarySelected(user);
 
     if (payment.provider == PaymentProvider.BALANCE)
       if (amount > user.balance)
@@ -111,12 +158,14 @@ export class CheckoutService {
             : OrderStatus.PENDING,
         user,
       });
+      //end create order
 
-      //reduce balance
+      //create order payment
+      let payment_action: object = {};
+
       if (payment.provider == PaymentProvider.BALANCE) {
         const reference =
           '#PO-' + user.id.split('-')[1].toUpperCase() + '-' + order.id;
-
         await this.balanceService.create(
           {
             reference,
@@ -126,14 +175,43 @@ export class CheckoutService {
           },
           user,
         );
+      } else if (payment.provider == PaymentProvider.XENDIT) {
+        if (payment.group == PaymentGroup.VIRTUAL_ACCOUNT) {
+          const payload = {
+            bank_code: payment.code,
+          } as XenditVirtualAccountPayload;
+          const res = await this.xenditService.createVirtualAccount({
+            external_id: order.invoice,
+            expected_amount: order.total_amount,
+            bank_code: payload.bank_code,
+            name: 'Magner Care',
+            is_closed: true,
+          });
+          payment_action = {
+            bank_code: res?.bank_code,
+            account_number: res?.account_number,
+          };
+        } else if (payment.group == PaymentGroup.QRIS) {
+          const res = await this.xenditService.createQRCode({
+            reference_id: order.invoice,
+            amount: order.total_amount,
+            type: 'DYNAMIC',
+            currency: 'IDR',
+          });
+          payment_action = {
+            type: res?.type,
+            channel_code: res?.channel_code,
+            qr_string: res?.qr_string,
+          };
+        }
       }
 
-      //create payment
       await this.orderPaymentService.create({
         name: payment.name,
         provider: payment.provider,
         code: payment.code,
         fee: payment_fee,
+        response: payment_action,
         order_amount: order.amount + order.shipping_fee,
         total_amount: order.total_amount,
         status:
@@ -142,17 +220,19 @@ export class CheckoutService {
             : PaymentStatus.PENDING,
         order,
       });
+      //end create order payment
 
+      //create shipping info
       await this.orderShippingService.create({
-        receiver: address.receiver,
-        phone: address.phone,
-        destination: address.destination,
-        origin: address.destination,
-        courier: { cod: false, rate_id: 1, use_insurance: false },
+        cod: false,
+        payload: {},
+        use_insurance: true,
+        order,
       });
+      //end create shipping info
 
+      //create order items
       const carts = await this.cartService.getSelected(user);
-
       carts.forEach(async (cart: CartInterface) => {
         await this.orderItemService.create({
           name: cart.name,
@@ -160,12 +240,16 @@ export class CheckoutService {
           qty: cart.qty,
           note: cart.note,
           amount: cart.subtotal,
-          product_info: {
-            reward: cart.reward,
-          },
+          weight: cart.weight,
+          height: cart.height,
+          width: cart.width,
+          length: cart.length,
+          reward: cart.reward,
           order,
+          product: { id: cart.product_id },
         });
       });
+      //end create order items
 
       await queryRunner.commitTransaction();
 

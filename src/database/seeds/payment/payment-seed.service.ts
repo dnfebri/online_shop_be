@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Payment } from 'src/entities/payment.entity';
+import { PaymentGroup, PaymentProvider } from 'src/enums';
 import { Repository } from 'typeorm';
 
 @Injectable()
@@ -14,7 +15,40 @@ export class PaymentSeedService {
     const count = await this.repository.count();
 
     if (count === 0) {
-      await this.repository.save(this.repository.create({}));
+      await this.repository.save(
+        this.repository.create([
+          {
+            provider: PaymentProvider.BALANCE,
+            group: PaymentGroup.WALLET,
+            name: 'Saldo',
+            code: 'BALANCE',
+            fee_flat: 0,
+            fee_percentage: 0,
+            min_amount: 0,
+            max_amount: 100000000,
+          },
+          {
+            provider: PaymentProvider.XENDIT,
+            group: PaymentGroup.VIRTUAL_ACCOUNT,
+            name: 'Bank BCA',
+            code: 'BCA',
+            fee_flat: 4500,
+            fee_percentage: 0,
+            min_amount: 10000,
+            max_amount: 100000000,
+          },
+          {
+            provider: PaymentProvider.XENDIT,
+            group: PaymentGroup.QRIS,
+            name: 'QRIS',
+            code: 'QRIS',
+            fee_flat: 700,
+            fee_percentage: 0.7,
+            min_amount: 10000,
+            max_amount: 100000000,
+          },
+        ]),
+      );
     }
   }
 }

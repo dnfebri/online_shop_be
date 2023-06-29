@@ -3,7 +3,7 @@ import {
   Column,
   Entity,
   ManyToOne,
-  OneToOne,
+  OneToMany,
   PrimaryGeneratedColumn,
 } from 'typeorm';
 import { Product } from './product.entity';
@@ -30,10 +30,20 @@ export class OrderItem extends EntityHelper {
   @Column({ nullable: true })
   note: string;
 
+  @Column()
+  height: number;
+
+  @Column()
+  length: number;
+
+  @Column()
+  weight: number;
+
+  @Column()
+  width: number;
+
   @Column({ type: 'json', nullable: true })
-  product_info: {
-    reward: object;
-  };
+  reward: object;
 
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
@@ -49,6 +59,6 @@ export class OrderItem extends EntityHelper {
   })
   product: Product;
 
-  @OneToOne(() => Reward, (reward) => reward.user)
-  reward: Reward;
+  @OneToMany(() => Reward, (reward) => reward.order_item)
+  rewards: Reward;
 }
