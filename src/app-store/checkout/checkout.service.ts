@@ -14,7 +14,7 @@ import { OrderPaymentService } from '../order-payment/order-payment.service';
 import { OrderShippingService } from '../order-shipping/order-shipping.service';
 import { UsersService } from '../user/users.service';
 import { PaymentService } from '../payment/payment.service';
-import { ExpeditionService } from '../expedition/expedition.service';
+// import { ExpeditionService } from '../expedition/expedition.service';
 import { CreateCheckoutDto } from './dto/create-checkout.dto';
 import {
   BalanceType,
@@ -34,7 +34,7 @@ export class CheckoutService {
     private readonly settingService: SettingService,
     private readonly addressService: AddressService,
     private readonly paymentService: PaymentService,
-    private readonly expeditionService: ExpeditionService,
+    // private readonly expeditionService: ExpeditionService,
     private readonly cartService: CartService,
     private readonly orderService: OrderService,
     private readonly balanceService: BalanceService,

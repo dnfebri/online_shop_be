@@ -8,6 +8,9 @@ import { OrderShippingModule } from '../order-shipping/order-shipping.module';
 import { UsersModule } from '../user/user.module';
 import { OrderModule } from '../order/order.module';
 import { BalanceModule } from '../balance/balance.module';
+import { AddressModule } from '../address/address.module';
+import { PaymentModule } from '../payment/payment.module';
+import { OrderItemModule } from '../order-item/order-item.module';
 
 @Module({
   imports: [
@@ -15,9 +18,12 @@ import { BalanceModule } from '../balance/balance.module';
     CartModule,
     UsersModule,
     OrderModule,
+    OrderItemModule,
     OrderPaymentModule,
     OrderShippingModule,
     BalanceModule,
+    AddressModule,
+    PaymentModule,
   ],
   controllers: [CheckoutController],
   providers: [CheckoutService],
