@@ -7,7 +7,7 @@ import { SettingService } from 'src/core/setting/setting.service';
 import { SETTING_XENDIT } from 'src/shared/constants';
 import { XenditEndpoint } from './endpoint.enum';
 import {
-  XenditAuth,
+  XenditSetting,
   XenditBalance,
   XenditError,
   XenditVirtualAccount,
@@ -35,7 +35,7 @@ export class XenditService {
 
   private async getAuthorization(): Promise<string> {
     try {
-      const { apiKey } = await this.settingService.findByKey<XenditAuth>(
+      const { apiKey } = await this.settingService.findByKey<XenditSetting>(
         this.KEY,
       );
       return `Basic ${Buffer.from(`${apiKey}:`).toString('base64')}`;
@@ -47,9 +47,8 @@ export class XenditService {
 
   async validateCallback(token: string): Promise<boolean> {
     try {
-      const { callbackToken } = await this.settingService.findByKey<XenditAuth>(
-        this.KEY,
-      );
+      const { callbackToken } =
+        await this.settingService.findByKey<XenditSetting>(this.KEY);
       return callbackToken === token;
     } catch (error) {
       this.logger.error(

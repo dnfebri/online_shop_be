@@ -1,4 +1,4 @@
-export interface EasywaAuth {
+export interface EasywaSetting {
   email: string;
   'secret-key': string;
 }

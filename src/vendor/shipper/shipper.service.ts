@@ -7,7 +7,9 @@ import { ShipperRateType } from './shipper.enum';
 import {
   ShipperOrderPayload,
   ShipperPricingPayload,
+  ShipperSetting,
 } from './shipper.interface';
+import { SETTING_SHIPPER } from 'src/shared/constants';
 
 @Injectable()
 export class ShipperService {
@@ -32,8 +34,8 @@ export class ShipperService {
     endpoint: string,
     body?: any,
   ) {
-    const setting: object = await this.settingService.findByKey(
-      'SETTING:SHIPPER',
+    const setting = await this.settingService.findByKey<ShipperSetting>(
+      SETTING_SHIPPER,
     );
     return await lastValueFrom(
       this.httpService
@@ -48,7 +50,7 @@ export class ShipperService {
         .pipe(
           map((response) => response.data.data),
           catchError((error: AxiosError) => {
-            this.logger.error(error.message);
+            this.logger.error(error.response?.data ?? error.message);
             return Promise.resolve();
           }),
         ),

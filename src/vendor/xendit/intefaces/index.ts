@@ -7,7 +7,7 @@ export {
 export { XenditEWalletPayload, XenditEWallet } from './ewallet.interface';
 export { XenditRetailayload, XenditRetail } from './retail.interface';
 
-export interface XenditAuth {
+export interface XenditSetting {
   apiKey: string;
   callbackToken: string;
 }
