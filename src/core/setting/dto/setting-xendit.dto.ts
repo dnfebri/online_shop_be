@@ -8,4 +8,10 @@ export class SettingXenditDto {
   })
   @IsNotEmpty()
   apiKey: string;
+
+  @ApiProperty({
+    example: '2PTadtxHhzre3tPpCInI6vUXLMU0dAE5b73tRbfn2H5Sd9LU',
+  })
+  @IsNotEmpty()
+  callbackToken: string;
 }

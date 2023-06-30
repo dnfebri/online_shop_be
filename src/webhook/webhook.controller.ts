@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   HttpCode,
   HttpStatus,
@@ -7,7 +8,11 @@ import {
 } from '@nestjs/common';
 import { WebhookService } from './webhook.service';
 import { ApiTags } from '@nestjs/swagger';
-import { XenditQRCodePayment } from 'src/vendor/xendit/intefaces/qrcode.interface';
+import {
+  XenditQRCodeEvent,
+  XenditQRCodePayment,
+  XenditQRCodeRefund,
+} from 'src/vendor/xendit/intefaces/qrcode.interface';
 import { XenditEWalletEvent } from 'src/vendor/xendit/intefaces/ewallet.interface';
 import { XenditVirtualAccountPayment } from 'src/vendor/xendit/intefaces';
 import { XenditWebhookGuard } from 'src/shared/guards/xendit-webhook.guard';
@@ -20,18 +25,23 @@ import { XenditWebhookGuard } from 'src/shared/guards/xendit-webhook.guard';
 export class WebhookController {
   constructor(private readonly webhookService: WebhookService) {}
 
-  @Post('/xendit/qris')
+  @Post('/xendit/qrcode')
   @UseGuards(XenditWebhookGuard)
   @HttpCode(HttpStatus.OK)
-  async handleXenditQRIS(payload: XenditQRCodePayment): Promise<string> {
-    await this.webhookService.handleXenditQRIS(payload);
+  async handleXenditQRCode(
+    @Body()
+    payload: XenditQRCodeEvent<XenditQRCodePayment | XenditQRCodeRefund>,
+  ): Promise<string> {
+    await this.webhookService.handleXenditQRCode(payload);
     return 'Ok';
   }
 
   @Post('/xendit/ewallet')
   @UseGuards(XenditWebhookGuard)
   @HttpCode(HttpStatus.OK)
-  async handleXenditEWallet(payload: XenditEWalletEvent): Promise<string> {
+  async handleXenditEWallet(
+    @Body() payload: XenditEWalletEvent,
+  ): Promise<string> {
     await this.webhookService.handleXenditEWallet(payload);
     return 'Ok';
   }
@@ -39,7 +49,9 @@ export class WebhookController {
   @Post('/xendit/va')
   @UseGuards(XenditWebhookGuard)
   @HttpCode(HttpStatus.OK)
-  async handleXenditVA(payload: XenditVirtualAccountPayment): Promise<string> {
+  async handleXenditVA(
+    @Body() payload: XenditVirtualAccountPayment,
+  ): Promise<string> {
     await this.webhookService.handleXenditVA(payload);
     return 'Ok';
   }

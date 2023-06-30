@@ -1,6 +1,6 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { AuthGuard, PassportStrategy } from '@nestjs/passport';
-import { Strategy } from 'passport-jwt';
+import Strategy from 'passport-headerapikey';
 import { XenditService } from 'src/vendor/xendit/xendit.service';
 
 @Injectable()

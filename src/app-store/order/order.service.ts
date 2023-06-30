@@ -1,23 +1,26 @@
 import {
+  HttpException,
   Injectable,
+  InternalServerErrorException,
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Order } from 'src/entities/order.entity';
-import { DataSource, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 import { CreateOrderDto } from './dto/order-create.dto';
-import { OrderStatus } from 'src/enums';
+import { OrderStatus, PaymentStatus } from 'src/enums';
 import { OrderLog } from 'src/entities/order-log.entity';
+import { OrderPaymentService } from '../order-payment/order-payment.service';
 
 @Injectable()
 export class OrderService {
   constructor(
-    private dataSource: DataSource,
     @InjectRepository(Order)
     private orderRepository: Repository<Order>,
     @InjectRepository(OrderLog)
     private orderLogRepository: Repository<OrderLog>,
+    private orderPaymentRepository: OrderPaymentService,
   ) {}
 
   create(payload: CreateOrderDto): Promise<Order> {
@@ -26,8 +29,8 @@ export class OrderService {
 
   private getDescriptionByStatus(status: OrderStatus) {
     return {
-      [OrderStatus.NEW]: 'Order successfully created',
-      [OrderStatus.PENDING]: 'Payment successfully made',
+      [OrderStatus.PENDING]: 'Waiting for payment',
+      [OrderStatus.NEW]: 'Payment successfully made',
       [OrderStatus.PREPARE]: 'Order being prepared',
       [OrderStatus.SHIPPING]: 'Order in transit to destination',
       [OrderStatus.RECIEVED]: 'Order received',
@@ -38,48 +41,60 @@ export class OrderService {
     }[status];
   }
 
-  async updateStatus(invoiceId: string, status: OrderStatus) {
-    const order = await this.orderRepository.findOne({
-      where: {
-        invoice: invoiceId,
-      },
-    });
-    if (!order) {
-      throw new NotFoundException('Transaction not found');
-    }
-    if (order?.status === status) {
-      return;
-    }
-
-    if (order?.status === OrderStatus.CANCELED)
-      throw new UnprocessableEntityException(`Transaction is already canceled`);
-
-    if (order?.status === OrderStatus.RECIEVED)
-      throw new UnprocessableEntityException(`Transaction is already Recieved`);
-
-    const queryRunner = this.dataSource.createQueryRunner();
-    await queryRunner.connect();
-    await queryRunner.startTransaction();
+  async updateStatus(
+    invoiceId: string,
+    status: OrderStatus,
+    webhookPayload?: object,
+  ) {
+    const isWebhook = webhookPayload !== undefined;
     try {
-      await this.orderRepository.update(
-        {
+      const order = await this.orderRepository.findOne({
+        where: {
           invoice: invoiceId,
         },
-        {
-          status,
-        },
+      });
+
+      if (!order) {
+        throw new NotFoundException('Transaction not found');
+      }
+
+      if (order.status === status) {
+        return;
+      }
+
+      if (order.status === OrderStatus.CANCELED) {
+        throw new UnprocessableEntityException(
+          'Transaction is already canceled',
+        );
+      }
+
+      if (order.status === OrderStatus.RECIEVED) {
+        throw new UnprocessableEntityException(
+          'Transaction is already Received',
+        );
+      }
+
+      order.status = status;
+      await order.save();
+
+      await this.orderPaymentRepository.updateStatus(
+        order.payment.id,
+        isWebhook ? PaymentStatus.PAID : PaymentStatus.EXPIRED,
+        webhookPayload ?? {},
       );
-      await queryRunner.commitTransaction();
+
       await this.orderLogRepository.insert({
         status,
         description: this.getDescriptionByStatus(status),
         order,
       });
-      await queryRunner.commitTransaction();
     } catch (error) {
-      await queryRunner.rollbackTransaction();
-    } finally {
-      await queryRunner.release();
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      throw new InternalServerErrorException(
+        'Something went wrong when updating the status',
+      );
     }
   }
 }

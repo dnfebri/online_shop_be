@@ -20,6 +20,8 @@ import {
 import {
   XenditQRCode,
   XenditQRCodePayload,
+  XenditQRCodePayment,
+  XenditQRCodeRefund,
 } from './intefaces/qrcode.interface';
 
 @Injectable()
@@ -138,5 +140,17 @@ export class XenditService {
       `${XenditEndpoint.RETAIL}`,
       payload,
     );
+  }
+
+  static isXenditQRCodePayment(
+    data: XenditQRCodePayment | XenditQRCodeRefund,
+  ): data is XenditQRCodePayment {
+    return (data as XenditQRCodePayment).payment_detail !== undefined;
+  }
+
+  static isXenditQRCodeRefund(
+    data: XenditQRCodePayment | XenditQRCodeRefund,
+  ): data is XenditQRCodeRefund {
+    return (data as XenditQRCodeRefund).refunded_at !== undefined;
   }
 }

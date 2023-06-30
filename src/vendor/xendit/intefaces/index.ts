@@ -4,6 +4,13 @@ export {
   XenditVirtualAccountPayment,
 } from './virtual-account.interface';
 
+export {
+  XenditQRCode,
+  XenditQRCodePayload,
+  XenditQRCodePayment,
+  XenditQRCodeRefund,
+} from './qrcode.interface';
+
 export { XenditEWalletPayload, XenditEWallet } from './ewallet.interface';
 export { XenditRetailayload, XenditRetail } from './retail.interface';
 
