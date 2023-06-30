@@ -37,6 +37,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { RolesGuard } from 'src/shared/guards/role.guard';
 import { BackofficeModules } from 'src/app-backoffice/module';
 import { StoreModules } from 'src/app-store/module';
+import { WebhookModule } from 'src/webhook/webhook.module';
 
 @Module({
   imports: [
@@ -114,6 +115,7 @@ import { StoreModules } from 'src/app-store/module';
     MailModule,
     ...BackofficeModules,
     ...StoreModules,
+    WebhookModule,
     VendorModule,
     AppCacheModule,
     FilesModule,

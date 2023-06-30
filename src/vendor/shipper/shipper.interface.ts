@@ -1,3 +1,7 @@
+export interface ShipperSetting {
+  'x-api-key': string;
+}
+
 export interface ShipperPricingPayload {
   cod: boolean;
   for_order: boolean;

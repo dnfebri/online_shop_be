@@ -30,6 +30,7 @@ import { XenditService } from 'src/vendor/xendit/xendit.service';
 import { XenditVirtualAccountPayload } from 'src/vendor/xendit/intefaces';
 import { ShipperService } from 'src/vendor/shipper/shipper.service';
 import { ShipperRateType } from 'src/vendor/shipper/shipper.enum';
+import { ulid } from 'ulid';
 
 @Injectable()
 export class CheckoutService {
@@ -148,6 +149,7 @@ export class CheckoutService {
 
       //create order
       const order = await this.orderService.create({
+        invoice: ulid(),
         payment_fee,
         shipping_fee: 0,
         amount,
