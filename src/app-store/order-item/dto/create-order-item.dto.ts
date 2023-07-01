@@ -1,4 +1,5 @@
 import { Order } from 'src/entities/order.entity';
+import { Product } from 'src/entities/product.entity';
 
 export class CreateOrderItemDto {
   name: string;
@@ -6,8 +7,11 @@ export class CreateOrderItemDto {
   qty: number;
   amount: number;
   note: string;
-  product_info: {
-    reward: object;
-  };
+  weight: number;
+  height: number;
+  width: number;
+  length: number;
+  reward: object;
   order: Order;
+  product: Partial<Product>;
 }

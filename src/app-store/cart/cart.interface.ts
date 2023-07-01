@@ -1,9 +1,14 @@
 export interface CartInterface {
   id: number;
+  product_id: number;
   is_checked: boolean;
   slug: string;
   name: string;
   stock: number;
+  weight: number;
+  height: number;
+  width: number;
+  length: number;
   price: number;
   subtotal: number;
   qty: number;

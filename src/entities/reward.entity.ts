@@ -10,6 +10,7 @@ import {
 } from 'typeorm';
 import { OrderItem } from './order-item.entity';
 import { RewardStatus } from 'src/enums';
+import { BalanceMutation } from './balance-mutation.entity';
 
 @Entity()
 export class Reward extends EntityHelper {
@@ -37,9 +38,16 @@ export class Reward extends EntityHelper {
   @ManyToOne(() => User, (user) => user.rewards, { nullable: false })
   user: User;
 
-  @OneToOne(() => OrderItem, (orderItem) => orderItem.reward, {
+  @ManyToOne(() => OrderItem, (orderItem) => orderItem.reward, {
     nullable: false,
   })
-  @JoinColumn()
   order_item: OrderItem;
+
+  @OneToOne(
+    () => BalanceMutation,
+    (balanceMutation) => balanceMutation.reward,
+    { nullable: true },
+  )
+  @JoinColumn()
+  balance_mutation: BalanceMutation;
 }

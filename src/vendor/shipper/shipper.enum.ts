@@ -1,4 +1,4 @@
-export enum ShipperPricingEnum {
+export enum ShipperRateType {
   INSTANT = 'instant',
   REGULER = 'regular',
   EXPRESS = 'express',

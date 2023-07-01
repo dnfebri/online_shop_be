@@ -1,43 +1,11 @@
+import { Order } from 'src/entities/order.entity';
+
 export class CreateOrderShippingDto {
-  receiver: string;
+  cod: boolean;
 
-  phone: string;
+  use_insurance: boolean;
 
-  courier: { cod: boolean; rate_id: number; use_insurance: boolean };
+  payload: object;
 
-  origin: {
-    address: string;
-    area_id: number;
-    area_name: string;
-    city_id: number;
-    city_name: string;
-    country_id: number;
-    country_name: string;
-    direction: string;
-    lat: string;
-    lng: string;
-    postcode: string;
-    province_id: number;
-    province_name: string;
-    suburb_id: number;
-    suburb_name: string;
-  };
-
-  destination: {
-    address: string;
-    area_id: number;
-    area_name: string;
-    city_id: number;
-    city_name: string;
-    country_id: number;
-    country_name: string;
-    direction: string;
-    lat: string;
-    lng: string;
-    postcode: string;
-    province_id: number;
-    province_name: string;
-    suburb_id: number;
-    suburb_name: string;
-  };
+  order: Order;
 }

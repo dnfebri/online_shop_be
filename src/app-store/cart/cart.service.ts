@@ -32,7 +32,7 @@ export class CartService {
     });
   }
 
-  async getAll(user: User): Promise<CartInterface[]> {
+  async getAll(user: User) {
     return await this.cartRepository
       .createQueryBuilder('cart')
       .leftJoin('cart.product', 'product')
@@ -40,6 +40,7 @@ export class CartService {
       .where('cart.user_id = :user', { user: user.id })
       .select([
         'cart.id as id',
+        'product.id as product_id',
         'cart.is_checked as is_checked',
         'product.slug as slug',
         'IF(variant.id, CONCAT(product.name, " - ", variant.name), product.name ) as name',
@@ -68,23 +69,32 @@ export class CartService {
         'cart.qty as qty',
         'IF(variant.id, variant.price*cart.qty, product.price*cart.qty) as subtotal',
         'cart.note as note',
-        'product.reward as reward',
       ])
       .getRawMany();
   }
 
-  async getAmountSelected(user: User): Promise<number> {
-    return (
-      (await this.cartRepository
-        .createQueryBuilder('cart')
-        .leftJoin('cart.product', 'product')
-        .leftJoin('cart.variant', 'variant')
-        .where('cart.user_id = :user and is_checked = true', { user: user.id })
-        .select([
-          'sum(IF(variant.id, variant.price*cart.qty, product.price*cart.qty)) as amount',
-        ])
-        .getRawOne()[0].amount) ?? 0
-    );
+  async getSummarySelected(user: User) {
+    const result = await this.cartRepository
+      .createQueryBuilder('cart')
+      .leftJoin('cart.product', 'product')
+      .leftJoin('cart.variant', 'variant')
+      .where('cart.user_id = :user and is_checked = true', { user: user.id })
+      .select([
+        'CAST(SUM(IF(variant.id, variant.price*cart.qty, product.price*cart.qty)) AS DECIMAL) as amount',
+        'sum(IF(variant.id, variant.weight/1000*cart.qty, product.weight/1000*cart.qty)) as weight',
+        'sum(IF(variant.id, variant.height*cart.qty, product.height*cart.qty)) as height',
+        'sum(IF(variant.id, variant.width*cart.qty, product.width*cart.qty)) as width',
+        'sum(IF(variant.id, variant.length*cart.qty, product.length*cart.qty)) as length',
+      ])
+      .getRawOne();
+
+    result.amount = Number(result.amount);
+    result.weight = Number(result.weight);
+    result.height = Number(result.height);
+    result.width = Number(result.width);
+    result.length = Number(result.length);
+
+    return result;
   }
 
   async create(createCartDto: CreateCartDto, user: User): Promise<Cart> {

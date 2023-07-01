@@ -35,14 +35,14 @@ export class OrderPayment extends EntityHelper {
   @Column({ type: 'enum', enum: PaymentStatus, default: PaymentStatus.PENDING })
   status: PaymentStatus;
 
-  @Column()
+  @Column({ default: () => 'DATE_ADD(CURRENT_TIMESTAMP() , INTERVAL 24 HOUR)' })
   expired_at: Date;
 
   @Column({ type: 'json', nullable: true })
-  response: null;
+  response: object;
 
   @Column({ type: 'json', nullable: true })
-  callback: null;
+  callback: object;
 
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;

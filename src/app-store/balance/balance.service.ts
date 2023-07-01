@@ -8,8 +8,8 @@ import { BalanceMutation } from 'src/entities/balance-mutation.entity';
 import { User } from 'src/entities/user.entity';
 import { Repository, DataSource } from 'typeorm';
 import { BalanceType } from 'src/enums';
-import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { CreateBalanceDto } from './dto/create-balance.dto';
+import { ulid } from 'ulid';
 
 @Injectable()
 export class BalanceService {
@@ -19,17 +19,44 @@ export class BalanceService {
     private datasource: DataSource,
   ) {}
 
-  async findManyWithPagination(
-    paginationOptions: IPaginationOptions,
+  async findAll(
+    option: {
+      limit: number;
+      page: number;
+      reference?: string;
+      type?: BalanceType;
+    },
     user: User,
-  ): Promise<BalanceMutation[]> {
-    return await this.balanceMutationRepository.find({
-      skip: (paginationOptions.page - 1) * paginationOptions.limit,
-      take: paginationOptions.limit,
+  ): Promise<[BalanceMutation[], number]> {
+    const [data, count] = await this.balanceMutationRepository.findAndCount({
+      skip: (option.page - 1) * option.limit,
+      take: option.limit,
       where: {
+        reference: option.reference,
+        type: option.type,
         user: { id: user.id },
       },
+      relations: { withdraw: true, reward: true },
+      order: { id: 'DESC' },
     });
+
+    return [data, count];
+  }
+
+  //race condition test
+  async test(user: User): Promise<void> {
+    for (let i = 0; i < 100; i++) {
+      const type = i % 2 === 0 ? BalanceType.CREDIT : BalanceType.DEBIT;
+      await this.create(
+        {
+          reference: ulid(),
+          type: type,
+          amount: 1,
+          description: 'race condition test',
+        },
+        user,
+      );
+    }
   }
 
   async create(
@@ -57,15 +84,17 @@ export class BalanceService {
         after = before - payload.amount;
       }
 
-      const balance = this.balanceMutationRepository.create({
-        reference: payload.reference,
-        type: payload.type,
-        amount: payload.amount,
-        before,
-        after,
-        description: payload.description,
-        user: { id: user.id },
-      });
+      const balance = this.balanceMutationRepository.save(
+        this.balanceMutationRepository.create({
+          reference: payload.reference,
+          type: payload.type,
+          amount: payload.amount,
+          before,
+          after,
+          description: payload.description,
+          user: { id: user.id },
+        }),
+      );
 
       //release balance
       await queryRunner.query(
@@ -74,7 +103,7 @@ export class BalanceService {
 
       await queryRunner.commitTransaction();
 
-      return this.balanceMutationRepository.save(balance);
+      return balance;
     } catch (error) {
       await queryRunner.rollbackTransaction();
       if (error.code == 'ER_WARN_DATA_OUT_OF_RANGE')

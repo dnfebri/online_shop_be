@@ -5,6 +5,8 @@ import { ProductService } from './prodcut.service';
 import { Product } from 'src/entities/product.entity';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { FilterProductDto } from './dto/filter-product.dto';
+import { customPagination } from 'src/shared/utils/pagination';
+import { PaginationResultType } from 'src/shared/types/pagination-result.type';
 
 @ApiTags('Product')
 @Controller({
@@ -17,8 +19,13 @@ export class ProductController {
   @Get()
   async findFiltered(
     @Query() filter: FilterProductDto,
-  ): Promise<OkResponse<Product[]>> {
-    return okTransform(await this.productService.findFiltered(filter));
+  ): Promise<PaginationResultType<Product>> {
+    const [data, total] = await this.productService.findFiltered(filter);
+
+    const page = filter.page ? Number(filter.page) : 1;
+    const limit = filter.limit ? Number(filter.limit) : 10;
+
+    return customPagination(data, total, { page, limit });
   }
 
   @Get(':slug')

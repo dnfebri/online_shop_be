@@ -6,6 +6,7 @@ export class CreateOrderPaymentDto {
   provider: string;
   code: string;
   fee: number;
+  response?: object;
   order_amount: number;
   total_amount: number;
   status: PaymentStatus;
