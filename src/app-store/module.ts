@@ -17,21 +17,22 @@ import { MembershipModule } from './membership/membership.module';
 import { PaymentModule } from './payment/payment.module';
 
 export const StoreModules = [
-  AddressModule,
-  BalanceModule,
-  CartModule,
-  CategoryModule,
-  ProductModule,
-  ProductVariantModule,
-  ReferralModule,
   RegionModule,
-  UsersModule,
-  WithdrawModule,
+  AddressModule,
+  ProductModule,
+  CartModule,
   CheckoutModule,
   OrderModule,
+  MembershipModule,
+  BalanceModule,
+  WithdrawModule,
+
+  CategoryModule,
+  ProductVariantModule,
+  ReferralModule,
+  UsersModule,
   OrderItemModule,
   OrderPaymentModule,
   OrderShippingModule,
-  MembershipModule,
   PaymentModule,
 ];

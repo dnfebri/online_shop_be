@@ -61,20 +61,14 @@ export class CartService {
       .where('cart.user_id = :user and is_checked = true', { user: user.id })
       .select([
         'cart.id as id',
-        'product.id as product_id',
         'cart.is_checked as is_checked',
         'product.slug as slug',
-        'product.weight as weight',
-        'product.height as height',
-        'product.width as width',
-        'product.length as length',
         'IF(variant.id, CONCAT(product.name, " - ", variant.name), product.name ) as name',
         'IF(variant.id, variant.stock, product.stock ) as stock',
         'IF(variant.id, variant.price, product.price ) as price',
         'cart.qty as qty',
         'IF(variant.id, variant.price*cart.qty, product.price*cart.qty) as subtotal',
         'cart.note as note',
-        'product.reward as reward',
       ])
       .getRawMany();
   }

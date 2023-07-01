@@ -7,7 +7,7 @@ import { User } from 'src/entities/user.entity';
 import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
 import { Checkout } from './checkout.interface';
 import { CreateCheckoutDto } from './dto/create-checkout.dto';
-import { ShipperRateType } from 'src/vendor/shipper/shipper.enum';
+import { PricingCheckoutDto } from './dto/pricing-checkout.dto';
 
 @ApiBearerAuth()
 @UseGuards(AuthUserGuard)
@@ -26,13 +26,10 @@ export class CheckoutController {
 
   @Post('/shipping/rate')
   async shippingRates(
-    @Body('type') type: ShipperRateType,
-    @Body('address_id') address_id: number,
+    @Body() payload: PricingCheckoutDto,
     @SessionUser() user: User,
   ): Promise<OkResponse<any>> {
-    return okTransform(
-      await this.checkoutService.shippingRates(type, address_id, user),
-    );
+    return okTransform(await this.checkoutService.shippingRates(payload, user));
   }
 
   @Post('/')

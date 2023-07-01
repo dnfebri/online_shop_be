@@ -1,8 +1,16 @@
 import { User } from 'src/entities/user.entity';
 import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
-import { Column, Entity, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  Column,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  OneToOne,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
 import { OrderItem } from './order-item.entity';
 import { RewardStatus } from 'src/enums';
+import { BalanceMutation } from './balance-mutation.entity';
 
 @Entity()
 export class Reward extends EntityHelper {
@@ -34,4 +42,12 @@ export class Reward extends EntityHelper {
     nullable: false,
   })
   order_item: OrderItem;
+
+  @OneToOne(
+    () => BalanceMutation,
+    (balanceMutation) => balanceMutation.reward,
+    { nullable: true },
+  )
+  @JoinColumn()
+  balance_mutation: BalanceMutation;
 }

@@ -29,8 +29,9 @@ import { CartInterface } from '../cart/cart.interface';
 import { XenditService } from 'src/vendor/xendit/xendit.service';
 import { XenditVirtualAccountPayload } from 'src/vendor/xendit/intefaces';
 import { ShipperService } from 'src/vendor/shipper/shipper.service';
-import { ShipperRateType } from 'src/vendor/shipper/shipper.enum';
 import { ulid } from 'ulid';
+import { PricingCheckoutDto } from './dto/pricing-checkout.dto';
+import { decrypt, encrypt } from 'src/shared/utils/encryptor';
 
 @Injectable()
 export class CheckoutService {
@@ -64,22 +65,22 @@ export class CheckoutService {
     return {
       address,
       payments,
-      expeditions: ['instant', 'regular', 'express', 'trucking', 'same-day'],
+      expeditions: ['instant', 'regular', 'express', 'same-day'],
       carts,
     };
   }
 
-  async shippingRates(type: ShipperRateType, address_id: number, user: User) {
+  async shippingRates(payload: PricingCheckoutDto, user: User) {
     const { amount, weight, height, width, length } =
       await this.cartService.getSummarySelected(user);
 
     const address = await this.addressService.findOne({
-      id: address_id,
+      id: payload.address_id,
       user: { id: user.id },
     });
     if (!address) throw new BadRequestException('invalid Address');
 
-    const payload = {
+    const data = {
       cod: false,
       for_order: true,
       item_value: amount,
@@ -104,18 +105,75 @@ export class CheckoutService {
       sort_by: ['final_price'],
     };
 
-    const reslut = await this.shipperService.getPricing(payload, type);
+    const reslut = await this.shipperService.getPricing(
+      data,
+      payload.expedition_type,
+    );
 
-    //TODO format pricing result
+    const propertiesToDelete = [
+      'weight',
+      'volume',
+      'volume_weight',
+      'final_weight',
+      'unit_price',
+      'discount',
+      'discount_value',
+      'discounted_price',
+      'liability_value',
+      'base_price',
+      'surcharge_fee',
+      'heavy_duty_surcharge_fee',
+      'fuel_surcharge_fee',
+      'emergency_situation_surcharge_fee',
+      'final_price',
+      'insurance_applied',
+      'currency',
+    ];
 
-    return reslut;
+    if (typeof reslut.pricings === 'object' && reslut.pricings !== null) {
+      const obj = reslut.pricings;
+
+      const app_key: string = process.env.APP_KEY || '';
+
+      obj.forEach((obj: string) => {
+        const hash = encrypt(
+          `{
+          "total_price": ${obj['total_price']}, 
+          "insurance_fee": ${obj['insurance_fee']},
+          "must_use_insurance": ${obj['must_use_insurance']} 
+        }`,
+          app_key,
+        );
+
+        // console.log(JSON.parse(decrypt(hash, APP_KEY)));
+
+        propertiesToDelete.forEach((property: string) => {
+          delete obj[property];
+          obj['courier_hash'] = hash;
+        });
+      });
+
+      return obj;
+    } else {
+      return [];
+    }
   }
 
   // @Transaction
-  async checkout(payload: CreateCheckoutDto, loginUser: User): Promise<string> {
+  async checkout(payload: CreateCheckoutDto, loginUser: User): Promise<any> {
     //validation
     const user = await this.userService.findOne({ id: loginUser.id });
     if (!user) throw new BadRequestException('invalid User');
+
+    const app_key: string = process.env.APP_KEY || '';
+    let courier: object;
+    try {
+      courier = JSON.parse(decrypt(payload.courier_hash, app_key));
+    } catch (error) {
+      throw new BadRequestException('invalid courier hash');
+    }
+
+    return courier;
 
     const payment = await this.paymentService.findOne({
       id: payload.payment_id,

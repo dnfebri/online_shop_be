@@ -10,6 +10,7 @@ import {
 
 import { Withdraw } from './withdraw.entity';
 import { BalanceType } from 'src/enums';
+import { Reward } from './reward.entity';
 
 @Entity()
 export class BalanceMutation extends EntityHelper {
@@ -42,4 +43,9 @@ export class BalanceMutation extends EntityHelper {
 
   @OneToOne(() => Withdraw, (withdraw) => withdraw.balance_mutation)
   withdraw: Withdraw;
+
+  @OneToOne(() => Reward, (reward) => reward.balance_mutation, {
+    nullable: true,
+  })
+  reward: Reward;
 }
