@@ -169,11 +169,12 @@ export class CheckoutService {
     let courier: object;
     try {
       courier = JSON.parse(decrypt(payload.courier_hash, app_key));
+      console.log(courier);
     } catch (error) {
       throw new BadRequestException('invalid courier hash');
     }
 
-    return courier;
+    // return courier;
 
     const payment = await this.paymentService.findOne({
       id: payload.payment_id,
