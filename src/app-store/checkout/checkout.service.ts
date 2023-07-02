@@ -35,8 +35,8 @@ import { ReferralService } from '../referral/referral.service';
 import { Reward } from 'src/entities/reward.entity';
 import { OrderPayment } from 'src/entities/order-payment.entity';
 import { OrderShipping } from 'src/entities/order-shipping.entity';
-import { Product } from 'src/entities/product.entity';
-import { ProductVariant } from 'src/entities/product-variant.entity';
+// import { Product } from 'src/entities/product.entity';
+// import { ProductVariant } from 'src/entities/product-variant.entity';
 
 @Injectable()
 export class CheckoutService {
