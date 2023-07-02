@@ -9,7 +9,7 @@ import { UpdateCartDto } from './dto/update-cart.dto';
 import { ProductService } from '../product/prodcut.service';
 import { ProductVariantService } from '../product-variant/product-variant.service';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
-import { CartInterface } from './cart.interface';
+import { CartInterface, CartSummaryInterface } from './cart.interface';
 
 @Injectable()
 export class CartService {
@@ -61,11 +61,18 @@ export class CartService {
       .where('cart.user_id = :user and is_checked = true', { user: user.id })
       .select([
         'cart.id as id',
+        'product.id as product_id',
+        'variant.id as variant_id',
         'cart.is_checked as is_checked',
         'product.slug as slug',
         'IF(variant.id, CONCAT(product.name, " - ", variant.name), product.name ) as name',
         'IF(variant.id, variant.stock, product.stock ) as stock',
         'IF(variant.id, variant.price, product.price ) as price',
+        'IF(variant.id, variant.weight, product.weight) as weight',
+        'IF(variant.id, variant.height, product.height) as height',
+        'IF(variant.id, variant.width, product.width) as width',
+        'IF(variant.id, variant.length, product.length) as length',
+        'IF(variant.id, variant.reward, product.reward) as reward',
         'cart.qty as qty',
         'IF(variant.id, variant.price*cart.qty, product.price*cart.qty) as subtotal',
         'cart.note as note',
@@ -73,7 +80,7 @@ export class CartService {
       .getRawMany();
   }
 
-  async getSummarySelected(user: User) {
+  async getSummarySelected(user: User): Promise<CartSummaryInterface> {
     const result = await this.cartRepository
       .createQueryBuilder('cart')
       .leftJoin('cart.product', 'product')
@@ -98,8 +105,6 @@ export class CartService {
   }
 
   async create(createCartDto: CreateCartDto, user: User): Promise<Cart> {
-    console.log(createCartDto);
-
     const product = await this.productService.findOne({
       id: createCartDto.product_id,
       is_active: true,

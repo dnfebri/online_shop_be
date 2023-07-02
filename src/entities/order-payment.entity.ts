@@ -26,12 +26,6 @@ export class OrderPayment extends EntityHelper {
   @Column({ unsigned: true })
   fee: number;
 
-  @Column({ unsigned: true })
-  order_amount: number;
-
-  @Column({ unsigned: true })
-  total_amount: number;
-
   @Column({ type: 'enum', enum: PaymentStatus, default: PaymentStatus.PENDING })
   status: PaymentStatus;
 
@@ -39,7 +33,7 @@ export class OrderPayment extends EntityHelper {
   expired_at: Date;
 
   @Column({ type: 'json', nullable: true })
-  response: object;
+  action: object;
 
   @Column({ type: 'json', nullable: true })
   callback: object;

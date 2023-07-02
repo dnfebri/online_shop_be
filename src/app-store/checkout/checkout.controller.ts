@@ -36,7 +36,15 @@ export class CheckoutController {
   async checkout(
     @Body() payload: CreateCheckoutDto,
     @SessionUser() user: User,
-  ): Promise<OkResponse<string>> {
+  ): Promise<OkResponse<object>> {
     return okTransform(await this.checkoutService.checkout(payload, user));
+  }
+
+  @Post('/test')
+  async test(
+    @Body() payload: CreateCheckoutDto,
+    @SessionUser() user: User,
+  ): Promise<void> {
+    await this.checkoutService.test(payload, user);
   }
 }

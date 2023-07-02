@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Payment } from 'src/entities/payment.entity';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
@@ -24,19 +24,9 @@ export class PaymentService {
     });
   }
 
-  async getFee(amount: number, selectedPayment: Payment): Promise<number> {
-    const payment = await this.findOne({ id: selectedPayment.id });
-
-    if (!payment) throw new BadRequestException(`Invalid payment`);
-
-    if (amount > payment.max_amount)
-      throw new BadRequestException(
-        `The selected payment method is a maximum ${payment.max_amount}`,
-      );
-    if (amount < payment.min_amount)
-      throw new BadRequestException(
-        `The selected payment method is a minimum ${payment.min_amount}`,
-      );
-    return payment.fee_flat + (payment.fee_percentage * amount) / 100;
+  getFee(amount: number, payment: Payment): Promise<number> {
+    return Promise.resolve(
+      payment.fee_flat + (payment.fee_percentage * amount) / 100,
+    );
   }
 }

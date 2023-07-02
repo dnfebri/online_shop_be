@@ -20,20 +20,17 @@ export class Reward extends EntityHelper {
   @Column()
   level: number;
 
-  @Column()
-  referral_code: string;
-
   @Column({ unsigned: true })
   amount: number;
 
   @Column({ type: 'enum', enum: RewardStatus })
   status: RewardStatus;
 
-  @Column({ nullable: true })
-  description: string;
-
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
+
+  @ManyToOne(() => User, (user) => user.rewards, { nullable: false })
+  user_referral: User;
 
   @ManyToOne(() => User, (user) => user.rewards, { nullable: false })
   user: User;
