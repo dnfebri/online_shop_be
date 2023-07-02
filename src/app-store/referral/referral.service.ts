@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Referral } from 'src/entities/referral.entity';
 import { Repository } from 'typeorm';
+import { rootTreeInterface } from './referral.interface';
 
 @Injectable()
 export class ReferralService {
@@ -19,12 +20,12 @@ export class ReferralService {
     );
   }
 
-  async rootTree(code: string, level = 5): Promise<Referral[]> {
+  async rootTree(code: string, level = 5): Promise<rootTreeInterface[]> {
     return await this.referralRepository.query(`
       WITH RECURSIVE tree (code, parent_code, path, depth) AS (
         SELECT code, parent_code, CAST(code AS CHAR(200)) COLLATE utf8mb4_0900_ai_ci, 1
         FROM referral
-        WHERE CODE = ${code} 
+        WHERE CODE = '${code}'
         
         UNION ALL
         

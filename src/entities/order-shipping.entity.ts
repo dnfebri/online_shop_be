@@ -17,16 +17,16 @@ export class OrderShipping extends EntityHelper {
   reference_id: string;
 
   @Column({ default: false })
-  cod: boolean;
+  is_cod: boolean;
 
   @Column({ nullable: true })
-  amount: number;
+  fee: number;
 
   @Column()
-  use_insurance: boolean;
+  is_insurance: boolean;
 
   @Column({ nullable: true })
-  insurance_amount: boolean;
+  insurance_fee: number;
 
   @Column({ type: 'json', nullable: true })
   payload: object;

@@ -8,10 +8,6 @@ import { User } from 'src/entities/user.entity';
 import { Checkout } from './checkout.interface';
 import { CartService } from '../cart/cart.service';
 import { DataSource } from 'typeorm';
-import { OrderItemService } from '../order-item/order-item.service';
-import { OrderService } from '../order/order.service';
-import { OrderPaymentService } from '../order-payment/order-payment.service';
-import { OrderShippingService } from '../order-shipping/order-shipping.service';
 import { UsersService } from '../user/users.service';
 import { PaymentService } from '../payment/payment.service';
 import { CreateCheckoutDto } from './dto/create-checkout.dto';
@@ -21,6 +17,7 @@ import {
   PaymentGroup,
   PaymentProvider,
   PaymentStatus,
+  RewardStatus,
 } from 'src/enums';
 import { BalanceService } from '../balance/balance.service';
 import { AddressService } from '../address/address.service';
@@ -32,6 +29,14 @@ import { ShipperService } from 'src/vendor/shipper/shipper.service';
 import { ulid } from 'ulid';
 import { PricingCheckoutDto } from './dto/pricing-checkout.dto';
 import { decrypt, encrypt } from 'src/shared/utils/encryptor';
+import { Order } from 'src/entities/order.entity';
+import { OrderItem } from 'src/entities/order-item.entity';
+import { ReferralService } from '../referral/referral.service';
+import { Reward } from 'src/entities/reward.entity';
+import { OrderPayment } from 'src/entities/order-payment.entity';
+import { OrderShipping } from 'src/entities/order-shipping.entity';
+import { Product } from 'src/entities/product.entity';
+import { ProductVariant } from 'src/entities/product-variant.entity';
 
 @Injectable()
 export class CheckoutService {
@@ -41,13 +46,10 @@ export class CheckoutService {
     private readonly addressService: AddressService,
     private readonly paymentService: PaymentService,
     private readonly cartService: CartService,
-    private readonly orderService: OrderService,
     private readonly balanceService: BalanceService,
-    private readonly orderItemService: OrderItemService,
-    private readonly orderPaymentService: OrderPaymentService,
-    private readonly orderShippingService: OrderShippingService,
     private readonly xenditService: XenditService,
     private readonly shipperService: ShipperService,
+    private readonly referralService: ReferralService,
     private datasource: DataSource,
   ) {}
 
@@ -61,8 +63,10 @@ export class CheckoutService {
     // const setting: object = await this.settingService.findByKey(
     //   'SETTING:SHIPPER',
     // );
+    const { amount } = await this.cartService.getSummarySelected(user);
 
     return {
+      summary: { amount },
       address,
       payments,
       expeditions: ['instant', 'regular', 'express', 'same-day'],
@@ -71,6 +75,8 @@ export class CheckoutService {
   }
 
   async shippingRates(payload: PricingCheckoutDto, user: User) {
+    const app_key: string = process.env.APP_KEY || '';
+
     const { amount, weight, height, width, length } =
       await this.cartService.getSummarySelected(user);
 
@@ -133,15 +139,14 @@ export class CheckoutService {
     if (typeof reslut.pricings === 'object' && reslut.pricings !== null) {
       const obj = reslut.pricings;
 
-      const app_key: string = process.env.APP_KEY || '';
-
       obj.forEach((obj: string) => {
         const hash = encrypt(
           `{
-          "total_price": ${obj['total_price']}, 
-          "insurance_fee": ${obj['insurance_fee']},
-          "must_use_insurance": ${obj['must_use_insurance']} 
-        }`,
+            "rate_id":${obj['rate']['id']},
+            "total_price": ${obj['total_price']}, 
+            "insurance_fee": ${obj['insurance_fee']},
+            "must_use_insurance": ${obj['must_use_insurance']} 
+          }`,
           app_key,
         );
 
@@ -159,27 +164,31 @@ export class CheckoutService {
     }
   }
 
-  // @Transaction
-  async checkout(payload: CreateCheckoutDto, loginUser: User): Promise<any> {
+  //please comment (delete cart) on checkout
+  async test(payload: CreateCheckoutDto, auth: User): Promise<void> {
+    for (let i = 0; i < 100; i++) {
+      await this.checkout(payload, auth);
+    }
+  }
+
+  async checkout(payload: CreateCheckoutDto, auth: User): Promise<object> {
     //validation
-    const user = await this.userService.findOne({ id: loginUser.id });
+    const user = await this.userService.findOne({ id: auth.id });
     if (!user) throw new BadRequestException('invalid User');
 
-    const app_key: string = process.env.APP_KEY || '';
-    let courier: object;
+    let courier: {
+      rate_id: number;
+      total_price: number;
+      insurance_fee: number;
+      must_use_insurance: boolean;
+    };
     try {
-      courier = JSON.parse(decrypt(payload.courier_hash, app_key));
-      console.log(courier);
+      courier = JSON.parse(
+        decrypt(payload.courier_hash, process.env.APP_KEY || ''),
+      );
     } catch (error) {
       throw new BadRequestException('invalid courier hash');
     }
-
-    // return courier;
-
-    const payment = await this.paymentService.findOne({
-      id: payload.payment_id,
-    });
-    if (!payment) throw new BadRequestException('invalid Payment');
 
     const address = await this.addressService.findOne({
       id: payload.address_id,
@@ -192,42 +201,142 @@ export class CheckoutService {
 
     const { amount } = await this.cartService.getSummarySelected(user);
 
-    if (payment.provider == PaymentProvider.BALANCE)
-      if (amount > user.balance)
-        throw new BadRequestException('Insufficient balance');
+    let shipping_fee: number;
 
-    const payment_fee = await this.paymentService.getFee(amount, payment);
+    if (courier.must_use_insurance) payload.use_insurance = true;
+
+    if (payload.use_insurance) {
+      shipping_fee = courier.total_price + courier.insurance_fee;
+    } else {
+      shipping_fee = courier.total_price;
+    }
+
+    const payment = await this.paymentService.findOne({
+      id: payload.payment_id,
+    });
+    if (!payment) {
+      throw new BadRequestException('invalid Payment');
+    } else if (amount + shipping_fee > payment.max_amount) {
+      throw new BadRequestException(
+        `The selected payment method is a maximum ${payment.max_amount}`,
+      );
+    } else if (amount + shipping_fee < payment.min_amount) {
+      throw new BadRequestException(
+        `The selected payment method is a minimum ${payment.min_amount}`,
+      );
+    }
+
+    const payment_fee = await this.paymentService.getFee(
+      amount + shipping_fee,
+      payment,
+    );
+
+    const total_amount = amount + shipping_fee + payment_fee;
+
+    if (payment.provider == PaymentProvider.BALANCE)
+      if (total_amount > user.balance)
+        throw new BadRequestException('Insufficient balance');
     //end validation
+
+    const carts = await this.cartService.getSelected(user);
 
     const queryRunner = this.datasource.createQueryRunner();
 
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
     try {
-      await queryRunner.connect();
-
-      await queryRunner.startTransaction();
-
       //create order
-      const order = await this.orderService.create({
-        invoice: ulid(),
-        payment_fee,
-        shipping_fee: 0,
-        amount,
-        total_amount: payment_fee + 0 + amount,
-        status:
-          payment.provider == PaymentProvider.BALANCE
-            ? OrderStatus.NEW
-            : OrderStatus.PENDING,
-        user,
-      });
+      const order = await queryRunner.manager.save(
+        queryRunner.manager.create(Order, {
+          invoice: ulid(),
+          payment_fee,
+          shipping_fee,
+          amount,
+          total_amount,
+          status:
+            payment.provider == PaymentProvider.BALANCE
+              ? OrderStatus.NEW
+              : OrderStatus.PENDING,
+          user,
+        }),
+      );
       //end create order
 
-      //create order payment
-      let payment_action: object = {};
+      carts.forEach(async (cart: CartInterface) => {
+        //create order items
+        const item = await queryRunner.manager.save(
+          queryRunner.manager.create(OrderItem, {
+            name: cart.name,
+            price: cart.price,
+            qty: cart.qty,
+            note: cart.note,
+            amount: cart.subtotal,
+            weight: cart.weight,
+            height: cart.height,
+            width: cart.width,
+            length: cart.length,
+            reward: cart.reward,
+            order,
+            product: { id: cart.product_id },
+          }),
+        );
+        //end create order items
 
+        //reduce product stock
+        // if (cart.variant_id) {
+        //   const variant = await queryRunner.manager.findOneOrFail(
+        //     ProductVariant,
+        //     {
+        //       where: { id: cart.variant_id },
+        //     },
+        //   );
+        //   variant.stock -= item.qty;
+        //   await queryRunner.manager.save(variant);
+        // } else {
+        //   const product = await queryRunner.manager.findOneOrFail(Product, {
+        //     where: { id: cart.product_id },
+        //   });
+        //   product.stock -= item.qty;
+        //   await queryRunner.manager.save(product);
+        // }
+        //end reduce product stock
+
+        //referral depth level, default 5
+        const referral = await this.referralService.rootTree(
+          user.referral_code,
+        );
+
+        referral.forEach(async (referral) => {
+          //create reward
+          if (item.reward['lvl' + referral.level]) {
+            const parent_user = await queryRunner.manager.findOne(User, {
+              where: {
+                referral_code: referral.code,
+              },
+            });
+
+            await queryRunner.manager.save(
+              queryRunner.manager.create(Reward, {
+                level: referral.level,
+                amount:
+                  (item.amount * item.reward['lvl' + referral.level]) / 100,
+                order_item: item,
+                status: RewardStatus.NEW,
+                user: { id: parent_user?.id },
+                user_referral: { id: user.id },
+              }),
+            );
+          }
+          //end create reward
+        });
+      });
+
+      let payment_action: object = {};
       if (payment.provider == PaymentProvider.BALANCE) {
         const reference =
           '#PO-' + user.id.split('-')[1].toUpperCase() + '-' + order.id;
-        await this.balanceService.create(
+        await this.balanceService.mutation(
           {
             reference,
             type: BalanceType.DEBIT,
@@ -235,6 +344,7 @@ export class CheckoutService {
             description: 'Purchase Order #' + order.invoice,
           },
           user,
+          queryRunner,
         );
       } else if (payment.provider == PaymentProvider.XENDIT) {
         if (payment.group == PaymentGroup.VIRTUAL_ACCOUNT) {
@@ -267,54 +377,72 @@ export class CheckoutService {
         }
       }
 
-      await this.orderPaymentService.create({
-        name: payment.name,
-        provider: payment.provider,
-        code: payment.code,
-        fee: payment_fee,
-        response: payment_action,
-        order_amount: order.amount + order.shipping_fee,
-        total_amount: order.total_amount,
-        status:
-          payment.provider == PaymentProvider.BALANCE
-            ? PaymentStatus.PAID
-            : PaymentStatus.PENDING,
-        order,
-      });
+      //create order payment
+      await queryRunner.manager.save(
+        queryRunner.manager.create(OrderPayment, {
+          name: payment.name,
+          provider: payment.provider,
+          code: payment.code,
+          fee: payment_fee,
+          action: payment_action,
+          status:
+            payment.provider == PaymentProvider.BALANCE
+              ? PaymentStatus.PAID
+              : PaymentStatus.PENDING,
+          order,
+        }),
+      );
       //end create order payment
 
       //create shipping info
-      await this.orderShippingService.create({
-        cod: false,
-        payload: {},
-        use_insurance: true,
-        order,
-      });
+      await queryRunner.manager.save(
+        queryRunner.manager.create(OrderShipping, {
+          is_cod: false,
+          payload: {
+            consignee: {
+              name: address.receiver,
+              phone_number: address.phone,
+            },
+            consigner: {
+              name: 'Manger Care',
+              phone_number: '62852280038095',
+            },
+            courier: {
+              cod: false,
+              rate_id: courier.rate_id,
+              use_insurance: payload.use_insurance,
+            },
+            origin: {
+              area_id: 4711,
+              lat: '-6.2195686',
+              lng: '106.8325872',
+              suburb_id: 482,
+            },
+            destination: {
+              address: address.destination.address,
+              area_id: address.destination.area_id,
+              lat: address.destination.lat,
+              lng: address.destination.lng,
+              direction: address.destination.direction,
+            },
+            coverage: 'domestic',
+            external_id: order.invoice,
+            payment_type: 'postpay',
+          },
+          is_insurance: payload.use_insurance,
+          fee: courier.total_price,
+          insurance_fee: courier.insurance_fee,
+          order,
+        }),
+      );
       //end create shipping info
 
-      //create order items
-      const carts = await this.cartService.getSelected(user);
-      carts.forEach(async (cart: CartInterface) => {
-        await this.orderItemService.create({
-          name: cart.name,
-          price: cart.price,
-          qty: cart.qty,
-          note: cart.note,
-          amount: cart.subtotal,
-          weight: cart.weight,
-          height: cart.height,
-          width: cart.width,
-          length: cart.length,
-          reward: cart.reward,
-          order,
-          product: { id: cart.product_id },
-        });
-      });
-      //end create order items
+      //delete all cart
+      // await queryRunner.manager.delete(Cart, { user: { id: user.id } });
 
       await queryRunner.commitTransaction();
 
-      return order.invoice;
+      return { invoice: order.invoice };
     } catch (error) {
       await queryRunner.rollbackTransaction();
       console.error('checkout transaction:', error);
