@@ -57,7 +57,7 @@ export class FileService {
     return sharp(fileBuffer).resize(width, height).toBuffer();
   }
 
-  async uploader(
+  private async uploader(
     file: Express.Multer.File,
     directory?: string,
     resized?: {
