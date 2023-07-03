@@ -8,7 +8,6 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Order } from 'src/entities/order.entity';
 import { Repository } from 'typeorm';
-import { CreateOrderDto } from './dto/order-create.dto';
 import { OrderStatus, PaymentStatus } from 'src/enums';
 import { OrderLog } from 'src/entities/order-log.entity';
 import { OrderPaymentService } from '../order-payment/order-payment.service';
@@ -22,10 +21,6 @@ export class OrderService {
     private orderLogRepository: Repository<OrderLog>,
     private orderPaymentRepository: OrderPaymentService,
   ) {}
-
-  create(payload: CreateOrderDto): Promise<Order> {
-    return this.orderRepository.save(this.orderRepository.create(payload));
-  }
 
   private getDescriptionByStatus(status: OrderStatus) {
     return {

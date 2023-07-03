@@ -18,6 +18,7 @@ export class Payment extends EntityHelper {
   @Column('enum', { enum: PaymentGroup })
   group: PaymentGroup;
 
+  @Expose({ groups: ['admin'] })
   @Column({ nullable: true })
   code: string;
 
@@ -33,6 +34,7 @@ export class Payment extends EntityHelper {
   @Column({ default: 100000, unsigned: true })
   max_amount: number;
 
+  @Expose({ groups: ['admin'] })
   @Column({
     default: true,
   })
