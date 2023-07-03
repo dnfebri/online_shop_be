@@ -1,12 +1,8 @@
-import {
-  BadRequestException,
-  Injectable,
-  InternalServerErrorException,
-} from '@nestjs/common';
+import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BalanceMutation } from 'src/entities/balance-mutation.entity';
 import { User } from 'src/entities/user.entity';
-import { Repository, DataSource } from 'typeorm';
+import { Repository, DataSource, QueryRunner } from 'typeorm';
 import { BalanceType } from 'src/enums';
 import { CreateBalanceDto } from './dto/create-balance.dto';
 import { ulid } from 'ulid';
@@ -44,75 +40,73 @@ export class BalanceService {
   }
 
   //race condition test
-  async test(user: User): Promise<void> {
+  async test(auth: User): Promise<void> {
     for (let i = 0; i < 100; i++) {
       const type = i % 2 === 0 ? BalanceType.CREDIT : BalanceType.DEBIT;
-      await this.create(
-        {
-          reference: ulid(),
-          type: type,
-          amount: 1,
-          description: 'race condition test',
-        },
-        user,
-      );
+      const queryRunner = this.datasource.createQueryRunner();
+
+      try {
+        await queryRunner.connect();
+
+        await queryRunner.startTransaction();
+
+        await this.mutation(
+          {
+            reference: ulid(),
+            type: type,
+            amount: 1,
+            description: 'race condition test',
+          },
+          auth,
+          queryRunner,
+        );
+
+        await queryRunner.commitTransaction();
+      } catch (error) {
+        await queryRunner.rollbackTransaction();
+        console.error('balance transaction:', error);
+        throw new InternalServerErrorException('balance transaction error');
+      } finally {
+        await queryRunner.release();
+      }
     }
   }
 
-  async create(
+  async mutation(
     payload: CreateBalanceDto,
-    user: User,
+    auth: User,
+    queryRunner: QueryRunner,
   ): Promise<BalanceMutation> {
-    const queryRunner = this.datasource.createQueryRunner();
+    //lock balance
+    const user = await queryRunner.manager.findOneOrFail(User, {
+      where: { id: auth.id },
+      lock: { mode: 'pessimistic_write' },
+    });
 
-    try {
-      await queryRunner.connect();
+    const before = user.balance;
+    let after: number;
 
-      await queryRunner.startTransaction();
-
-      //lock balance
-      const userBalance = await queryRunner.query(
-        `SELECT balance FROM user WHERE id = '${user.id}' FOR UPDATE`,
-      );
-
-      const before = userBalance[0].balance;
-      let after: number;
-
-      if (payload.type == BalanceType.CREDIT) {
-        after = before + payload.amount;
-      } else {
-        after = before - payload.amount;
-      }
-
-      const balance = this.balanceMutationRepository.save(
-        this.balanceMutationRepository.create({
-          reference: payload.reference,
-          type: payload.type,
-          amount: payload.amount,
-          before,
-          after,
-          description: payload.description,
-          user: { id: user.id },
-        }),
-      );
-
-      //release balance
-      await queryRunner.query(
-        `UPDATE user set balance=${after} WHERE id = '${user.id}'`,
-      );
-
-      await queryRunner.commitTransaction();
-
-      return balance;
-    } catch (error) {
-      await queryRunner.rollbackTransaction();
-      if (error.code == 'ER_WARN_DATA_OUT_OF_RANGE')
-        throw new BadRequestException('insufficient balance');
-      console.error('balance transaction:', error);
-      throw new InternalServerErrorException('balance transaction error');
-    } finally {
-      await queryRunner.release();
+    if (payload.type == BalanceType.CREDIT) {
+      after = before + payload.amount;
+    } else {
+      after = before - payload.amount;
     }
+
+    const balance = await queryRunner.manager.save(BalanceMutation, {
+      reference: payload.reference,
+      type: payload.type,
+      amount: payload.amount,
+      before,
+      after,
+      description: payload.description,
+      user: { id: user.id },
+    });
+
+    //unlock balance
+    Object.assign(user, { balance: after });
+    await queryRunner.manager.save(user);
+
+    return balance;
   }
 
   find(user: User): Promise<BalanceMutation[]> {
