@@ -32,52 +32,44 @@ export class CartService {
     });
   }
 
-  async getAll(user: User) {
-    return await this.cartRepository
+  async getAll(
+    user: User,
+    is_selected = false,
+    for_checkout = false,
+  ): Promise<CartInterface[]> {
+    const carts = this.cartRepository
       .createQueryBuilder('cart')
       .leftJoin('cart.product', 'product')
       .leftJoin('cart.variant', 'variant')
-      .where('cart.user_id = :user', { user: user.id })
-      .select([
-        'cart.id as id',
-        'product.id as product_id',
-        'cart.is_checked as is_checked',
-        'product.slug as slug',
-        'IF(variant.id, CONCAT(product.name, " - ", variant.name), product.name ) as name',
-        'IF(variant.id, variant.stock, product.stock ) as stock',
-        'IF(variant.id, variant.price, product.price ) as price',
-        'cart.qty as qty',
-        'IF(variant.id, variant.price*cart.qty, product.price*cart.qty) as subtotal',
-        'cart.note as note',
-      ])
-      .getRawMany();
-  }
+      .where('cart.user_id = :user', { user: user.id });
 
-  async getSelected(user: User): Promise<CartInterface[]> {
-    return await this.cartRepository
-      .createQueryBuilder('cart')
-      .leftJoin('cart.product', 'product')
-      .leftJoin('cart.variant', 'variant')
-      .where('cart.user_id = :user and is_checked = true', { user: user.id })
-      .select([
-        'cart.id as id',
+    if (is_selected) carts.andWhere('is_checked = true');
+
+    let select = [
+      'cart.id as id',
+      'cart.is_checked as is_checked',
+      'product.slug as slug',
+      'IF(variant.id, CONCAT(product.name, " - ", variant.name), product.name ) as name',
+      'IF(variant.id, variant.stock, product.stock ) as stock',
+      'IF(variant.id, variant.price, product.price ) as price',
+      'cart.qty as qty',
+      'IF(variant.id, variant.price*cart.qty, product.price*cart.qty) as subtotal',
+      'cart.note as note',
+    ];
+
+    if (for_checkout) {
+      select = select.concat([
         'product.id as product_id',
         'variant.id as variant_id',
-        'cart.is_checked as is_checked',
-        'product.slug as slug',
-        'IF(variant.id, CONCAT(product.name, " - ", variant.name), product.name ) as name',
-        'IF(variant.id, variant.stock, product.stock ) as stock',
-        'IF(variant.id, variant.price, product.price ) as price',
         'IF(variant.id, variant.weight, product.weight) as weight',
         'IF(variant.id, variant.height, product.height) as height',
         'IF(variant.id, variant.width, product.width) as width',
         'IF(variant.id, variant.length, product.length) as length',
         'IF(variant.id, variant.reward, product.reward) as reward',
-        'cart.qty as qty',
-        'IF(variant.id, variant.price*cart.qty, product.price*cart.qty) as subtotal',
-        'cart.note as note',
-      ])
-      .getRawMany();
+      ]);
+    }
+
+    return await carts.select(select).getRawMany();
   }
 
   async getSummarySelected(user: User): Promise<CartSummaryInterface> {
@@ -153,8 +145,6 @@ export class CartService {
     updateAddressDto: UpdateCartDto,
     user: User,
   ): Promise<Cart> {
-    console.log(updateAddressDto);
-
     const cart = await this.findOne({ id: id, user: { id: user.id } });
 
     if (!cart) {

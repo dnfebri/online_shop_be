@@ -21,7 +21,7 @@ import {
 } from 'src/enums';
 import { BalanceService } from '../balance/balance.service';
 import { AddressService } from '../address/address.service';
-// import { SettingService } from 'src/core/setting/setting.service';
+import { SettingService } from 'src/core/setting/setting.service';
 import { CartInterface } from '../cart/cart.interface';
 import { XenditService } from 'src/vendor/xendit/xendit.service';
 import { XenditVirtualAccountPayload } from 'src/vendor/xendit/intefaces';
@@ -35,14 +35,17 @@ import { ReferralService } from '../referral/referral.service';
 import { Reward } from 'src/entities/reward.entity';
 import { OrderPayment } from 'src/entities/order-payment.entity';
 import { OrderShipping } from 'src/entities/order-shipping.entity';
-// import { Product } from 'src/entities/product.entity';
-// import { ProductVariant } from 'src/entities/product-variant.entity';
+import { SETTING_SHIPPER } from 'src/shared/constants';
+import { ShipperSetting } from 'src/vendor/shipper/shipper.interface';
+import { Product } from 'src/entities/product.entity';
+import { ProductVariant } from 'src/entities/product-variant.entity';
+import { Cart } from 'src/entities/cart.entity';
 
 @Injectable()
 export class CheckoutService {
   constructor(
     private readonly userService: UsersService,
-    // private readonly settingService: SettingService,
+    private readonly settingService: SettingService,
     private readonly addressService: AddressService,
     private readonly paymentService: PaymentService,
     private readonly cartService: CartService,
@@ -57,19 +60,19 @@ export class CheckoutService {
     const payments = await this.paymentService.findMany({
       is_active: true,
     });
-    const carts = await this.cartService.getSelected(user);
+    const carts = await this.cartService.getAll(user, true);
     const address = await this.addressService.getAll(user);
 
-    // const setting: object = await this.settingService.findByKey(
-    //   'SETTING:SHIPPER',
-    // );
+    const { expeditions } = await this.settingService.findByKey<ShipperSetting>(
+      SETTING_SHIPPER,
+    );
     const { amount } = await this.cartService.getSummarySelected(user);
 
     return {
       summary: { amount },
       address,
       payments,
-      expeditions: ['instant', 'regular', 'express', 'same-day'],
+      expeditions,
       carts,
     };
   }
@@ -79,6 +82,10 @@ export class CheckoutService {
 
     const { amount, weight, height, width, length } =
       await this.cartService.getSummarySelected(user);
+
+    const { origin } = await this.settingService.findByKey<ShipperSetting>(
+      SETTING_SHIPPER,
+    );
 
     const address = await this.addressService.findOne({
       id: payload.address_id,
@@ -100,12 +107,7 @@ export class CheckoutService {
         lng: address.destination.lng,
         suburb_id: address.destination.suburb_id,
       },
-      origin: {
-        area_id: 4711,
-        lat: '-6.2195686',
-        lng: '106.8325872',
-        suburb_id: 482,
-      },
+      origin,
       limit: 100,
       page: 1,
       sort_by: ['final_price'],
@@ -238,7 +240,7 @@ export class CheckoutService {
         throw new BadRequestException('Insufficient balance');
     //end validation
 
-    const carts = await this.cartService.getSelected(user);
+    const carts = await this.cartService.getAll(user, true, true);
 
     const queryRunner = this.datasource.createQueryRunner();
 
@@ -264,6 +266,33 @@ export class CheckoutService {
       //end create order
 
       carts.forEach(async (cart: CartInterface) => {
+        //reduce product stock
+        if (cart.variant_id) {
+          const variant = await queryRunner.manager.findOneOrFail(
+            ProductVariant,
+            {
+              where: { id: cart.variant_id },
+            },
+          );
+          variant.stock -= cart.qty;
+          await queryRunner.manager.update(
+            ProductVariant,
+            { id: variant.id },
+            { stock: variant.stock },
+          );
+        } else {
+          const product = await queryRunner.manager.findOneOrFail(Product, {
+            where: { id: cart.variant_id },
+          });
+          product.stock -= cart.qty;
+          await queryRunner.manager.update(
+            Product,
+            { id: product.id },
+            { stock: product.stock },
+          );
+        }
+        //end reduce product stock
+
         //create order items
         const item = await queryRunner.manager.save(
           queryRunner.manager.create(OrderItem, {
@@ -283,25 +312,6 @@ export class CheckoutService {
         );
         //end create order items
 
-        //reduce product stock
-        // if (cart.variant_id) {
-        //   const variant = await queryRunner.manager.findOneOrFail(
-        //     ProductVariant,
-        //     {
-        //       where: { id: cart.variant_id },
-        //     },
-        //   );
-        //   variant.stock -= item.qty;
-        //   await queryRunner.manager.save(variant);
-        // } else {
-        //   const product = await queryRunner.manager.findOneOrFail(Product, {
-        //     where: { id: cart.product_id },
-        //   });
-        //   product.stock -= item.qty;
-        //   await queryRunner.manager.save(product);
-        // }
-        //end reduce product stock
-
         //referral depth level, default 5
         const referral = await this.referralService.rootTree(
           user.referral_code,
@@ -316,17 +326,14 @@ export class CheckoutService {
               },
             });
 
-            await queryRunner.manager.save(
-              queryRunner.manager.create(Reward, {
-                level: referral.level,
-                amount:
-                  (item.amount * item.reward['lvl' + referral.level]) / 100,
-                order_item: item,
-                status: RewardStatus.NEW,
-                user: { id: parent_user?.id },
-                user_referral: { id: user.id },
-              }),
-            );
+            await queryRunner.manager.insert(Reward, {
+              level: referral.level,
+              amount: (item.amount * item.reward['lvl' + referral.level]) / 100,
+              order_item: item,
+              status: RewardStatus.NEW,
+              user: { id: parent_user?.id },
+              user_referral: { id: user.id },
+            });
           }
           //end create reward
         });
@@ -378,67 +385,58 @@ export class CheckoutService {
       }
 
       //create order payment
-      await queryRunner.manager.save(
-        queryRunner.manager.create(OrderPayment, {
-          name: payment.name,
-          provider: payment.provider,
-          code: payment.code,
-          fee: payment_fee,
-          action: payment_action,
-          status:
-            payment.provider == PaymentProvider.BALANCE
-              ? PaymentStatus.PAID
-              : PaymentStatus.PENDING,
-          order,
-        }),
-      );
+      await queryRunner.manager.insert(OrderPayment, {
+        name: payment.name,
+        provider: payment.provider,
+        code: payment.code,
+        fee: payment_fee,
+        action: payment_action,
+        status:
+          payment.provider == PaymentProvider.BALANCE
+            ? PaymentStatus.PAID
+            : PaymentStatus.PENDING,
+        order,
+      });
       //end create order payment
 
       //create shipping info
-      await queryRunner.manager.save(
-        queryRunner.manager.create(OrderShipping, {
-          is_cod: false,
-          payload: {
-            consignee: {
-              name: address.receiver,
-              phone_number: address.phone,
-            },
-            consigner: {
-              name: 'Manger Care',
-              phone_number: '62852280038095',
-            },
-            courier: {
-              cod: false,
-              rate_id: courier.rate_id,
-              use_insurance: payload.use_insurance,
-            },
-            origin: {
-              area_id: 4711,
-              lat: '-6.2195686',
-              lng: '106.8325872',
-              suburb_id: 482,
-            },
-            destination: {
-              address: address.destination.address,
-              area_id: address.destination.area_id,
-              lat: address.destination.lat,
-              lng: address.destination.lng,
-              direction: address.destination.direction,
-            },
-            coverage: 'domestic',
-            external_id: order.invoice,
-            payment_type: 'postpay',
+      const { origin, consigner } =
+        await this.settingService.findByKey<ShipperSetting>(SETTING_SHIPPER);
+
+      await queryRunner.manager.insert(OrderShipping, {
+        is_cod: false,
+        payload: {
+          consignee: {
+            name: address.receiver,
+            phone_number: address.phone,
           },
-          is_insurance: payload.use_insurance,
-          fee: courier.total_price,
-          insurance_fee: courier.insurance_fee,
-          order,
-        }),
-      );
+          consigner,
+          courier: {
+            cod: false,
+            rate_id: courier.rate_id,
+            use_insurance: payload.use_insurance,
+          },
+          origin,
+          destination: {
+            address: address.destination.address,
+            area_id: address.destination.area_id,
+            lat: address.destination.lat,
+            lng: address.destination.lng,
+            direction: address.destination.direction,
+          },
+          coverage: 'domestic',
+          external_id: order.invoice,
+          payment_type: 'postpay',
+        },
+        is_insurance: payload.use_insurance,
+        fee: courier.total_price,
+        insurance_fee: courier.insurance_fee,
+        order,
+      });
       //end create shipping info
 
       //delete all cart
-      // await queryRunner.manager.delete(Cart, { user: { id: user.id } });
+      await queryRunner.manager.delete(Cart, { user: { id: user.id } });
 
       await queryRunner.commitTransaction();
 

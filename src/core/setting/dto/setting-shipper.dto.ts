@@ -7,4 +7,30 @@ export class SettingShipperDto {
   })
   @IsNotEmpty()
   'x-api-key': string;
+
+  @ApiProperty({
+    example: ['instant', 'regular', 'express', 'same-day'],
+  })
+  @IsNotEmpty()
+  expeditions: object;
+
+  @ApiProperty({
+    example: {
+      name: 'Manger Care',
+      phone_number: '0812345678',
+    },
+  })
+  @IsNotEmpty()
+  consigner: object;
+
+  @ApiProperty({
+    example: {
+      area_id: 4711,
+      lat: '-6.2195686',
+      lng: '106.8325872',
+      suburb_id: 482,
+    },
+  })
+  @IsNotEmpty()
+  origin: object;
 }

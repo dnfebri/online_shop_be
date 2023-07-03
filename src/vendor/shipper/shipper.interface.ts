@@ -1,5 +1,16 @@
 export interface ShipperSetting {
   'x-api-key': string;
+  expeditions: object;
+  consigner: {
+    name: string;
+    phone_number: string;
+  };
+  origin: {
+    area_id: number;
+    lat: string;
+    lng: string;
+    suburb_id: number;
+  };
 }
 
 export interface ShipperPricingPayload {
