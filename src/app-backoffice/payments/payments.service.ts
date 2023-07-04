@@ -28,6 +28,16 @@ export class PaymentsService {
     }
   }
 
+  async findMany(condition?: EntityCondition<Payment>): Promise<Payment[]> {
+    try {
+      return await this.paymentRepository.find({
+        where: condition,
+      });
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
+
   async findManyWithPagination(
     paginationOptions: IPaginationOptions,
   ): Promise<Payment[]> {

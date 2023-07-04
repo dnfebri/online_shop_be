@@ -26,23 +26,17 @@ export class OrderPayment extends EntityHelper {
   @Column({ unsigned: true })
   fee: number;
 
-  @Column({ unsigned: true })
-  order_amount: number;
-
-  @Column({ unsigned: true })
-  total_amount: number;
-
   @Column({ type: 'enum', enum: PaymentStatus, default: PaymentStatus.PENDING })
   status: PaymentStatus;
 
-  @Column()
+  @Column({ default: () => 'DATE_ADD(CURRENT_TIMESTAMP() , INTERVAL 24 HOUR)' })
   expired_at: Date;
 
   @Column({ type: 'json', nullable: true })
-  response: null;
+  action: object;
 
   @Column({ type: 'json', nullable: true })
-  callback: null;
+  callback: object;
 
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;

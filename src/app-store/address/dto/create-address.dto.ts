@@ -14,7 +14,7 @@ export class CreateAddressDto {
   @IsNotEmpty()
   phone: string;
 
-  @ApiProperty({ example: 482 })
+  @ApiProperty({ example: 4711 })
   @IsNotEmpty()
   area_id: number;
 
@@ -26,11 +26,11 @@ export class CreateAddressDto {
   @IsNotEmpty()
   direction: string;
 
-  @ApiProperty({ example: '-6.123123123' })
+  @ApiProperty({ example: '-6.2195686' })
   @IsNotEmpty()
   lat: string;
 
-  @ApiProperty({ example: '104.12312312' })
+  @ApiProperty({ example: '106.8325872' })
   @IsNotEmpty()
   lng: string;
 }

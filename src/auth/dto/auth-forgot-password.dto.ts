@@ -1,11 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail } from 'class-validator';
-import { Transform } from 'class-transformer';
-import { lowerCaseTransformer } from 'src/shared/transformers/lower-case.transformer';
+import { IsNotEmpty } from 'class-validator';
 
 export class AuthForgotPasswordDto {
-  @ApiProperty({ example: 'test@example.com' })
-  @Transform(lowerCaseTransformer)
-  @IsEmail()
-  email: string;
+  @ApiProperty({ example: '08111111' })
+  @IsNotEmpty()
+  phone: string;
 }

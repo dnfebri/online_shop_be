@@ -40,7 +40,9 @@ export class ProductService {
     return product;
   }
 
-  async findFiltered(filter: Partial<FilterProductDto>): Promise<Product[]> {
+  async findFiltered(
+    filter: Partial<FilterProductDto>,
+  ): Promise<[Product[], number]> {
     const page = filter.page ?? 1;
     const limit = filter.limit ?? 10;
 
@@ -99,6 +101,8 @@ export class ProductService {
       product.orderBy('product.id', 'DESC');
     }
 
-    return await product.getMany();
+    const [data, count] = await product.getManyAndCount();
+
+    return [data, count];
   }
 }

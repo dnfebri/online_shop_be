@@ -24,7 +24,7 @@ import { CreateProductVariantDto } from './dto/create-product-variants.dto';
 import { AuthGuard } from '@nestjs/passport';
 import { ProductVariant } from 'src/entities/product-variant.entity';
 
-@ApiTags('Backoffice Product Variants')
+@ApiTags('Product Variants')
 @ApiBearerAuth()
 @UseGuards(AuthGuard('admin'))
 @Controller({

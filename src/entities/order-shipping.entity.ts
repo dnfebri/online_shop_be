@@ -14,25 +14,25 @@ export class OrderShipping extends EntityHelper {
   id: number;
 
   @Column({ unique: true, nullable: true })
-  waybill: string;
+  reference_id: string;
+
+  @Column({ default: false })
+  is_cod: boolean;
+
+  @Column({ nullable: true })
+  fee: number;
 
   @Column()
-  receiver: string;
+  is_insurance: boolean;
 
-  @Column()
-  phone: string;
-
-  @Column({ type: 'json', nullable: true })
-  courier: string;
+  @Column({ nullable: true })
+  insurance_fee: number;
 
   @Column({ type: 'json', nullable: true })
-  origin: string;
+  payload: object;
 
   @Column({ type: 'json', nullable: true })
-  destination: string;
-
-  @Column({ type: 'json', nullable: true })
-  logs: string;
+  tracking_logs: object;
 
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;

@@ -1,7 +1,7 @@
 import { HttpService } from '@nestjs/axios';
 import { Injectable, Logger } from '@nestjs/common';
 import {
-  EasywaAuth,
+  EasywaSetting,
   EasywaResponse,
   EasywaResponseCheckNumber,
   EasywaResponseSendGroup,
@@ -26,10 +26,10 @@ export class EasywaService {
     private readonly settingService: SettingService,
   ) {}
 
-  private async getCredentials(): Promise<EasywaAuth> {
+  private async getCredentials(): Promise<EasywaSetting> {
     try {
       const { email, 'secret-key': secretKey } =
-        await this.settingService.findByKey<EasywaAuth>(this.KEY);
+        await this.settingService.findByKey<EasywaSetting>(this.KEY);
       return { email, 'secret-key': secretKey };
     } catch (error) {
       this.logger.error(error?.message ?? 'Error when getting the API key');

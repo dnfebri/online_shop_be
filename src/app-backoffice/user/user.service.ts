@@ -9,6 +9,9 @@ import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { Repository } from 'typeorm';
 import { UpdateUserDto } from './dto/update-user-backoffice.dto';
+import { CreateUserDto } from './dto/create-user-backoffice.dto';
+import { generateRandomString } from 'src/shared/utils/random-string';
+import { NullableType } from 'src/shared/types/nullable.type';
 
 @Injectable()
 export class UserService {
@@ -29,6 +32,36 @@ export class UserService {
     }
   }
 
+  async create(data: CreateUserDto): Promise<User> {
+    const existingUserEmail = await this.userBackofficeRepository.findOne({
+      where: {
+        email: data.email.toString(),
+      },
+      withDeleted: true,
+    });
+
+    if (existingUserEmail && existingUserEmail.id) {
+      throw new ConflictException('Email already exists');
+    }
+
+    const existingUserPhone = await this.userBackofficeRepository.findOne({
+      where: {
+        phone: data.phone,
+      },
+      withDeleted: true,
+    });
+    if (existingUserPhone && existingUserPhone.id) {
+      throw new ConflictException('Phone already exists');
+    }
+
+    return await this.userBackofficeRepository.save(
+      this.userBackofficeRepository.create({
+        ...data,
+        referral_code: await this.generateReferral(),
+      }),
+    );
+  }
+
   async findById(condition: EntityCondition<User>) {
     const user = await this.userBackofficeRepository.findOne({
       where: condition,
@@ -38,6 +71,12 @@ export class UserService {
     }
     return await this.userBackofficeRepository.findOne({
       where: condition,
+    });
+  }
+
+  findOne(fields: EntityCondition<User>): Promise<NullableType<User>> {
+    return this.userBackofficeRepository.findOne({
+      where: fields,
     });
   }
 
@@ -84,5 +123,20 @@ export class UserService {
     } catch (error) {
       throw new InternalServerErrorException();
     }
+  }
+
+  private async generateReferral(): Promise<string> {
+    let isUnique = false;
+    let referral_code = '';
+    while (!isUnique) {
+      referral_code = generateRandomString(10);
+      const user = await this.findOne({
+        referral_code,
+      });
+
+      if (!user) isUnique = true;
+    }
+
+    return referral_code;
   }
 }

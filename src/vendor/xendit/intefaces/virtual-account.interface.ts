@@ -248,7 +248,7 @@ export interface XenditVirtualAccountPayment {
   /**
    * ID of the Virtual Account that was paid.
    */
-  callback_virtual_account_id: string;
+  callback_virtual_account_id?: string;
 
   /**
    * External ID of the Virtual Account.

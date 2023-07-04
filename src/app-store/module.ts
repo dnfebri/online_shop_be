@@ -8,16 +8,31 @@ import { ReferralModule } from './referral/referral.module';
 import { RegionModule } from './region/region.module';
 import { UsersModule } from './user/user.module';
 import { WithdrawModule } from './withdraw/withdraw.module';
+import { CheckoutModule } from './checkout/checkout.module';
+import { OrderModule } from './order/order.module';
+import { OrderItemModule } from './order-item/order-item.module';
+import { OrderPaymentModule } from './order-payment/order-payment.module';
+import { OrderShippingModule } from './order-shipping/order-shipping.module';
+import { MembershipModule } from './membership/membership.module';
+import { PaymentModule } from './payment/payment.module';
 
-export const storeModule = [
+export const StoreModules = [
+  RegionModule,
   AddressModule,
-  BalanceModule,
-  CartModule,
-  CategoryModule,
   ProductModule,
+  CartModule,
+  CheckoutModule,
+  OrderModule,
+  MembershipModule,
+  BalanceModule,
+  WithdrawModule,
+
+  CategoryModule,
   ProductVariantModule,
   ReferralModule,
-  RegionModule,
   UsersModule,
-  WithdrawModule,
+  OrderItemModule,
+  OrderPaymentModule,
+  OrderShippingModule,
+  PaymentModule,
 ];

@@ -45,6 +45,22 @@ export class Product extends EntityHelper {
   is_active: boolean;
 
   @Expose({ groups: ['admin'] })
+  @Column({ unsigned: true })
+  weight: number;
+
+  @Expose({ groups: ['admin'] })
+  @Column({ unsigned: true })
+  height: number;
+
+  @Expose({ groups: ['admin'] })
+  @Column({ unsigned: true })
+  length: number;
+
+  @Expose({ groups: ['admin'] })
+  @Column({ unsigned: true })
+  width: number;
+
+  @Expose({ groups: ['admin'] })
   @Column({ type: 'json', nullable: true })
   reward: object;
 

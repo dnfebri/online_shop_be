@@ -9,6 +9,7 @@ import { UpdateCartDto } from './dto/update-cart.dto';
 import { ProductService } from '../product/prodcut.service';
 import { ProductVariantService } from '../product-variant/product-variant.service';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
+import { CartInterface, CartSummaryInterface } from './cart.interface';
 
 @Injectable()
 export class CartService {
@@ -19,35 +20,83 @@ export class CartService {
     private productVariantService: ProductVariantService,
   ) {}
 
+  count(fields: EntityCondition<Cart>): Promise<NullableType<number>> {
+    return this.cartRepository.count({
+      where: fields,
+    });
+  }
+
   findOne(fields: EntityCondition<Cart>): Promise<NullableType<Cart>> {
     return this.cartRepository.findOne({
       where: fields,
     });
   }
 
-  async getAll(user: User): Promise<Cart[]> {
-    return await this.cartRepository
+  async getAll(
+    user: User,
+    is_selected = false,
+    for_checkout = false,
+  ): Promise<CartInterface[]> {
+    const carts = this.cartRepository
       .createQueryBuilder('cart')
       .leftJoin('cart.product', 'product')
       .leftJoin('cart.variant', 'variant')
-      .where('cart.user_id = :user', { user: user.id })
+      .where('cart.user_id = :user', { user: user.id });
+
+    if (is_selected) carts.andWhere('is_checked = true');
+
+    let select = [
+      'cart.id as id',
+      'cart.is_checked as is_checked',
+      'product.slug as slug',
+      'IF(variant.id, CONCAT(product.name, " - ", variant.name), product.name ) as name',
+      'IF(variant.id, variant.stock, product.stock ) as stock',
+      'IF(variant.id, variant.price, product.price ) as price',
+      'cart.qty as qty',
+      'IF(variant.id, variant.price*cart.qty, product.price*cart.qty) as subtotal',
+      'cart.note as note',
+    ];
+
+    if (for_checkout) {
+      select = select.concat([
+        'product.id as product_id',
+        'variant.id as variant_id',
+        'IF(variant.id, variant.weight, product.weight) as weight',
+        'IF(variant.id, variant.height, product.height) as height',
+        'IF(variant.id, variant.width, product.width) as width',
+        'IF(variant.id, variant.length, product.length) as length',
+        'IF(variant.id, variant.reward, product.reward) as reward',
+      ]);
+    }
+
+    return await carts.select(select).getRawMany();
+  }
+
+  async getSummarySelected(user: User): Promise<CartSummaryInterface> {
+    const result = await this.cartRepository
+      .createQueryBuilder('cart')
+      .leftJoin('cart.product', 'product')
+      .leftJoin('cart.variant', 'variant')
+      .where('cart.user_id = :user and is_checked = true', { user: user.id })
       .select([
-        'cart.id as id',
-        'cart.is_checked as is_checked',
-        'product.slug as slug',
-        'IF(variant.id, CONCAT(product.name, " - ", variant.name), product.name ) as name',
-        'IF(variant.id, variant.stock, product.stock ) as stock',
-        'IF(variant.id, variant.price, product.price ) as price',
-        'cart.qty as qty',
-        'IF(variant.id, variant.price*cart.qty, product.price*cart.qty) as subtotal',
-        'cart.note as note',
+        'CAST(SUM(IF(variant.id, variant.price*cart.qty, product.price*cart.qty)) AS DECIMAL) as amount',
+        'sum(IF(variant.id, variant.weight/1000*cart.qty, product.weight/1000*cart.qty)) as weight',
+        'sum(IF(variant.id, variant.height*cart.qty, product.height*cart.qty)) as height',
+        'sum(IF(variant.id, variant.width*cart.qty, product.width*cart.qty)) as width',
+        'sum(IF(variant.id, variant.length*cart.qty, product.length*cart.qty)) as length',
       ])
-      .getRawMany();
+      .getRawOne();
+
+    result.amount = Number(result.amount);
+    result.weight = Number(result.weight);
+    result.height = Number(result.height);
+    result.width = Number(result.width);
+    result.length = Number(result.length);
+
+    return result;
   }
 
   async create(createCartDto: CreateCartDto, user: User): Promise<Cart> {
-    console.log(createCartDto);
-
     const product = await this.productService.findOne({
       id: createCartDto.product_id,
       is_active: true,
@@ -96,8 +145,6 @@ export class CartService {
     updateAddressDto: UpdateCartDto,
     user: User,
   ): Promise<Cart> {
-    console.log(updateAddressDto);
-
     const cart = await this.findOne({ id: id, user: { id: user.id } });
 
     if (!cart) {

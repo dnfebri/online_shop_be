@@ -22,6 +22,7 @@ import { SessionUser } from 'src/shared/decorators/user.decorator';
 import { OtpDto } from './dto/otp.dto';
 import { AuthUserGuard } from 'src/shared/guards/auth.guard';
 import { AuthUserLoginDto } from './dto/auth-user-login.dto';
+import { HashDTO } from './dto/hash.dto';
 
 @ApiTags('Auth User')
 @Controller({
@@ -41,6 +42,18 @@ export class AuthUserController {
   ): Promise<OkResponse<string>> {
     return okTransform(
       await this.service.register(createUserDto),
+      'We have already send OTP for activation',
+      HttpStatus.CREATED,
+    );
+  }
+
+  @Post('/confirm/resend')
+  @HttpCode(HttpStatus.OK)
+  async confirmResendOTP(
+    @Body() payload: HashDTO,
+  ): Promise<OkResponse<string>> {
+    return okTransform(
+      await this.service.confirmationResendOTP(payload.hash),
       'We have already send OTP for activation',
       HttpStatus.CREATED,
     );
@@ -71,8 +84,20 @@ export class AuthUserController {
     @Body() forgotPasswordDto: AuthForgotPasswordDto,
   ): Promise<OkResponse<string>> {
     return okTransform(
-      await this.service.forgotPassword(forgotPasswordDto.email),
-      'We have already send verification link',
+      await this.service.forgotPassword(forgotPasswordDto.phone),
+      'We have already send OTP Code',
+    );
+  }
+
+  @Post('/forgot/password/resend')
+  @HttpCode(HttpStatus.OK)
+  async forgotPasswordResendOTP(
+    @Body() payload: HashDTO,
+  ): Promise<OkResponse<string>> {
+    return okTransform(
+      await this.service.confirmationResendOTP(payload.hash),
+      'We have already send OTP',
+      HttpStatus.CREATED,
     );
   }
 

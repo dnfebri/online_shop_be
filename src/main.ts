@@ -13,12 +13,13 @@ import { AllConfigType } from './shared/config/config.type';
 import helmet from 'helmet';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { HttpExceptionFilter } from './shared/filters/exception.filter';
-import { backofficeModules } from './app-backoffice/module';
-import { storeModule } from './app-store/module';
-import { AuthModule } from './auth/auth.module';
+import { BackofficeModules } from './app-backoffice/module';
+import { StoreModules } from './app-store/module';
 import { AuthFacebookModule } from './auth-socials/auth-facebook/auth-facebook.module';
 import { AuthAppleModule } from './auth-socials/auth-apple/auth-apple.module';
 import { AuthGoogleModule } from './auth-socials/auth-google/auth-google.module';
+import * as basicAuth from 'express-basic-auth';
+import { AuthUserModule } from './auth/auth-user.module';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -48,33 +49,19 @@ async function bootstrap() {
     }),
   );
 
-  // Auth Swagger
-  SwaggerModule.setup(
-    'docs/auth',
-    app,
-    SwaggerModule.createDocument(
-      app,
-      new DocumentBuilder()
-        .setTitle('API Auth')
-        .setDescription('API Auth docs')
-        .setVersion('1.0')
-        .addBearerAuth()
-        .build(),
-      {
-        include: [
-          AuthModule,
-          AuthFacebookModule,
-          AuthAppleModule,
-          AuthGoogleModule,
-        ],
-      },
-    ),
-    {
-      swaggerOptions: {
-        persistAuthorization: true,
-      },
-    },
-  );
+  // Swagger AUth
+  if (process.env.NODE_ENV !== 'development') {
+    app.use(
+      ['/docs'],
+      basicAuth({
+        challenge: true,
+        realm: 'Swagger',
+        users: {
+          admin: String(process.env.SWAGGER_SECRET),
+        },
+      }),
+    );
+  }
 
   // Store Swagger
   SwaggerModule.setup(
@@ -88,7 +75,15 @@ async function bootstrap() {
         .setVersion('1.0')
         .addBearerAuth()
         .build(),
-      { include: [...storeModule] },
+      {
+        include: [
+          AuthUserModule,
+          AuthFacebookModule,
+          AuthAppleModule,
+          AuthGoogleModule,
+          ...StoreModules,
+        ],
+      },
     ),
     {
       swaggerOptions: {
@@ -110,7 +105,7 @@ async function bootstrap() {
         .addBearerAuth()
         .build(),
       {
-        include: [...backofficeModules],
+        include: BackofficeModules,
       },
     ),
     {

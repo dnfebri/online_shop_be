@@ -1,14 +1,13 @@
 import { Expose } from 'class-transformer';
 import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
 import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
-import { PaymentProvider } from 'src/enums';
+import { PaymentGroup, PaymentProvider } from 'src/enums';
 
 @Entity()
 export class Payment extends EntityHelper {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Expose({ groups: ['admin'] })
   @Column()
   name: string;
 
@@ -16,24 +15,23 @@ export class Payment extends EntityHelper {
   @Column('enum', { enum: PaymentProvider })
   provider: PaymentProvider;
 
+  @Column('enum', { enum: PaymentGroup })
+  group: PaymentGroup;
+
   @Expose({ groups: ['admin'] })
-  @Column()
+  @Column({ nullable: true })
   code: string;
 
-  @Expose({ groups: ['admin'] })
-  @Column()
+  @Column({ unsigned: true })
   fee_flat: number;
 
-  @Expose({ groups: ['admin'] })
-  @Column()
+  @Column('float', { unsigned: true })
   fee_percentage: number;
 
-  @Expose({ groups: ['admin'] })
-  @Column({ default: 0 })
+  @Column({ default: 0, unsigned: true })
   min_amount: number;
 
-  @Expose({ groups: ['admin'] })
-  @Column({ default: 100000 })
+  @Column({ default: 100000, unsigned: true })
   max_amount: number;
 
   @Expose({ groups: ['admin'] })

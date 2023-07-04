@@ -24,7 +24,7 @@ import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { AuthGuard } from '@nestjs/passport';
 import { CreateOrderDto } from './dto/create-orders.dto';
 
-@ApiTags('Backoffice Orders')
+@ApiTags('Orders')
 @ApiBearerAuth()
 @UseGuards(AuthGuard('admin'))
 @Controller({

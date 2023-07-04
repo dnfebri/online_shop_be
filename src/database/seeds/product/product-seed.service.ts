@@ -18,7 +18,7 @@ export class ProductSeedService {
     const description =
       'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Tortor at risus viverra adipiscing at in tellus integer. Dignissim sodales ut eu sem integer vitae justo. Semper risus in hendrerit gravida rutrum. Libero volutpat sed cras ornare arcu dui. Blandit aliquam etiam erat velit scelerisque in dictum. Justo laoreet sit amet cursus sit amet dictum sit. Varius sit amet mattis vulputate. Viverra ipsum nunc aliquet bibendum enim facilisis gravida neque convallis. Faucibus et molestie ac feugiat. Morbi enim nunc faucibus a pellentesque sit. Adipiscing elit duis tristique sollicitudin nibh sit amet commodo nulla. Id velit ut tortor pretium viverra suspendisse.';
 
-    const reward = { lvl1: 5, lvl2: 4, lvl3: 3, lvl4: 2, lvl5: 1 };
+    const reward = { lvl1: 5, lvl2: 8, lvl3: 6, lvl4: 4, lvl5: 2 };
 
     if (!countProduct) {
       await this.repository.save(
@@ -32,6 +32,10 @@ export class ProductSeedService {
             stock: 100,
             description: description,
             is_active: true,
+            weight: 500,
+            height: 5,
+            width: 5,
+            length: 5,
             reward: reward,
             category: { id: 2 },
           },
@@ -44,6 +48,10 @@ export class ProductSeedService {
             stock: 100,
             description: description,
             is_active: true,
+            weight: 500,
+            height: 5,
+            width: 5,
+            length: 5,
             reward: reward,
             category: { id: 2 },
           },
@@ -56,6 +64,10 @@ export class ProductSeedService {
             stock: 100,
             description: description,
             is_active: true,
+            weight: 500,
+            height: 5,
+            width: 5,
+            length: 5,
             reward: reward,
             category: { id: 2 },
           },
@@ -64,10 +76,14 @@ export class ProductSeedService {
             sku: 'MG-P-004',
             name: 'Automotive Shampoo',
             slug: 'automotive-shampoo',
-            price: 130000,
+            price: 110000,
             stock: 100,
             description: description,
             is_active: true,
+            weight: 500,
+            height: 5,
+            width: 5,
+            length: 5,
             reward: reward,
             category: { id: 2 },
           },
@@ -81,6 +97,10 @@ export class ProductSeedService {
             description: description,
             is_active: true,
             reward: reward,
+            weight: 500,
+            height: 5,
+            width: 5,
+            length: 5,
             category: { id: 2 },
           },
           {
@@ -93,6 +113,10 @@ export class ProductSeedService {
             description: description,
             is_active: true,
             reward: reward,
+            weight: 500,
+            height: 5,
+            width: 5,
+            length: 5,
             category: { id: 2 },
           },
           {
@@ -105,6 +129,10 @@ export class ProductSeedService {
             description: description,
             is_active: true,
             reward: reward,
+            weight: 500,
+            height: 5,
+            width: 5,
+            length: 5,
             category: { id: 2 },
           },
         ]),

@@ -44,7 +44,6 @@ export type FacebookConfig = {
 };
 
 export type FileConfig = {
-  driver: string;
   accessKeyId?: string;
   secretAccessKey?: string;
   awsDefaultS3Bucket?: string;

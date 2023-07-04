@@ -40,18 +40,22 @@ export class Order extends EntityHelper {
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
 
-  @OneToOne(() => OrderPayment, (payment) => payment.order)
+  @OneToOne(() => OrderPayment, (payment) => payment.order, { nullable: true })
   payment: OrderPayment;
 
-  @OneToOne(() => OrderShipping, (shipping) => shipping.order)
+  @OneToOne(() => OrderShipping, (shipping) => shipping.order, {
+    nullable: true,
+  })
   shipping: OrderShipping;
 
   @ManyToOne(() => User, (user) => user.orders, { nullable: false })
   user: User;
 
-  @OneToMany(() => OrderItem, (orderItem) => orderItem.order)
+  @OneToMany(() => OrderItem, (orderItem) => orderItem.order, {
+    nullable: true,
+  })
   order_items: OrderItem[];
 
-  @OneToMany(() => OrderLog, (orderLog) => orderLog.order)
+  @OneToMany(() => OrderLog, (orderLog) => orderLog.order, { nullable: true })
   order_logs: OrderLog[];
 }

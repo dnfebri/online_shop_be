@@ -52,7 +52,7 @@ export class OTPEntity {
   @Exclude({ toPlainOnly: true })
   otp_secret: string | null;
 
-  @Column({ type: Number, nullable: true })
+  @Column({ type: Number, nullable: true, default: 1 })
   @Exclude({ toPlainOnly: true })
   otp_counter: number | null;
 }

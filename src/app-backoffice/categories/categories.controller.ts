@@ -25,7 +25,7 @@ import { NullableType } from 'src/shared/types/nullable.type';
 import { Category } from 'src/entities/category.entity';
 
 @ApiBearerAuth()
-@ApiTags('Backoffice Categories')
+@ApiTags('Categories')
 @UseGuards(AuthGuard('user'))
 @Controller({
   version: '1',

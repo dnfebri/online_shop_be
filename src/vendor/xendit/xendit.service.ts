@@ -7,7 +7,7 @@ import { SettingService } from 'src/core/setting/setting.service';
 import { SETTING_XENDIT } from 'src/shared/constants';
 import { XenditEndpoint } from './endpoint.enum';
 import {
-  XenditAuth,
+  XenditSetting,
   XenditBalance,
   XenditError,
   XenditVirtualAccount,
@@ -20,6 +20,8 @@ import {
 import {
   XenditQRCode,
   XenditQRCodePayload,
+  XenditQRCodePayment,
+  XenditQRCodeRefund,
 } from './intefaces/qrcode.interface';
 
 @Injectable()
@@ -35,13 +37,26 @@ export class XenditService {
 
   private async getAuthorization(): Promise<string> {
     try {
-      const { apiKey } = await this.settingService.findByKey<XenditAuth>(
+      const { apiKey } = await this.settingService.findByKey<XenditSetting>(
         this.KEY,
       );
       return `Basic ${Buffer.from(`${apiKey}:`).toString('base64')}`;
     } catch (error) {
       this.logger.error(error?.message ?? 'Error when getting the API key');
       return Promise.reject('Unable to retrieve the API key');
+    }
+  }
+
+  async validateCallback(token: string): Promise<boolean> {
+    try {
+      const { callbackToken } =
+        await this.settingService.findByKey<XenditSetting>(this.KEY);
+      return callbackToken === token;
+    } catch (error) {
+      this.logger.error(
+        error?.message ?? 'Error when getting the Callback Token',
+      );
+      return Promise.reject('Unable to retrieve the Callback Token');
     }
   }
 
@@ -125,5 +140,17 @@ export class XenditService {
       `${XenditEndpoint.RETAIL}`,
       payload,
     );
+  }
+
+  static isXenditQRCodePayment(
+    data: XenditQRCodePayment | XenditQRCodeRefund,
+  ): data is XenditQRCodePayment {
+    return (data as XenditQRCodePayment).payment_detail !== undefined;
+  }
+
+  static isXenditQRCodeRefund(
+    data: XenditQRCodePayment | XenditQRCodeRefund,
+  ): data is XenditQRCodeRefund {
+    return (data as XenditQRCodeRefund).refunded_at !== undefined;
   }
 }

@@ -9,7 +9,6 @@ import {
   JoinColumn,
   OneToMany,
 } from 'typeorm';
-import * as bcrypt from 'bcryptjs';
 import {
   AuditTrail,
   DeletedTrail,
@@ -17,6 +16,7 @@ import {
 } from 'src/shared/utils/entity-helper';
 import { AdminRole } from './admin-role.entity';
 import { AdminActivity } from './admin-activity.entity';
+import { make } from 'src/shared/utils/hash';
 
 @Entity()
 export class Admin extends EntityHelper {
@@ -40,10 +40,9 @@ export class Admin extends EntityHelper {
 
   @BeforeInsert()
   @BeforeUpdate()
-  async setPassword() {
+  setPassword() {
     if (this.previousPassword !== this.password && this.password) {
-      const salt = await bcrypt.genSalt();
-      this.password = await bcrypt.hash(this.password, salt);
+      this.password = make(this.password);
     }
   }
 

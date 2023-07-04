@@ -9,12 +9,17 @@ import {
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
 import { SettingService } from './setting.service';
-import { SETTING_EASYWA, SETTING_XENDIT } from 'src/shared/constants';
+import {
+  SETTING_EASYWA,
+  SETTING_SHIPPER,
+  SETTING_XENDIT,
+} from 'src/shared/constants';
 import { SettingEasywaDto } from './dto/setting-easywa.dto';
 import { SettingXenditDto } from './dto/setting-xendit.dto';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
+import { SettingShipperDto } from './dto/setting-shipper.dto';
 
-@ApiTags('Backoffice Setting')
+@ApiTags('Setting')
 @ApiBearerAuth()
 @UseGuards(AuthAdminGuard)
 @Controller({
@@ -47,6 +52,21 @@ export class SettingController {
     return okTransform(
       await this.settingService.save({
         key: SETTING_XENDIT,
+        value: JSON.stringify(payload),
+      }),
+      undefined,
+      HttpStatus.NO_CONTENT,
+    );
+  }
+
+  @Post('/shipper')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async saveShipper(
+    @Body() payload: SettingShipperDto,
+  ): Promise<OkResponse<void>> {
+    return okTransform(
+      await this.settingService.save({
+        key: SETTING_SHIPPER,
         value: JSON.stringify(payload),
       }),
       undefined,

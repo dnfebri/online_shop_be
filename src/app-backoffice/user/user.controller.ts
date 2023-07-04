@@ -8,6 +8,7 @@ import {
   HttpStatus,
   Param,
   ParseIntPipe,
+  Post,
   Put,
   Query,
   SerializeOptions,
@@ -18,19 +19,29 @@ import { UserService } from './user.service';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { User } from 'src/entities/user.entity';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
-import { AuthGuard } from '@nestjs/passport';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { UpdateUserDto } from './dto/update-user-backoffice.dto';
+import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
+import { CreateUserDto } from './dto/create-user-backoffice.dto';
 
 @ApiBearerAuth()
-@ApiTags('Backoffice User')
-@UseGuards(AuthGuard('admin'))
+@ApiTags('User')
+@UseGuards(AuthAdminGuard)
 @Controller({
   path: '/backoffice/user',
   version: '1',
 })
 export class UserController {
   constructor(private userBackofficeService: UserService) {}
+
+  @SerializeOptions({
+    groups: ['admin'],
+  })
+  @Post('/')
+  @HttpCode(HttpStatus.OK)
+  async create(@Body() payload: CreateUserDto): Promise<User> {
+    return await this.userBackofficeService.create(payload);
+  }
 
   @SerializeOptions({
     groups: ['admin'],

@@ -1,44 +1,123 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import {
+  HttpException,
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+  PayloadTooLargeException,
+  UnsupportedMediaTypeException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { InjectRepository } from '@nestjs/typeorm';
-import { FileEntity } from './entities/file.entity';
-import { Repository } from 'typeorm';
 import { AllConfigType } from 'src/shared/config/config.type';
-import { ErrorException } from 'src/shared/exceptions/error.exception';
+import * as sharp from 'sharp';
+import { S3 } from '@aws-sdk/client-s3';
 
 @Injectable()
-export class FilesService {
-  constructor(
-    private readonly configService: ConfigService<AllConfigType>,
-    @InjectRepository(FileEntity)
-    private readonly fileRepository: Repository<FileEntity>,
-  ) {}
+export class FileService {
+  private logger = new Logger(FileService.name);
+  private _s3: S3;
 
-  async uploadFile(
-    file: Express.Multer.File | Express.MulterS3.File,
-  ): Promise<FileEntity> {
-    if (!file) {
-      throw new ErrorException(
-        {
-          file: 'selectFile',
-        },
-        HttpStatus.UNPROCESSABLE_ENTITY,
-      );
-    }
-
-    const path = {
-      local: `/${this.configService.get('app.apiPrefix', { infer: true })}/v1/${
-        file.path
-      }`,
-      s3: (file as Express.MulterS3.File).location,
-    };
-
-    return this.fileRepository.save(
-      this.fileRepository.create({
-        path: path[
-          this.configService.getOrThrow('file.driver', { infer: true })
-        ],
+  constructor(private readonly configService: ConfigService<AllConfigType>) {
+    this._s3 = new S3({
+      region: this.configService.get('file.awsS3Region', { infer: true }),
+      forcePathStyle: true,
+      endpoint: this.configService.getOrThrow('file.awsDefaultS3Url', {
+        infer: true,
       }),
-    );
+      credentials: {
+        accessKeyId: this.configService.getOrThrow('file.accessKeyId', {
+          infer: true,
+        }),
+        secretAccessKey: this.configService.getOrThrow('file.secretAccessKey', {
+          infer: true,
+        }),
+      },
+    });
+  }
+
+  private isImage(file: Express.Multer.File): boolean {
+    if (!file.originalname.match(/\.(jpg|jpeg|png|gif)$/i)) {
+      return false;
+    }
+    return true;
+  }
+
+  private isFileSizeAllowed(
+    file: Express.Multer.File,
+    maxSize: number,
+  ): boolean {
+    const fileSizeInMB = file.size / (1024 * 1024);
+    return fileSizeInMB <= maxSize;
+  }
+
+  private async resizeImage(
+    fileBuffer: Buffer,
+    width: number,
+    height: number,
+  ): Promise<Buffer> {
+    return sharp(fileBuffer).resize(width, height).toBuffer();
+  }
+
+  private async uploader(
+    file: Express.Multer.File,
+    directory?: string,
+    resized?: {
+      width: number;
+      height: number;
+    },
+  ): Promise<{ key: string; path: string }> {
+    try {
+      if (!this.isImage(file)) {
+        throw new UnsupportedMediaTypeException('File is not an image.');
+      }
+      const maxLimit = this.configService.getOrThrow('file.maxFileSize', {
+        infer: true,
+      });
+      if (!this.isFileSizeAllowed(file, Number(maxLimit))) {
+        throw new PayloadTooLargeException(
+          `File size exceeds the allowed limit of ${maxLimit}MB.`,
+        );
+      }
+
+      const defaultDirectory = 'assets/';
+      const fileName = file.originalname.replace(
+        /(\.[\w\d]+)?$/,
+        `_${Math.random().toString(36).substring(2, 8)}$1`,
+      );
+      const key =
+        (directory ? defaultDirectory + directory + '/' : defaultDirectory) +
+        fileName;
+      await this._s3.putObject({
+        Bucket: this.configService.getOrThrow('file.awsDefaultS3Bucket', {
+          infer: true,
+        }),
+        Body: resized
+          ? await this.resizeImage(file.buffer, resized.width, resized.height)
+          : file.buffer,
+        ACL: 'public-read',
+        Key: key,
+      });
+
+      return {
+        key: key,
+        path: defaultDirectory + fileName,
+      };
+    } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      this.logger.error(error.message, error.stack);
+      throw new InternalServerErrorException(error.message, error);
+    }
+  }
+
+  async upload(
+    file: Express.Multer.File,
+    directory?: string,
+    resized?: {
+      width: number;
+      height: number;
+    },
+  ) {
+    return await this.uploader(file, directory, resized);
   }
 }
