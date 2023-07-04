@@ -18,13 +18,13 @@ import { UserService } from './user.service';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { User } from 'src/entities/user.entity';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
-import { AuthGuard } from '@nestjs/passport';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { UpdateUserDto } from './dto/update-user-backoffice.dto';
+import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 
 @ApiBearerAuth()
 @ApiTags('User')
-@UseGuards(AuthGuard('admin'))
+@UseGuards(AuthAdminGuard)
 @Controller({
   path: '/backoffice/user',
   version: '1',

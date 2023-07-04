@@ -145,6 +145,42 @@ export class AuthUserService {
     );
   }
 
+  async confirmationResendOTP(hash: string) {
+    const isSessionValid = await this.cacheService.get(
+      this.getOTPCacheKey(hash),
+    );
+    if (!isSessionValid) {
+      throw new ForbiddenException('The provided token has expired.');
+    }
+    const user = await this.usersService.findOne({
+      hash,
+    });
+    if (!user) {
+      throw new UnauthorizedException('Data is invalid');
+    }
+
+    user.hash = generateHash();
+    user.otp.otp_counter = Number(user.otp.otp_counter) + 1;
+    await user.save();
+    const passcode = Hotp.generatePasscode(
+      {
+        counter: user.otp.otp_counter,
+        secret: String(user.otp.otp_secret),
+      },
+      this.OTPConfig,
+    );
+
+    await this.cacheService.remove(this.getOTPCacheKey(hash));
+    await this.cacheService.set(this.getOTPCacheKey(user.hash), 1, 60);
+
+    // Notify user has been registered
+    this.eventEmitter.emit(
+      AUTH_EVENT.AUTH_REGISTERED,
+      new UserRegisteredEvent(user, passcode),
+    );
+    return user.hash;
+  }
+
   async validateLogin(
     loginDto: AuthUserLoginDto,
   ): Promise<LoginResponseType<User>> {
@@ -308,6 +344,44 @@ export class AuthUserService {
     return user.hash;
   }
 
+  async forgotPasswordResendOtp(hash: string): Promise<string> {
+    const isSessionValid = await this.cacheService.get(
+      this.getOTPCacheKey(hash),
+    );
+    if (!isSessionValid) {
+      throw new ForbiddenException('The provided token has expired.');
+    }
+
+    const user = await this.usersService.findOne({
+      hash,
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('Data is invalid');
+    }
+
+    user.hash = generateHash();
+    user.otp.otp_counter = Number(user.otp.otp_counter) + 1;
+    await user.save();
+    const passcode = Hotp.generatePasscode(
+      {
+        counter: user.otp.otp_counter,
+        secret: String(user.otp.otp_secret),
+      },
+      this.OTPConfig,
+    );
+
+    await this.cacheService.remove(this.getOTPCacheKey(hash));
+    await this.cacheService.set(this.getOTPCacheKey(user.hash), 1, 60);
+
+    this.eventEmitter.emit(
+      AUTH_EVENT.AUTH_RESET_PASSWORD,
+      new UserResetPasswordEvent(user, passcode),
+    );
+
+    return user.hash;
+  }
+
   async resetPasswordVerify(hash: string, passcode: string): Promise<void> {
     const isSessionValid = await this.cacheService.get(
       this.getOTPCacheKey(hash),
@@ -346,6 +420,8 @@ export class AuthUserService {
     if (!user) {
       throw new UnauthorizedException('Token is expires / invalid');
     }
+
+    await this.cacheService.remove(this.getOTPCacheKey(hash));
     await user.save();
   }
 
