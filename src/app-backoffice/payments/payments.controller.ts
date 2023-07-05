@@ -16,17 +16,17 @@ import {
 } from '@nestjs/common';
 import { PaymentsService } from './payments.service';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { AuthGuard } from '@nestjs/passport';
 import { CreatePaymentDto } from './dto/create-payments.dto';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { UpdatePaymentDto } from './dto/update-payments.dto';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { Payment } from 'src/entities/payment.entity';
+import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 
 @ApiTags('Payments')
 @ApiBearerAuth()
-@UseGuards(AuthGuard('admin'))
+@UseGuards(AuthAdminGuard)
 @Controller({
   version: '1',
   path: '/backoffice/payments',

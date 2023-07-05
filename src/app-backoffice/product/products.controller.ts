@@ -19,14 +19,14 @@ import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { NullableType } from 'src/shared/types/nullable.type';
-import { AuthGuard } from '@nestjs/passport';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { Product } from 'src/entities/product.entity';
+import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 
 @ApiTags('Products')
 @ApiBearerAuth()
-@UseGuards(AuthGuard('admin'))
+@UseGuards(AuthAdminGuard)
 @Controller({
   version: '1',
   path: '/backoffice/products',
