@@ -18,15 +18,15 @@ import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { NullableType } from 'src/shared/types/nullable.type';
-import { AuthGuard } from '@nestjs/passport';
 import { RoleService } from './role.service';
 import { CreateRoleDto } from './dto/create-role.dto';
 import { UpdateRoleDto } from './dto/update-role.dto';
 import { AdminRole } from 'src/entities/admin-role.entity';
+import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 
 @ApiTags('Role')
 @ApiBearerAuth()
-@UseGuards(AuthGuard('admin'))
+@UseGuards(AuthAdminGuard)
 @Controller({
   version: '1',
   path: '/backoffice/roles',
