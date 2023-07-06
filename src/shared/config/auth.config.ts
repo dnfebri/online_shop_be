@@ -12,6 +12,9 @@ class EnvironmentVariablesValidator {
 
   @IsString()
   AUTH_SESSION_TOKEN_EXPIRES_IN: string;
+
+  @IsString()
+  AUTH_OTP_TOKEN_EXPIRES_IN: string;
 }
 
 export default registerAs<AuthConfig>('auth', () => {
@@ -21,5 +24,6 @@ export default registerAs<AuthConfig>('auth', () => {
     secret: process.env.AUTH_JWT_SECRET,
     tokenExpires: process.env.AUTH_JWT_TOKEN_EXPIRES_IN,
     sessionExpires: process.env.AUTH_SESSION_TOKEN_EXPIRES_IN,
+    otpExpires: Number(process.env.AUTH_SESSION_OTP_EXPIRES_IN),
   };
 });

@@ -51,7 +51,7 @@ export class AuthUserService {
   OTPConfig: ValidTotpConfig = {
     algo: 'sha1',
     digits: 6,
-    period: 60,
+    period: this.config.otpExpires ?? 120,
     secretSize: 10,
   };
 
@@ -84,7 +84,11 @@ export class AuthUserService {
       this.OTPConfig,
     );
 
-    await this.cacheService.set(this.getOTPCacheKey(user.hash), 1, 60);
+    await this.cacheService.set(
+      this.getOTPCacheKey(user.hash),
+      1,
+      this.config.otpExpires,
+    );
 
     // Notify user has been registered
     this.eventEmitter.emit(
@@ -171,7 +175,11 @@ export class AuthUserService {
     );
 
     await this.cacheService.remove(this.getOTPCacheKey(hash));
-    await this.cacheService.set(this.getOTPCacheKey(user.hash), 1, 60);
+    await this.cacheService.set(
+      this.getOTPCacheKey(user.hash),
+      1,
+      this.config.otpExpires,
+    );
 
     // Notify user has been registered
     this.eventEmitter.emit(
@@ -334,7 +342,11 @@ export class AuthUserService {
       this.OTPConfig,
     );
 
-    await this.cacheService.set(this.getOTPCacheKey(user.hash), 1, 60);
+    await this.cacheService.set(
+      this.getOTPCacheKey(user.hash),
+      1,
+      this.config.otpExpires,
+    );
 
     this.eventEmitter.emit(
       AUTH_EVENT.AUTH_RESET_PASSWORD,
@@ -372,7 +384,11 @@ export class AuthUserService {
     );
 
     await this.cacheService.remove(this.getOTPCacheKey(hash));
-    await this.cacheService.set(this.getOTPCacheKey(user.hash), 1, 60);
+    await this.cacheService.set(
+      this.getOTPCacheKey(user.hash),
+      1,
+      this.config.otpExpires,
+    );
 
     this.eventEmitter.emit(
       AUTH_EVENT.AUTH_RESET_PASSWORD,
@@ -420,9 +436,6 @@ export class AuthUserService {
     if (!user) {
       throw new UnauthorizedException('Token is expires / invalid');
     }
-
-    await this.cacheService.remove(this.getOTPCacheKey(hash));
-    await user.save();
   }
 
   async resetPassword(
