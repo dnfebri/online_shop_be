@@ -64,13 +64,13 @@ export class AdminController {
   @Get(':id')
   @HttpCode(HttpStatus.OK)
   async findBy(@Param('id') id: string): Promise<NullableType<Admin>> {
-    return await this.adminService.findOne({ id: id });
+    return await this.adminService.findOne({ id });
   }
 
   @SerializeOptions({
     groups: ['admin'],
   })
-  @Post('/register')
+  @Post('/')
   @HttpCode(HttpStatus.CREATED)
   async create(@Body() createAdminDto: CreateAdminDto): Promise<Admin> {
     return await this.adminService.create(createAdminDto);

@@ -46,7 +46,7 @@ export class RoleController {
   }
 
   @SerializeOptions({
-    groups: ['admin'],
+    groups: ['admin', 'role'],
   })
   @Get()
   @HttpCode(HttpStatus.OK)
@@ -70,7 +70,7 @@ export class RoleController {
   }
 
   @SerializeOptions({
-    groups: ['admin'],
+    groups: ['admin', 'role'],
   })
   @Get(':id')
   @HttpCode(HttpStatus.OK)
