@@ -12,10 +12,16 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const response = ctx.getResponse();
     const status = exception.getStatus();
 
-    const errorResponse = {
-      status_code: status,
-      message: exception.message || 'Internal server error',
-    };
+    const errorResponse =
+      exception instanceof HttpException
+        ? {
+            status_code: status,
+            message: exception.message || 'Internal server error',
+          }
+        : {
+            status_code: 400,
+            message: 'Something wrong please contact administration',
+          };
 
     if (exception.getResponse()['errors']) {
       errorResponse['errors'] = exception.getResponse()['errors'];

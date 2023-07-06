@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty } from 'class-validator';
+import { IsEnum, IsNotEmpty } from 'class-validator';
 import { PERMISSIONS } from 'src/enums';
 
 export class UpdateRoleDto {
@@ -11,6 +11,6 @@ export class UpdateRoleDto {
   @ApiProperty({
     example: [PERMISSIONS.ADMIN, PERMISSIONS.USER],
   })
-  @IsNotEmpty()
-  permission: PERMISSIONS[];
+  @IsEnum(PERMISSIONS, { each: true })
+  permissions: PERMISSIONS[];
 }
