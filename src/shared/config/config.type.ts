@@ -18,6 +18,7 @@ export type AuthConfig = {
   secret?: string;
   tokenExpires?: string;
   sessionExpires?: string;
+  otpExpires?: number;
 };
 
 export type DatabaseConfig = {
