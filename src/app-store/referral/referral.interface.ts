@@ -8,4 +8,3 @@ export interface nestedTreeInterface {
   parent_code: string;
   level: number;
 }
-

@@ -102,6 +102,9 @@ export class ShipperService {
   }
 
   async getOrder(external_id: string) {
-    return await this.makeRequest('GET', `/v3/order/external-id/${external_id}`);
+    return await this.makeRequest(
+      'GET',
+      `/v3/order/external-id/${external_id}`,
+    );
   }
 }

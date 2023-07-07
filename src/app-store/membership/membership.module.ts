@@ -9,7 +9,11 @@ import { UsersModule } from '../user/user.module';
 import { ReferralModule } from '../referral/referral.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([UserMembership, Reward, OrderItem]), UsersModule, ReferralModule],
+  imports: [
+    TypeOrmModule.forFeature([UserMembership, Reward, OrderItem]),
+    UsersModule,
+    ReferralModule,
+  ],
   providers: [MembershipService],
   controllers: [MembershipController],
   exports: [MembershipService],

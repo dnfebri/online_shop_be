@@ -9,7 +9,7 @@ export interface CartInterface {
   subtotal: number;
   qty: number;
   note: string;
-  
+
   product_id?: number;
   variant_id?: number;
   weight?: number;

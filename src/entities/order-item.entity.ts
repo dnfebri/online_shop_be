@@ -15,7 +15,7 @@ import { Expose } from 'class-transformer';
 export class OrderItem extends EntityHelper {
   @PrimaryGeneratedColumn()
   id: number;
-  
+
   @Column()
   img: string;
 
