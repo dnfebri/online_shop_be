@@ -44,7 +44,7 @@ export class CategoriesController {
   }
 
   @SerializeOptions({
-    groups: ['admin'],
+    groups: ['admin', 'category'],
   })
   @Get()
   @HttpCode(HttpStatus.OK)
@@ -68,12 +68,12 @@ export class CategoriesController {
   }
 
   @SerializeOptions({
-    groups: ['admin'],
+    groups: ['admin', 'category'],
   })
   @Get(':id')
   @HttpCode(HttpStatus.OK)
   async findOne(@Param('id') id: number): Promise<NullableType<Category>> {
-    return await this.categoryService.findById({ id: id });
+    return await this.categoryService.findOne({ id });
   }
 
   @SerializeOptions({
@@ -85,7 +85,7 @@ export class CategoriesController {
     @Body() updateCategoryDto: UpdateCategoryDto,
     @Param('id') id: number,
   ): Promise<Category> {
-    return await this.categoryService.update(updateCategoryDto, id);
+    return await this.categoryService.update(id, updateCategoryDto);
   }
 
   @SerializeOptions({

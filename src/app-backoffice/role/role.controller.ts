@@ -23,6 +23,8 @@ import { CreateRoleDto } from './dto/create-role.dto';
 import { UpdateRoleDto } from './dto/update-role.dto';
 import { AdminRole } from 'src/entities/admin-role.entity';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
+import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
+import { PERMISSIONS } from 'src/enums';
 
 @ApiTags('Role')
 @ApiBearerAuth()
@@ -36,6 +38,15 @@ export class RoleController {
 
   @SerializeOptions({
     groups: ['admin'],
+  })
+  @Get('/permissions')
+  @HttpCode(HttpStatus.OK)
+  getPermissions(): OkResponse<PERMISSIONS[]> {
+    return okTransform(Object.values(PERMISSIONS));
+  }
+
+  @SerializeOptions({
+    groups: ['admin', 'role'],
   })
   @Get()
   @HttpCode(HttpStatus.OK)
@@ -59,7 +70,7 @@ export class RoleController {
   }
 
   @SerializeOptions({
-    groups: ['admin'],
+    groups: ['admin', 'role'],
   })
   @Get(':id')
   @HttpCode(HttpStatus.OK)

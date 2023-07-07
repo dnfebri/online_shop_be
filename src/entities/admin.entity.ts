@@ -24,11 +24,11 @@ export class Admin extends EntityHelper {
   id: string;
 
   @Column()
-  @Expose({ groups: ['me'] })
+  @Expose({ groups: ['admin', 'me'] })
   name: string;
 
   @Column({ unique: true })
-  @Expose({ groups: ['me'] })
+  @Expose({ groups: ['admin', 'me'] })
   email: string;
 
   @Column()

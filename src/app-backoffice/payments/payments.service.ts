@@ -2,30 +2,57 @@ import {
   ConflictException,
   Injectable,
   InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Not, Repository } from 'typeorm';
 import { CreatePaymentDto } from './dto/create-payments.dto';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { UpdatePaymentDto } from './dto/update-payments.dto';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { Payment } from 'src/entities/payment.entity';
+import { FileService } from 'src/core/file/file.service';
 
 @Injectable()
 export class PaymentsService {
   constructor(
     @InjectRepository(Payment)
     private paymentRepository: Repository<Payment>,
+    private fileService: FileService,
   ) {}
 
   async create(data: CreatePaymentDto): Promise<Payment> {
-    try {
-      return await this.paymentRepository.save(
-        this.paymentRepository.create(data),
-      );
-    } catch (error) {
-      throw new InternalServerErrorException();
+    let imgKey = '';
+    const isExist = await this.paymentRepository.exist({
+      where: {
+        group: data.group,
+        code: data.code,
+      },
+    });
+    if (isExist) {
+      throw new ConflictException('Already exist for code and group');
     }
+
+    if (data.img) {
+      const image = await this.fileService.upload(data.img, 'payments');
+      imgKey = image.key;
+    }
+    return await this.paymentRepository.save(
+      this.paymentRepository.create({
+        ...data,
+        img: imgKey,
+      }),
+    );
+  }
+
+  async findOne(condition: EntityCondition<Payment>): Promise<Payment> {
+    const payment = await this.paymentRepository.findOne({
+      where: condition,
+    });
+    if (!payment) {
+      throw new NotFoundException('cant find payment');
+    }
+    return payment;
   }
 
   async findMany(condition?: EntityCondition<Payment>): Promise<Payment[]> {
@@ -63,28 +90,38 @@ export class PaymentsService {
     });
   }
 
-  async update(data: UpdatePaymentDto, id: number): Promise<Payment> {
-    const payment = await this.paymentRepository.findOne({
+  async update(id: number, data: UpdatePaymentDto): Promise<Payment> {
+    const payment = await this.findOne({
+      id,
+    });
+    const isExist = await this.paymentRepository.exist({
       where: {
-        id: id,
+        id: Not(payment.id),
+        group: data.group,
+        code: data.code,
       },
     });
-    if (!payment) {
-      throw new ConflictException('cant find paymnet');
+    if (isExist) {
+      throw new ConflictException('Already exist for code and group');
     }
-    return await this.paymentRepository.save(
-      this.paymentRepository.create({
-        id,
-        ...data,
-      }),
-    );
+
+    payment.name = data.name;
+    payment.provider = data.provider;
+    payment.group = data.group;
+    payment.fee_flat = data.fee_flat;
+    payment.fee_percentage = data.fee_percentage;
+    payment.min_amount = data.min_amount;
+    payment.max_amount = data.max_amount;
+    payment.is_active = data.is_active;
+
+    if (data.img) {
+      const image = await this.fileService.upload(data.img, 'payments');
+      payment.img = image.key;
+    }
+    return payment.save();
   }
 
-  async softDelete(id: number): Promise<void> {
-    try {
-      await this.paymentRepository.softDelete(id);
-    } catch (error) {
-      throw new InternalServerErrorException();
-    }
+  async remove(id: number): Promise<void> {
+    await this.paymentRepository.delete(id);
   }
 }
