@@ -39,7 +39,6 @@ import { SETTING_SHIPPER } from 'src/shared/constants';
 import { ShipperSetting } from 'src/vendor/shipper/shipper.interface';
 import { Product } from 'src/entities/product.entity';
 import { ProductVariant } from 'src/entities/product-variant.entity';
-import { Cart } from 'src/entities/cart.entity';
 
 @Injectable()
 export class CheckoutService {
@@ -275,6 +274,7 @@ export class CheckoutService {
             },
           );
           variant.stock -= cart.qty;
+          if (variant.stock < 0) throw new Error('out of stock');
           await queryRunner.manager.update(
             ProductVariant,
             { id: variant.id },
@@ -285,6 +285,7 @@ export class CheckoutService {
             where: { id: cart.variant_id },
           });
           product.stock -= cart.qty;
+          if (product.stock < 0) throw new Error('out of stock');
           await queryRunner.manager.update(
             Product,
             { id: product.id },
@@ -296,6 +297,7 @@ export class CheckoutService {
         //create order items
         const item = await queryRunner.manager.save(
           queryRunner.manager.create(OrderItem, {
+            img: cart.img,
             name: cart.name,
             price: cart.price,
             qty: cart.qty,
@@ -436,14 +438,14 @@ export class CheckoutService {
       //end create shipping info
 
       //delete all cart
-      await queryRunner.manager.delete(Cart, { user: { id: user.id } });
+      // await queryRunner.manager.delete(Cart, { user: { id: user.id } });
 
       await queryRunner.commitTransaction();
 
       return { invoice: order.invoice };
     } catch (error) {
       await queryRunner.rollbackTransaction();
-      console.error('checkout transaction:', error);
+      console.error('checkout:', error);
       throw new InternalServerErrorException('checkout transaction error');
     } finally {
       await queryRunner.release();

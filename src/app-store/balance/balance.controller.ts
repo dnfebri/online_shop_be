@@ -19,10 +19,10 @@ import { BalanceType } from 'src/enums';
 export class BalanceController {
   constructor(private readonly balanceService: BalanceService) {}
 
-  @Get('test')
-  async test(@SessionUser() user: User): Promise<void> {
-    await this.balanceService.test(user);
-  }
+  // @Get('test')
+  // async test(@SessionUser() user: User): Promise<void> {
+  //   await this.balanceService.test(user);
+  // }
 
   @Get()
   @ApiQuery({ name: 'page', required: false })

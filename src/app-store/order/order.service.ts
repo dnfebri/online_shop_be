@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   HttpException,
   Injectable,
   InternalServerErrorException,
@@ -11,6 +12,9 @@ import { Repository } from 'typeorm';
 import { OrderStatus, PaymentStatus } from 'src/enums';
 import { OrderLog } from 'src/entities/order-log.entity';
 import { OrderPaymentService } from '../order-payment/order-payment.service';
+import { NullableType } from 'src/shared/types/nullable.type';
+import { User } from 'src/entities/user.entity';
+import { ShipperService } from 'src/vendor/shipper/shipper.service';
 
 @Injectable()
 export class OrderService {
@@ -20,7 +24,71 @@ export class OrderService {
     @InjectRepository(OrderLog)
     private orderLogRepository: Repository<OrderLog>,
     private orderPaymentRepository: OrderPaymentService,
+    private shipperService: ShipperService,
   ) {}
+
+  async findAll(
+    option: {
+      limit: number;
+      page: number;
+      invoice?: string;
+      status?: OrderStatus;
+    },
+    auth: User,
+  ): Promise<[Order[], number]> {
+    const [data, count] = await this.orderRepository.findAndCount({
+      skip: (option.page - 1) * option.limit,
+      take: option.limit,
+      where: {
+        invoice: option.invoice,
+        status: option.status,
+        user: { id: auth.id },
+      },
+      order: { id: 'DESC' },
+      relations: { order_items: true },
+    });
+
+    return [data, count];
+  }
+
+  async tracking(invoice: string, auth: User) {
+    const order = await this.orderRepository.findOne({
+      where: {
+        invoice: invoice,
+        user: { id: auth.id },
+      },
+    });
+
+    if (!order) throw new BadRequestException('Order not found');
+
+    try {
+      const { trackings } = await this.shipperService.getOrder(order.invoice);
+      return trackings.map((item: any) => {
+        const { shipper_status } = item;
+        return { status: shipper_status };
+      });
+    } catch (error) {
+      throw new BadRequestException('Data not found');
+    }
+  }
+
+  async findOneByInvoice(
+    invoice: string,
+    auth: User,
+  ): Promise<NullableType<Order>> {
+    return await this.orderRepository.findOne({
+      where: {
+        invoice: invoice,
+        user: { id: auth.id },
+      },
+      relations: {
+        order_items: true,
+        order_logs: true,
+        payment: true,
+        shipping: true,
+      },
+    });
+  }
 
   private getDescriptionByStatus(status: OrderStatus) {
     return {
