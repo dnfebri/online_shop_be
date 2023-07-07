@@ -9,11 +9,15 @@ import {
 import { Product } from './product.entity';
 import { Order } from './order.entity';
 import { Reward } from './reward.entity';
+import { Expose } from 'class-transformer';
 
 @Entity()
 export class OrderItem extends EntityHelper {
   @PrimaryGeneratedColumn()
   id: number;
+
+  @Column()
+  img: string;
 
   @Column()
   name: string;
@@ -30,21 +34,27 @@ export class OrderItem extends EntityHelper {
   @Column({ nullable: true })
   note: string;
 
+  @Expose({ groups: ['admin'] })
   @Column()
   height: number;
 
+  @Expose({ groups: ['admin'] })
   @Column()
   length: number;
 
+  @Expose({ groups: ['admin'] })
   @Column()
   weight: number;
 
+  @Expose({ groups: ['admin'] })
   @Column()
   width: number;
 
+  @Expose({ groups: ['admin'] })
   @Column({ type: 'json', nullable: true })
   reward: object;
 
+  @Expose({ groups: ['admin'] })
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
 
