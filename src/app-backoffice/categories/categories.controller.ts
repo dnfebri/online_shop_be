@@ -17,16 +17,16 @@ import {
 import { CreateCategoryDto } from './dto/create-categories.dto';
 import { CategoriesService } from './categories.service';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { AuthGuard } from '@nestjs/passport';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { UpdateCategoryDto } from './dto/update-categories.dto';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { Category } from 'src/entities/category.entity';
+import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 
 @ApiBearerAuth()
 @ApiTags('Categories')
-@UseGuards(AuthGuard('user'))
+@UseGuards(AuthAdminGuard)
 @Controller({
   version: '1',
   path: '/backoffice/categories',
@@ -44,7 +44,7 @@ export class CategoriesController {
   }
 
   @SerializeOptions({
-    groups: ['admin'],
+    groups: ['admin', 'category'],
   })
   @Get()
   @HttpCode(HttpStatus.OK)
@@ -68,12 +68,12 @@ export class CategoriesController {
   }
 
   @SerializeOptions({
-    groups: ['admin'],
+    groups: ['admin', 'category'],
   })
   @Get(':id')
   @HttpCode(HttpStatus.OK)
   async findOne(@Param('id') id: number): Promise<NullableType<Category>> {
-    return await this.categoryService.findById({ id: id });
+    return await this.categoryService.findOne({ id });
   }
 
   @SerializeOptions({
@@ -85,7 +85,7 @@ export class CategoriesController {
     @Body() updateCategoryDto: UpdateCategoryDto,
     @Param('id') id: number,
   ): Promise<Category> {
-    return await this.categoryService.update(updateCategoryDto, id);
+    return await this.categoryService.update(id, updateCategoryDto);
   }
 
   @SerializeOptions({

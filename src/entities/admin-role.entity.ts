@@ -24,7 +24,7 @@ export class AdminRole extends EntityHelper {
   @Column('simple-array', { nullable: true })
   permissions: PERMISSIONS[];
 
-  @Expose({ groups: ['admin'] })
+  @Expose({ groups: ['role'] })
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
 

@@ -18,6 +18,9 @@ export class Payment extends EntityHelper {
   @Column('enum', { enum: PaymentGroup })
   group: PaymentGroup;
 
+  @Column({ nullable: true })
+  img: string;
+
   @Expose({ groups: ['admin'] })
   @Column({ nullable: true })
   code: string;
@@ -40,7 +43,7 @@ export class Payment extends EntityHelper {
   })
   is_active: boolean;
 
-  @Expose({ groups: ['admin'] })
+  @Expose({ groups: ['admin', 'payment'] })
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
 }

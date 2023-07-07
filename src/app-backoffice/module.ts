@@ -14,14 +14,15 @@ import { UserBackofficeModule } from './user/user.module';
 export const BackofficeModules = [
   AuthAdminModule,
   AdminModule,
-  CategoriesModule,
-  NotificationTemplateModule,
-  OrdersModule,
+  RoleModule,
   PaymentsModule,
+  CategoriesModule,
   ProductsModule,
   ProductVariantsModule,
+  OrdersModule,
   RoleModule,
   FilesModule,
   SettingModule,
+  NotificationTemplateModule,
   UserBackofficeModule,
 ];

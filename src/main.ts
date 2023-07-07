@@ -12,7 +12,7 @@ import validationOptions from './shared/utils/validation-options';
 import { AllConfigType } from './shared/config/config.type';
 import helmet from 'helmet';
 import { NestExpressApplication } from '@nestjs/platform-express';
-import { HttpExceptionFilter } from './shared/filters/exception.filter';
+import { HttpExceptionFilter } from './shared/filters/http-exception.filter';
 import { BackofficeModules } from './app-backoffice/module';
 import { StoreModules } from './app-store/module';
 import { AuthFacebookModule } from './auth-socials/auth-facebook/auth-facebook.module';

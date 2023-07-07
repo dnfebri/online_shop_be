@@ -21,12 +21,12 @@ import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { UpdateProductVariantDto } from './dto/update-product-variants.dto';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { CreateProductVariantDto } from './dto/create-product-variants.dto';
-import { AuthGuard } from '@nestjs/passport';
 import { ProductVariant } from 'src/entities/product-variant.entity';
+import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 
 @ApiTags('Product Variants')
 @ApiBearerAuth()
-@UseGuards(AuthGuard('admin'))
+@UseGuards(AuthAdminGuard)
 @Controller({
   version: '1',
   path: '/backoffice/products/variants',

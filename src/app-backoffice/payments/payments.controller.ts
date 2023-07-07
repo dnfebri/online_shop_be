@@ -12,21 +12,24 @@ import {
   Put,
   Query,
   SerializeOptions,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { PaymentsService } from './payments.service';
-import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { AuthGuard } from '@nestjs/passport';
+import { ApiBearerAuth, ApiConsumes, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { CreatePaymentDto } from './dto/create-payments.dto';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { UpdatePaymentDto } from './dto/update-payments.dto';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { Payment } from 'src/entities/payment.entity';
+import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
+import { FileInterceptor } from '@nestjs/platform-express';
 
 @ApiTags('Payments')
 @ApiBearerAuth()
-@UseGuards(AuthGuard('admin'))
+@UseGuards(AuthAdminGuard)
 @Controller({
   version: '1',
   path: '/backoffice/payments',
@@ -37,12 +40,18 @@ export class PaymentsController {
   @SerializeOptions({ groups: ['admin'] })
   @HttpCode(HttpStatus.CREATED)
   @Post()
-  async create(@Body() data: CreatePaymentDto): Promise<Payment> {
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('img'))
+  async create(
+    @UploadedFile() file: Express.Multer.File,
+    @Body() data: CreatePaymentDto,
+  ): Promise<Payment> {
+    data.img = file;
     return await this.paymentService.create(data);
   }
 
   @SerializeOptions({
-    groups: ['admin'],
+    groups: ['admin', 'payment'],
   })
   @Get()
   @HttpCode(HttpStatus.OK)
@@ -65,7 +74,7 @@ export class PaymentsController {
     );
   }
 
-  @SerializeOptions({ groups: ['admin'] })
+  @SerializeOptions({ groups: ['admin', 'payment'] })
   @HttpCode(HttpStatus.OK)
   @Get(':id')
   async findOne(@Param('id') id: number): Promise<NullableType<Payment>> {
@@ -75,17 +84,21 @@ export class PaymentsController {
   @SerializeOptions({ groups: ['admin'] })
   @HttpCode(HttpStatus.OK)
   @Put(':id')
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('img'))
   async update(
+    @UploadedFile() file: Express.Multer.File,
     @Body() data: UpdatePaymentDto,
     @Param('id') id: number,
   ): Promise<Payment> {
-    return await this.paymentService.update(data, id);
+    data.img = file;
+    return await this.paymentService.update(id, data);
   }
 
   @SerializeOptions({ groups: ['admin'] })
-  @HttpCode(HttpStatus.OK)
+  @HttpCode(HttpStatus.NO_CONTENT)
   @Delete(':id')
   async remove(@Param('id') id: number): Promise<void> {
-    return await this.paymentService.softDelete(id);
+    return await this.paymentService.remove(id);
   }
 }
