@@ -36,7 +36,7 @@ jobs:
           username: ${{ secrets.SSH_USERNAME }}
           password: ${{ secrets.SSH_PASSWORD }}
           script: |
-            cd /var/www/magnercare/
+            cd /var/www/magnercare/backend
             git pull
             yarn install --production
             yarn build
