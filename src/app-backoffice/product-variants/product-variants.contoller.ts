@@ -12,10 +12,12 @@ import {
   Put,
   Query,
   SerializeOptions,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { ProductVariantsService } from './product-variants.service';
-import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiConsumes, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { UpdateProductVariantDto } from './dto/update-product-variants.dto';
@@ -23,36 +25,44 @@ import { NullableType } from 'src/shared/types/nullable.type';
 import { CreateProductVariantDto } from './dto/create-product-variants.dto';
 import { ProductVariant } from 'src/entities/product-variant.entity';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
+import { FileInterceptor } from '@nestjs/platform-express';
 
 @ApiTags('Product Variants')
 @ApiBearerAuth()
 @UseGuards(AuthAdminGuard)
 @Controller({
   version: '1',
-  path: '/backoffice/products/variants',
+  path: '/backoffice/products/:product_id/variants',
 })
 export class ProductVariantsController {
-  constructor(private pVariantService: ProductVariantsService) {}
+  constructor(private productVariantService: ProductVariantsService) {}
 
   @SerializeOptions({
     groups: ['admin'],
   })
-  @Post()
+  @Post('')
   @HttpCode(HttpStatus.OK)
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('img'))
   async create(
-    @Body() createPVariantDto: CreateProductVariantDto,
+    @Param('product_id') product_id: number,
+    @UploadedFile() file: Express.Multer.File,
+    @Body() data: CreateProductVariantDto,
   ): Promise<ProductVariant> {
-    return await this.pVariantService.create(createPVariantDto);
+    data.product_id = product_id;
+    data.img = file;
+    return await this.productVariantService.create(data);
   }
 
   @SerializeOptions({
-    groups: ['admin'],
+    groups: ['admin', 'product-variant'],
   })
   @Get()
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'page', required: true, example: 1 })
   @ApiQuery({ name: 'limit', required: true, example: 10 })
   async findAll(
+    @Param('product_id') product_id: number,
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
   ): Promise<InfinityPaginationResultType<ProductVariant>> {
@@ -61,7 +71,7 @@ export class ProductVariantsController {
     }
 
     return infinityPagination(
-      await this.pVariantService.findManyWithPagination({
+      await this.productVariantService.findManyWithPagination(product_id, {
         page,
         limit,
       }),
@@ -70,12 +80,20 @@ export class ProductVariantsController {
   }
 
   @SerializeOptions({
-    groups: ['admin'],
+    groups: ['admin', 'product-variant'],
   })
   @Get(':id')
   @HttpCode(HttpStatus.OK)
-  async findBy(@Param('id') id: number): Promise<NullableType<ProductVariant>> {
-    return await this.pVariantService.findById({ id: id });
+  async findBy(
+    @Param('product_id') product_id: number,
+    @Param('id') id: number,
+  ): Promise<NullableType<ProductVariant>> {
+    return await this.productVariantService.findById({
+      id,
+      product: {
+        id: product_id,
+      },
+    });
   }
 
   @SerializeOptions({
@@ -83,16 +101,25 @@ export class ProductVariantsController {
   })
   @Put(':id')
   @HttpCode(HttpStatus.OK)
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('img'))
   async update(
-    @Body() updatePVariantDto: UpdateProductVariantDto,
+    @Param('product_id') product_id: number,
+    @UploadedFile() file: Express.Multer.File,
+    @Body() data: UpdateProductVariantDto,
     @Param('id') id: number,
   ): Promise<ProductVariant> {
-    return await this.pVariantService.update(updatePVariantDto, id);
+    data.img = file;
+    data.product_id = product_id;
+    return await this.productVariantService.update(data, id);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async remove(@Param('id') id: number): Promise<void> {
-    return await this.pVariantService.softDelete(id);
+  async remove(
+    @Param('product_id') product_id: number,
+    @Param('id') id: number,
+  ): Promise<void> {
+    return await this.productVariantService.remove(id);
   }
 }
