@@ -38,6 +38,6 @@ jobs:
           script: |
             cd /var/www/magnercare/backend
             git pull
-            yarn install --production
+            yarn
             yarn build
             npx pm2 reload ecosystem.config.js
