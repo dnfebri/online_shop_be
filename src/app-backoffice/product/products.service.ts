@@ -1,7 +1,6 @@
 import {
   BadRequestException,
   Injectable,
-  InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -122,10 +121,9 @@ export class ProductService {
   }
 
   async remove(id: number): Promise<void> {
-    try {
-      await this.productRepository.delete(id);
-    } catch (error) {
-      throw new InternalServerErrorException();
-    }
+    const product = await this.findOne({
+      id,
+    });
+    await product.remove();
   }
 }
