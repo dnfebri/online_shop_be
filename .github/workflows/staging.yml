@@ -34,9 +34,9 @@ jobs:
         with:
           host: ${{ secrets.SSH_HOSTNAME }}
           username: ${{ secrets.SSH_USERNAME }}
-          key: ${{ secrets.DEPLOY_KEY }}
+          password: ${{ secrets.SSH_PASSWORD }}
           script: |
-            cd /var/www/magnercare/
+            cd /var/www/magnercare/backend
             git pull
             yarn install --production
             yarn build
