@@ -1,8 +1,11 @@
 import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
 import {
+  BeforeInsert,
+  BeforeUpdate,
   Column,
   Entity,
   ManyToOne,
+  Not,
   OneToMany,
   PrimaryGeneratedColumn,
 } from 'typeorm';
@@ -11,6 +14,7 @@ import { ProductVariant } from './product-variant.entity';
 import { OrderItem } from './order-item.entity';
 import { Category } from './category.entity';
 import { Expose } from 'class-transformer';
+import slugify from 'slugify';
 
 @Entity()
 export class Product extends EntityHelper {
@@ -38,25 +42,20 @@ export class Product extends EntityHelper {
   @Column({ type: 'text' })
   description: string;
 
-  @Expose({ groups: ['admin'] })
   @Column({
     default: true,
   })
   is_active: boolean;
 
-  @Expose({ groups: ['admin'] })
   @Column({ unsigned: true })
   weight: number;
 
-  @Expose({ groups: ['admin'] })
   @Column({ unsigned: true })
   height: number;
 
-  @Expose({ groups: ['admin'] })
   @Column({ unsigned: true })
   length: number;
 
-  @Expose({ groups: ['admin'] })
   @Column({ unsigned: true })
   width: number;
 
@@ -64,7 +63,7 @@ export class Product extends EntityHelper {
   @Column({ type: 'json', nullable: true })
   reward: object;
 
-  @Expose({ groups: ['admin'] })
+  @Expose({ groups: ['product'] })
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
 
@@ -81,4 +80,25 @@ export class Product extends EntityHelper {
 
   @OneToMany(() => OrderItem, (orderItem) => orderItem.product)
   order_item: OrderItem[];
+
+  @BeforeInsert()
+  @BeforeUpdate()
+  private async _generateSlug() {
+    const slug = slugify(this.name, { lower: true });
+
+    let num = 2;
+    let uniqueSlug = slug;
+
+    // Check if slug is unique
+    while (
+      await Product.findOne({
+        where: { id: this.id ? Not(this.id) : this.id, slug: uniqueSlug },
+      })
+    ) {
+      uniqueSlug = `${slug}-${num}`;
+      num++;
+    }
+
+    this.slug = uniqueSlug;
+  }
 }
