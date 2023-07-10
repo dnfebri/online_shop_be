@@ -1,15 +1,14 @@
 import {
-  ConflictException,
+  BadRequestException,
   Injectable,
   InternalServerErrorException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Order } from 'src/entities/order.entity';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
-import { NullableType } from 'src/shared/types/nullable.type';
-import { IPaginationOptions } from 'src/shared/types/pagination-options';
-import { DeepPartial, Repository } from 'typeorm';
-import { CreateOrderDto } from './dto/create-orders.dto';
+import { Repository } from 'typeorm';
+import { OrderFilter } from './order.interface';
+import { OrderStatus } from 'src/enums';
 
 @Injectable()
 export class OrdersService {
@@ -18,64 +17,64 @@ export class OrdersService {
     private ordersRepository: Repository<Order>,
   ) {}
 
-  async create(data: CreateOrderDto): Promise<Order> {
-    try {
-      return await this.ordersRepository.save(
-        this.ordersRepository.create(data),
-      );
-    } catch (error) {
-      throw new InternalServerErrorException();
-    }
-  }
-
-  async findManyWithPagination(
-    paginationOptions: IPaginationOptions,
-  ): Promise<Order[]> {
+  async findManyWithPagination(filter: OrderFilter): Promise<Order[]> {
     try {
       return await this.ordersRepository.find({
-        skip: (paginationOptions.page - 1) * paginationOptions.limit,
-        take: paginationOptions.limit,
+        skip: (filter.page - 1) * filter.limit,
+        take: filter.limit,
+        select: {
+          user: { id: true, name: true, phone: true },
+          payment: { name: true },
+          shipping: {
+            is_cod: true,
+            is_insurance: true,
+            insurance_fee: true,
+            fee: true,
+          },
+        },
+        relations: {
+          payment: true,
+          shipping: true,
+          user: true,
+        },
+        where: {
+          user: { id: filter.user },
+          invoice: filter.invoice,
+          status: filter.status,
+        },
       });
     } catch (error) {
       throw new InternalServerErrorException();
     }
   }
 
-  async findById(
-    condition: EntityCondition<Order>,
-  ): Promise<NullableType<Order>> {
+  async findOne(condition: EntityCondition<Order>): Promise<Order> {
     const order = await this.ordersRepository.findOne({
       where: condition,
-    });
-
-    if (!order) {
-      throw new ConflictException('cant find order');
-    }
-    return await this.ordersRepository.findOne({
-      where: condition,
-      relations: ['shipping', 'payment', 'orderLog', 'orderItem'],
-    });
-  }
-
-  async update(data: DeepPartial<Order>, id: string): Promise<Order> {
-    const order = await this.ordersRepository.findOne({
-      where: {
-        id: id,
+      relations: {
+        shipping: true,
+        payment: true,
+        order_items: true,
+        order_logs: true,
       },
     });
 
     if (!order) {
-      throw new ConflictException('cant find order');
+      throw new BadRequestException('invalid order');
     }
-    return await this.ordersRepository.save(
-      this.ordersRepository.create({
-        id,
-        ...data,
-      }),
-    );
+
+    return order;
   }
 
-  async softDelete(id: number): Promise<void> {
-    await this.ordersRepository.softDelete(id);
+  async update(status: OrderStatus, id: string): Promise<Order> {
+    const order = await this.findOne({ id });
+
+    Object.assign(order, { status });
+
+    return await this.ordersRepository.save(order);
   }
+
+  // async summary(){
+  //   const order = await this.ordersRepository.countBy(sta);
+  // }
 }

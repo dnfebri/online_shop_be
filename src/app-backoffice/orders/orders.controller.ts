@@ -2,14 +2,12 @@ import {
   Body,
   Controller,
   DefaultValuePipe,
-  Delete,
   Get,
   HttpCode,
   HttpStatus,
   Param,
   ParseIntPipe,
-  Post,
-  Put,
+  Patch,
   Query,
   SerializeOptions,
   UseGuards,
@@ -17,12 +15,11 @@ import {
 import { OrdersService } from './orders.service';
 import { Order } from 'src/entities/order.entity';
 import { NullableType } from 'src/shared/types/nullable.type';
-import { UpdateOrderDto } from './dto/update-orders.dot';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
-import { CreateOrderDto } from './dto/create-orders.dto';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
+import { OrderStatus } from 'src/enums';
 
 @ApiTags('Orders')
 @ApiBearerAuth()
@@ -34,13 +31,6 @@ import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 export class OrdersController {
   constructor(private ordersService: OrdersService) {}
 
-  @SerializeOptions({ groups: ['admin'] })
-  @HttpCode(HttpStatus.CREATED)
-  @Post()
-  async create(@Body() data: CreateOrderDto): Promise<Order> {
-    return await this.ordersService.create(data);
-  }
-
   @SerializeOptions({
     groups: ['admin'],
   })
@@ -48,9 +38,15 @@ export class OrdersController {
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'page', required: true, example: 1 })
   @ApiQuery({ name: 'limit', required: true, example: 10 })
+  @ApiQuery({ name: 'user', required: false })
+  @ApiQuery({ name: 'invoice', required: false })
+  @ApiQuery({ name: 'status', required: false })
   async findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
+    @Query('user') user: string,
+    @Query('invoice') invoice: string,
+    @Query('status') status: OrderStatus,
   ): Promise<InfinityPaginationResultType<Order>> {
     if (limit > 50) {
       limit = 50;
@@ -60,6 +56,9 @@ export class OrdersController {
       await this.ordersService.findManyWithPagination({
         page,
         limit,
+        user,
+        invoice,
+        status,
       }),
       { page, limit },
     );
@@ -69,22 +68,17 @@ export class OrdersController {
   @HttpCode(HttpStatus.OK)
   @Get(':id')
   async finOne(@Param('id') id: string): Promise<NullableType<Order>> {
-    return await this.ordersService.findById({ id });
+    return await this.ordersService.findOne({ id });
   }
 
   @SerializeOptions({ groups: ['admin'] })
   @HttpCode(HttpStatus.OK)
-  @Put(':id')
+  @ApiQuery({ name: 'status', required: true, example: OrderStatus.PREPARE })
+  @Patch(':id')
   async update(
-    @Body() data: UpdateOrderDto,
+    @Body('status') status: OrderStatus,
     @Param('id') id: string,
   ): Promise<Order> {
-    return await this.ordersService.update(data, id);
-  }
-
-  @HttpCode(HttpStatus.NO_CONTENT)
-  @Delete(':id')
-  async remove(@Param('id') id: number): Promise<void> {
-    return await this.ordersService.softDelete(id);
+    return await this.ordersService.update(status, id);
   }
 }
