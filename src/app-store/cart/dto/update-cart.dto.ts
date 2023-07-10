@@ -9,4 +9,8 @@ export class UpdateCartDto {
   @ApiProperty({ example: 'Tolong packing yang rapi' })
   @IsOptional()
   note: string;
+
+  @ApiProperty({ example: false })
+  @IsOptional()
+  is_checked: string;
 }
