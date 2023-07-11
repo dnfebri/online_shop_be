@@ -70,6 +70,15 @@ export class CategoriesController {
   @SerializeOptions({
     groups: ['admin', 'category'],
   })
+  @Get('/last')
+  @HttpCode(HttpStatus.OK)
+  async getLastNestedCategory(): Promise<Category[]> {
+    return await this.categoryService.getLastNestedCategory();
+  }
+
+  @SerializeOptions({
+    groups: ['admin', 'category'],
+  })
   @Get(':id')
   @HttpCode(HttpStatus.OK)
   async findOne(@Param('id') id: number): Promise<NullableType<Category>> {

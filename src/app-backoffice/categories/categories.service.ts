@@ -30,14 +30,24 @@ export class CategoriesService {
     );
   }
 
+  async getLastNestedCategory(): Promise<Category[]> {
+    return await this.categoriesRepository
+      .createQueryBuilder('category')
+      .leftJoin('category.childrens', 'children')
+      .where('children.id IS NULL')
+      .select(['category.id', 'category.name'])
+      .getMany();
+  }
+
   async findManyWithPagination(
     paginationOptions: IPaginationOptions,
   ): Promise<Category[]> {
     try {
       return await this.categoriesRepository.find({
         relations: {
-          childrens: true,
+          parent: true,
         },
+        select: { parent: { id: true, name: true } },
         skip: (paginationOptions.page - 1) * paginationOptions.limit,
         take: paginationOptions.limit,
       });
