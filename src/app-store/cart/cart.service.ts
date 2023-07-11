@@ -149,7 +149,7 @@ export class CartService {
     const cart = await this.findOne({ id: id, user: { id: user.id } });
 
     if (!cart) {
-      throw new BadRequestException('Cart not found');
+      throw new BadRequestException('Invalid cart');
     }
 
     Object.assign(cart, updateAddressDto);
@@ -161,8 +161,40 @@ export class CartService {
     const cart = await this.findOne({ id: id, user: { id: user.id } });
 
     if (!cart) {
-      throw new BadRequestException('Cart not found');
+      throw new BadRequestException('Invalid cart');
     }
+
+    return await this.cartRepository.remove(cart);
+  }
+
+  async toggle(user: User): Promise<CartInterface[]> {
+    const countSelected = await this.cartRepository.count({
+      where: { user: { id: user.id }, is_checked: true },
+    });
+
+    const countAll = await this.cartRepository.count({
+      where: { user: { id: user.id } },
+    });
+
+    if (countSelected == countAll) {
+      await this.cartRepository.update(
+        { user: { id: user.id } },
+        { is_checked: false },
+      );
+    } else {
+      await this.cartRepository.update(
+        { user: { id: user.id } },
+        { is_checked: true },
+      );
+    }
+
+    return await this.getAll(user);
+  }
+
+  async deleteSelected(user: User): Promise<Cart[]> {
+    const cart = await this.cartRepository.find({
+      where: { user: { id: user.id }, is_checked: true },
+    });
 
     return await this.cartRepository.remove(cart);
   }
