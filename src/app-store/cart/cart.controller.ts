@@ -42,6 +42,18 @@ export class CartController {
     return okTransform(await this.cartService.create(createCartDto, user));
   }
 
+  @Patch('toggle')
+  async toggle(
+    @SessionUser() user: User,
+  ): Promise<OkResponse<CartInterface[]>> {
+    return okTransform(await this.cartService.toggle(user));
+  }
+
+  @Delete('selected')
+  async deleteSelected(@SessionUser() user: User): Promise<OkResponse<Cart[]>> {
+    return okTransform(await this.cartService.deleteSelected(user));
+  }
+
   @Patch(':id')
   async update(
     @Param('id') id: number,
