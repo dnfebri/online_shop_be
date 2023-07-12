@@ -1,7 +1,7 @@
 module.exports = {
   apps: [
     {
-      name: 'dev-backend',
+      name: 'production-backend',
       script: 'dist/main.js',
       instances: 1,
       autorestart: true,

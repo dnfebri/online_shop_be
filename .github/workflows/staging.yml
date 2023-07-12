@@ -20,8 +20,8 @@ jobs:
           script: |
             export NVM_DIR=~/.nvm
             source ~/.nvm/nvm.sh
-            cd /var/www/magnercare/backend
+            cd /var/www/staging-magnercare/backend
             git pull
             yarn install
             yarn build
-            npx pm2 reload ecosystem.config.js
+            npx pm2 reload ecosystem.config-staging.js
