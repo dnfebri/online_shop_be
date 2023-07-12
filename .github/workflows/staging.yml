@@ -24,4 +24,4 @@ jobs:
             git pull
             yarn install
             yarn build
-            npx pm2 reload ecosystem.config-staging.js
+            npx pm2 reload ecosystem-staging.config.js
