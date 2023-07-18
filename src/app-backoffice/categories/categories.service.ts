@@ -59,6 +59,10 @@ export class CategoriesService {
   async findOne(condition: EntityCondition<Category>): Promise<Category> {
     const category = await this.categoriesRepository.findOne({
       where: condition,
+      select: { parent: { id: true, name: true } },
+      relations: {
+        parent: true,
+      },
     });
     if (!category) {
       throw new NotFoundException('Cant find category');

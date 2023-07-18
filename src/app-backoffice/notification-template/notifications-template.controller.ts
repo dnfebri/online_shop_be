@@ -91,7 +91,7 @@ export class NotificationTemplateController {
   @SerializeOptions({ groups: ['admin'] })
   @HttpCode(HttpStatus.NO_CONTENT)
   @Delete(':id')
-  async remove(@Param('id') id: number): Promise<void> {
-    return await this.notificationTemplateService.softDelete(id);
+  async delete(@Param('id') id: number): Promise<void> {
+    return await this.notificationTemplateService.delete(id);
   }
 }

@@ -69,9 +69,9 @@ export class AdminService {
     return await admin.save();
   }
 
-  async softDelete(id: string): Promise<void> {
+  async delete(id: string): Promise<void> {
     try {
-      await this.adminsRepository.softDelete(id);
+      await this.adminsRepository.delete(id);
     } catch (error) {
       throw new InternalServerErrorException();
     }

@@ -15,7 +15,7 @@ import {
 import { OrdersService } from './orders.service';
 import { Order } from 'src/entities/order.entity';
 import { NullableType } from 'src/shared/types/nullable.type';
-import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
@@ -67,18 +67,27 @@ export class OrdersController {
   @SerializeOptions({ groups: ['admin'] })
   @HttpCode(HttpStatus.OK)
   @Get(':id')
-  async finOne(@Param('id') id: string): Promise<NullableType<Order>> {
+  async finOne(@Param('id') id: number): Promise<NullableType<Order>> {
     return await this.ordersService.findOne({ id });
   }
 
   @SerializeOptions({ groups: ['admin'] })
   @HttpCode(HttpStatus.OK)
-  @ApiQuery({ name: 'status', required: true, example: OrderStatus.PREPARE })
+  @ApiBody({
+    schema: {
+      properties: {
+        status: {
+          type: 'string',
+          example: OrderStatus.PREPARE,
+        },
+      },
+    },
+  })
   @Patch(':id')
-  async update(
+  async updateStatus(
     @Body('status') status: OrderStatus,
-    @Param('id') id: string,
+    @Param('id') id: number,
   ): Promise<Order> {
-    return await this.ordersService.update(status, id);
+    return await this.ordersService.updateStatus(status, id);
   }
 }

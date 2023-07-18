@@ -90,7 +90,7 @@ export class AdminController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async remove(@Param('id') id: string): Promise<void> {
-    return await this.adminService.softDelete(id);
+  async delete(@Param('id') id: string): Promise<void> {
+    return await this.adminService.delete(id);
   }
 }

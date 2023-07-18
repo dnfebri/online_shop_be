@@ -4,7 +4,7 @@ import { Transform } from 'class-transformer';
 import { lowerCaseTransformer } from 'src/shared/transformers/lower-case.transformer';
 
 export class AuthEmailLoginDto {
-  @ApiProperty({ example: 'test@example.com' })
+  @ApiProperty({ example: 'admin@admin.com' })
   @Transform(lowerCaseTransformer)
   @IsNotEmpty()
   email: string;
