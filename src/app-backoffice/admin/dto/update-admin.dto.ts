@@ -11,6 +11,10 @@ export class UpdateAdminDto {
   @IsNotEmpty()
   email: string;
 
+  @ApiProperty({ example: 'secret' })
+  @IsOptional()
+  password: string;
+
   @ApiProperty({ example: 1 })
   @IsOptional()
   role_id: number;
