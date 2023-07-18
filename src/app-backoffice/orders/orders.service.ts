@@ -9,12 +9,15 @@ import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { Repository } from 'typeorm';
 import { OrderFilter } from './order.interface';
 import { OrderStatus } from 'src/enums';
+import { OrderLog } from 'src/entities/order-log.entity';
 
 @Injectable()
 export class OrdersService {
   constructor(
     @InjectRepository(Order)
     private ordersRepository: Repository<Order>,
+    @InjectRepository(OrderLog)
+    private orderLogRepository: Repository<OrderLog>,
   ) {}
 
   async findManyWithPagination(filter: OrderFilter): Promise<Order[]> {
@@ -66,12 +69,41 @@ export class OrdersService {
     return order;
   }
 
-  async update(status: OrderStatus, id: string): Promise<Order> {
-    const order = await this.findOne({ id });
+  async updateStatus(status: OrderStatus, id: number): Promise<Order> {
+    const order = await this.ordersRepository.findOne({
+      where: { id },
+      select: { id: true, status: true },
+    });
+    if (!order) {
+      throw new BadRequestException('invalid order');
+    }
 
-    Object.assign(order, { status });
+    if (order.status !== status) {
+      await this.orderLogRepository.insert({
+        status,
+        description: this.getDescriptionByStatus(status),
+        order,
+      });
 
-    return await this.ordersRepository.save(order);
+      Object.assign(order, { status });
+      return await this.ordersRepository.save(order);
+    }
+
+    return order;
+  }
+
+  private getDescriptionByStatus(status: OrderStatus) {
+    return {
+      [OrderStatus.PENDING]: 'Waiting for payment',
+      [OrderStatus.NEW]: 'Payment successfully made',
+      [OrderStatus.PREPARE]: 'Order being prepared',
+      [OrderStatus.SHIPPING]: 'Order in transit to destination',
+      [OrderStatus.RECIEVED]: 'Order received',
+      [OrderStatus.COMPLAINT]: 'Order in complaint stage',
+      [OrderStatus.COMPLETED]: 'Order completed',
+      [OrderStatus.CANCELED]: 'Order canceled',
+      default: `Status changed to ${status}.`,
+    }[status];
   }
 
   // async summary(){

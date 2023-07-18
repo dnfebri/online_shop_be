@@ -39,6 +39,7 @@ import { SETTING_SHIPPER } from 'src/shared/constants';
 import { ShipperSetting } from 'src/vendor/shipper/shipper.interface';
 import { Product } from 'src/entities/product.entity';
 import { ProductVariant } from 'src/entities/product-variant.entity';
+import { OrderLog } from 'src/entities/order-log.entity';
 
 @Injectable()
 export class CheckoutService {
@@ -262,6 +263,11 @@ export class CheckoutService {
           user,
         }),
       );
+
+      await queryRunner.manager.insert(OrderLog, {
+        status: order.status,
+        order,
+      });
       //end create order
 
       carts.forEach(async (cart: CartInterface) => {

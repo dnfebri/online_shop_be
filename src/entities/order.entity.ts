@@ -16,8 +16,8 @@ import { OrderStatus } from 'src/enums';
 
 @Entity()
 export class Order extends EntityHelper {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
+  @PrimaryGeneratedColumn()
+  id: number;
 
   @Column({ unique: true })
   invoice: string;

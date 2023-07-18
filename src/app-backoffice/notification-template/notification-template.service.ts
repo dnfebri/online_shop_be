@@ -78,9 +78,9 @@ export class NotificationTemplateService {
     );
   }
 
-  async softDelete(id: number): Promise<void> {
+  async delete(id: number): Promise<void> {
     try {
-      await this.notificationsRepository.softDelete(id);
+      await this.notificationsRepository.delete(id);
     } catch (error) {
       throw new InternalServerErrorException();
     }
