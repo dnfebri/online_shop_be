@@ -38,6 +38,11 @@ export class MembershipController {
     );
   }
 
+  @Get('eligible')
+  async eligible(@SessionUser() user: User): Promise<OkResponse<any>> {
+    return okTransform(await this.membershipService.eligible(user));
+  }
+
   @Post('/')
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(

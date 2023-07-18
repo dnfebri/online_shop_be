@@ -1,15 +1,16 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { UserMembership } from 'src/entities/user-membership.entity';
-import { In, Not, Repository } from 'typeorm';
+import { In, MoreThan, Not, Repository } from 'typeorm';
 import { User } from 'src/entities/user.entity';
 import { CreateMembershipDto } from './dto/create-membership.dto';
-import { MembershipStatus, RewardStatus } from 'src/enums';
+import { MembershipStatus, OrderStatus, RewardStatus } from 'src/enums';
 import { FileService } from 'src/core/file/file.service';
 import { Reward } from 'src/entities/reward.entity';
 import { OrderItem } from 'src/entities/order-item.entity';
 import { UsersService } from '../user/users.service';
 import { ReferralService } from '../referral/referral.service';
+import { Order } from 'src/entities/order.entity';
 
 @Injectable()
 export class MembershipService {
@@ -20,10 +21,24 @@ export class MembershipService {
     private rewardRepository: Repository<Reward>,
     @InjectRepository(OrderItem)
     private orderItemRepository: Repository<OrderItem>,
+    @InjectRepository(Order)
+    private orderRepository: Repository<Order>,
     private fileService: FileService,
     private readonly userService: UsersService,
     private readonly referralService: ReferralService,
   ) {}
+
+  async eligible(auth: User): Promise<boolean> {
+    const order = await this.orderRepository.findOne({
+      where: {
+        amount: MoreThan(100000),
+        status: OrderStatus.COMPLETED,
+        user: { id: auth.id },
+      },
+    });
+
+    return order ? true : false;
+  }
 
   async create(
     createMembershipDto: CreateMembershipDto,
