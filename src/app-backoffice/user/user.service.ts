@@ -49,15 +49,16 @@ export class UserService {
     return await this.userRepository.save(user);
   }
 
-  async updateStatusMembership(
+  async updateMembership(
     status: MembershipStatus,
+    note: string,
     id: string,
   ): Promise<UserMembership> {
     const { membership } = await this.findOne({ id });
 
     if (!membership) throw new BadRequestException('invalid membership');
 
-    Object.assign(membership, { status });
+    Object.assign(membership, { status, note });
 
     return await this.userMembershipRepository.save(membership);
   }

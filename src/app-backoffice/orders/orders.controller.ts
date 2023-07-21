@@ -88,6 +88,6 @@ export class OrdersController {
     @Body('status') status: OrderStatus,
     @Param('id') id: number,
   ): Promise<Order> {
-    return await this.ordersService.updateStatus(status, id);
+    return await this.ordersService.updateStatus(id, status);
   }
 }
