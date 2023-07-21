@@ -3,9 +3,9 @@ import { BalanceService } from './balance.service';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { BalanceMutation } from 'src/entities/balance-mutation.entity';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
-import { PaginationResultType } from 'src/shared/types/pagination-result.type';
-import { customPagination } from 'src/shared/utils/pagination';
 import { BalanceType } from 'src/enums';
+import { infinityPagination } from 'src/shared/utils/infinity-pagination';
+import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 
 @ApiBearerAuth()
 @UseGuards(AuthAdminGuard)
@@ -29,18 +29,23 @@ export class BalanceController {
     @Query('user_id') user_id?: string,
     @Query('type') type?: BalanceType,
     @Query('reference') reference?: string,
-  ): Promise<PaginationResultType<BalanceMutation>> {
+  ): Promise<InfinityPaginationResultType<BalanceMutation>> {
     page = page ? Number(page) : 1;
     limit = limit ? Number(limit) : 10;
 
-    const [data, total] = await this.balanceService.findAll({
-      page,
-      limit,
-      user_id,
-      type,
-      reference,
-    });
+    if (limit > 50) {
+      limit = 50;
+    }
 
-    return customPagination(data, total, { page, limit });
+    return infinityPagination(
+      await this.balanceService.findAll({
+        page,
+        limit,
+        user_id,
+        type,
+        reference,
+      }),
+      { page, limit },
+    );
   }
 }
