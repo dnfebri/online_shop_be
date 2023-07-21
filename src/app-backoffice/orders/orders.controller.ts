@@ -66,6 +66,13 @@ export class OrdersController {
 
   @SerializeOptions({ groups: ['admin'] })
   @HttpCode(HttpStatus.OK)
+  @Get('/summary')
+  async summary() {
+    return await this.ordersService.summary();
+  }
+
+  @SerializeOptions({ groups: ['admin'] })
+  @HttpCode(HttpStatus.OK)
   @Get(':id')
   async finOne(@Param('id') id: number): Promise<NullableType<Order>> {
     return await this.ordersService.findOne({ id });
