@@ -103,14 +103,11 @@ export class OrdersService {
 
       if (status == OrderStatus.CANCELED) {
         //add product stock
-        // console.log(order.order_items);
         order.order_items.forEach(async (order_item: OrderItem) => {
           const item = await queryRunner.manager.findOneOrFail(OrderItem, {
             where: { id: order_item.id },
             relations: { variant: true, product: true },
           });
-
-          console.log(item);
 
           if (item.variant) {
             const variant = await queryRunner.manager.findOneOrFail(
@@ -198,7 +195,15 @@ export class OrdersService {
     }[status];
   }
 
-  // async summary(){
-  //   const order = await this.ordersRepository.countBy(sta);
-  // }
+  async summary(){
+    const order = await this.ordersRepository
+    .createQueryBuilder('order')
+    .select('order.status', 'status')
+    .addSelect('COUNT(order.status)', 'count')
+    .addSelect('SUM(order.total_amount)', 'sum_total_amount')
+    .groupBy('order.status')
+    .getRawMany();
+
+    return order;
+  }
 }
