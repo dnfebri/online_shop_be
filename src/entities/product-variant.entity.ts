@@ -9,6 +9,7 @@ import {
 import { Product } from './product.entity';
 import { Cart } from './cart.entity';
 import { Exclude, Expose } from 'class-transformer';
+import { OrderItem } from './order-item.entity';
 
 @Entity()
 export class ProductVariant extends EntityHelper {
@@ -56,6 +57,9 @@ export class ProductVariant extends EntityHelper {
     nullable: false,
   })
   product: Product;
+
+  @OneToMany(() => OrderItem, (orderItem) => orderItem.variant)
+  order_item: OrderItem[];
 
   @OneToMany(() => Cart, (cart) => cart.variant)
   carts: Cart[];

@@ -90,13 +90,18 @@ export class UserController {
           type: 'string',
           example: MembershipStatus.ACTIVE,
         },
+        note: {
+          type: 'string',
+          example: 'NIK tidak sesuai KTP',
+        },
       },
     },
   })
   async updateStatusMembership(
     @Body('status') status: MembershipStatus,
+    @Body('note') note: string,
     @Param('id') id: string,
   ): Promise<UserMembership> {
-    return await this.userService.updateStatusMembership(status, id);
+    return await this.userService.updateMembership(status, note, id);
   }
 }

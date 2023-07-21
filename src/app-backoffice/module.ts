@@ -10,6 +10,7 @@ import { RoleModule } from './role/role.module';
 import { FilesModule } from 'src/core/file/file.module';
 import { SettingModule } from 'src/core/setting/setting.module';
 import { UserBackofficeModule } from './user/user.module';
+import { BalanceModule } from './balance/balance.module';
 
 export const BackofficeModules = [
   AuthAdminModule,
@@ -25,4 +26,5 @@ export const BackofficeModules = [
   SettingModule,
   NotificationTemplateModule,
   UserBackofficeModule,
+  BalanceModule,
 ];

@@ -6,18 +6,23 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Order } from 'src/entities/order.entity';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { OrderFilter } from './order.interface';
-import { OrderStatus } from 'src/enums';
+import { BalanceType, OrderStatus, PaymentStatus } from 'src/enums';
 import { OrderLog } from 'src/entities/order-log.entity';
+import { ProductVariant } from 'src/entities/product-variant.entity';
+import { Product } from 'src/entities/product.entity';
+import { OrderPayment } from 'src/entities/order-payment.entity';
+import { BalanceService } from '../balance/balance.service';
+import { OrderItem } from 'src/entities/order-item.entity';
 
 @Injectable()
 export class OrdersService {
   constructor(
     @InjectRepository(Order)
     private ordersRepository: Repository<Order>,
-    @InjectRepository(OrderLog)
-    private orderLogRepository: Repository<OrderLog>,
+    private readonly balanceService: BalanceService,
+    private datasource: DataSource,
   ) {}
 
   async findManyWithPagination(filter: OrderFilter): Promise<Order[]> {
@@ -69,27 +74,114 @@ export class OrdersService {
     return order;
   }
 
-  async updateStatus(status: OrderStatus, id: number): Promise<Order> {
-    const order = await this.ordersRepository.findOne({
-      where: { id },
-      select: { id: true, status: true },
-    });
-    if (!order) {
-      throw new BadRequestException('invalid order');
-    }
+  async updateStatus(order_id: number, status: OrderStatus): Promise<Order> {
+    const queryRunner = this.datasource.createQueryRunner();
 
-    if (order.status !== status) {
-      await this.orderLogRepository.insert({
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      const order = await queryRunner.manager.findOne(Order, {
+        where: { id: order_id },
+        relations: { user: true, payment: true, order_items: true },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (!order) throw new Error('invalid order');
+
+      const finals = [OrderStatus.COMPLETED, OrderStatus.CANCELED];
+
+      if (finals.includes(order.status)) {
+        throw new Error("can't update final status");
+      }
+
+      if (order.status == status) {
+        throw new Error("can't update same status");
+      }
+
+      const user = order.user;
+
+      if (status == OrderStatus.CANCELED) {
+        //add product stock
+        // console.log(order.order_items);
+        order.order_items.forEach(async (order_item: OrderItem) => {
+          const item = await queryRunner.manager.findOneOrFail(OrderItem, {
+            where: { id: order_item.id },
+            relations: { variant: true, product: true },
+          });
+
+          console.log(item);
+
+          if (item.variant) {
+            const variant = await queryRunner.manager.findOneOrFail(
+              ProductVariant,
+              {
+                where: { id: item.variant.id },
+                lock: { mode: 'pessimistic_write' },
+              },
+            );
+            variant.stock += item.qty;
+            await queryRunner.manager.update(
+              ProductVariant,
+              { id: variant.id },
+              { stock: variant.stock },
+            );
+          } else if (item.product) {
+            const product = await queryRunner.manager.findOneOrFail(Product, {
+              where: { id: item.product.id },
+              lock: { mode: 'pessimistic_write' },
+            });
+            product.stock += item.qty;
+            await queryRunner.manager.update(
+              Product,
+              { id: product.id },
+              { stock: product.stock },
+            );
+          }
+        });
+        //end add product stock
+
+        //refund balance
+        if (order.payment.status == PaymentStatus.PAID) {
+          const reference = '#RF-' + order.id;
+          await this.balanceService.mutation(
+            {
+              reference,
+              type: BalanceType.CREDIT,
+              amount: order.total_amount - order.payment_fee,
+              description: 'Refund Order #' + order.invoice,
+            },
+            user,
+            queryRunner,
+          );
+
+          await queryRunner.manager.update(
+            OrderPayment,
+            { id: order.payment.id },
+            { status: PaymentStatus.REFUND },
+          );
+        }
+        //end refund balance
+      }
+
+      //log status
+      await queryRunner.manager.insert(OrderLog, {
         status,
         description: this.getDescriptionByStatus(status),
         order,
       });
 
-      Object.assign(order, { status });
-      return await this.ordersRepository.save(order);
-    }
+      //update status order
+      order.status = status;
+      const update = await queryRunner.manager.save(order);
 
-    return order;
+      await queryRunner.commitTransaction();
+
+      return update;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException(error);
+    }
   }
 
   private getDescriptionByStatus(status: OrderStatus) {

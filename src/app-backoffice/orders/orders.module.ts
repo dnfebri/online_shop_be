@@ -4,9 +4,10 @@ import { Order } from 'src/entities/order.entity';
 import { OrdersController } from './orders.controller';
 import { OrdersService } from './orders.service';
 import { OrderLog } from 'src/entities/order-log.entity';
+import { BalanceModule } from '../balance/balance.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Order, OrderLog])],
+  imports: [TypeOrmModule.forFeature([Order, OrderLog]), BalanceModule],
   controllers: [OrdersController],
   providers: [OrdersService],
   exports: [OrdersService],

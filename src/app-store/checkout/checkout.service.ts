@@ -266,6 +266,10 @@ export class CheckoutService {
 
       await queryRunner.manager.insert(OrderLog, {
         status: order.status,
+        description:
+          order.status == OrderStatus.NEW
+            ? 'Payment successfully made'
+            : 'Waiting for payment',
         order,
       });
       //end create order
@@ -277,6 +281,7 @@ export class CheckoutService {
             ProductVariant,
             {
               where: { id: cart.variant_id },
+              lock: { mode: 'pessimistic_write' },
             },
           );
           variant.stock -= cart.qty;
@@ -289,6 +294,7 @@ export class CheckoutService {
         } else {
           const product = await queryRunner.manager.findOneOrFail(Product, {
             where: { id: cart.variant_id },
+            lock: { mode: 'pessimistic_write' },
           });
           product.stock -= cart.qty;
           if (product.stock < 0) throw new Error('out of stock');
@@ -316,6 +322,7 @@ export class CheckoutService {
             reward: cart.reward,
             order,
             product: { id: cart.product_id },
+            variant: { id: cart.variant_id },
           }),
         );
         //end create order items
@@ -349,8 +356,7 @@ export class CheckoutService {
 
       let payment_action: object = {};
       if (payment.provider == PaymentProvider.BALANCE) {
-        const reference =
-          '#PO-' + user.id.split('-')[1].toUpperCase() + '-' + order.id;
+        const reference = '#PO-' + order.id;
         await this.balanceService.mutation(
           {
             reference,
