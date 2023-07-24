@@ -28,8 +28,66 @@ export class OrderShipping extends EntityHelper {
   @Column({ nullable: true })
   insurance_fee: number;
 
-  @Column({ type: 'json', nullable: true })
-  payload: object;
+  @Column('json', { nullable: true })
+  consignee: {
+    name: string;
+    phone_number: string;
+  };
+
+  @Column('json', { nullable: true })
+  consigner: {
+    name: string;
+    phone_number: string;
+  };
+
+  @Column('json', { nullable: true })
+  origin: {
+    address: string;
+    direction: string;
+    lat: string;
+    lng: string;
+    area_id: number;
+    area_name: string;
+    city_id: number;
+    city_name: string;
+    country_id: number;
+    country_name: string;
+    postcode: string;
+    province_id: number;
+    province_name: string;
+    suburb_id: number;
+    suburb_name: string;
+  };
+
+  @Column('json', { nullable: true })
+  destination: {
+    address: string;
+    direction: string;
+    lat: string;
+    lng: string;
+    area_id: number;
+    area_name: string;
+    city_id: number;
+    city_name: string;
+    country_id: number;
+    country_name: string;
+    postcode: string;
+    province_id: number;
+    province_name: string;
+    suburb_id: number;
+    suburb_name: string;
+  };
+
+  @Column('json', { nullable: true })
+  courier: {
+    logistic_logo_url: string;
+    logistic_name: string;
+    rate_id: number;
+    rate_name: string;
+    rate_type: string;
+    min_day: number;
+    max_day: number;
+  };
 
   @Column({ type: 'json', nullable: true })
   tracking_logs: object;

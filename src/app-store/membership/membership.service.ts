@@ -53,11 +53,11 @@ export class MembershipService {
     }
     const ktpPath = await this.fileService.upload(
       createMembershipDto.ktp,
-      user.id,
+      'membership/' + user.id,
     );
     const passbookPath = await this.fileService.upload(
       createMembershipDto.passbook,
-      user.id,
+      'membership/' + user.id,
     );
     const payload = Object.assign(createMembershipDto, {
       status: MembershipStatus.REVIEW,
@@ -85,11 +85,11 @@ export class MembershipService {
 
     const ktpPath = await this.fileService.upload(
       createMembershipDto.ktp,
-      user.id,
+      'membership/' + user.id,
     );
     const passbookPath = await this.fileService.upload(
       createMembershipDto.passbook,
-      user.id,
+      'membership/' + user.id,
     );
     const payload = Object.assign(createMembershipDto, {
       status: MembershipStatus.REVIEW,

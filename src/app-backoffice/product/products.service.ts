@@ -55,7 +55,7 @@ export class ProductService {
     });
     const imagePaths = await Promise.all(
       payload.imgs.map(
-        async (file) => (await this.fileService.uploadProductImg(file)).path,
+        async (file) => (await this.fileService.uploadProductImg(file)).key,
       ),
     );
 
@@ -125,7 +125,7 @@ export class ProductService {
     if (payload.action == 'create') {
       if (!payload.img) throw new BadRequestException('img is required');
       const upload = await this.fileService.uploadProductImg(payload.img);
-      imgs.push(upload.path);
+      imgs.push(upload.key);
     }
 
     if (payload.action == 'update') {
@@ -134,7 +134,7 @@ export class ProductService {
 
       const upload = await this.fileService.uploadProductImg(payload.img);
       if (payload.index >= 0 && payload.index < imgs.length) {
-        imgs[payload.index] = upload.path;
+        imgs[payload.index] = upload.key;
       }
     }
 
