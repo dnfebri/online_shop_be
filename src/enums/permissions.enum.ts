@@ -4,8 +4,11 @@ export enum PERMISSIONS {
   USER = 'user',
   CATEGORY = 'category',
   PRODUCT = 'product',
-  SHIPPING = 'shipping',
   PAYMENT = 'payment',
-  NOTIFICATION_TEMPLATE = 'notification_template',
+  NOTIFICATION = 'notification',
   ORDER = 'order',
+  BALANCE = 'balance',
+  WITHDRAW = 'withdraw',
+  REWARD = 'reward',
+  SETTING = 'setting',
 }
