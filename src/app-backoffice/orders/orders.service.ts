@@ -32,7 +32,7 @@ export class OrdersService {
         take: filter.limit,
         select: {
           user: { id: true, name: true, phone: true },
-          payment: { name: true },
+          payment: { name: true, status: true },
           shipping: {
             is_cod: true,
             is_insurance: true,
