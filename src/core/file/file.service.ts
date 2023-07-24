@@ -69,7 +69,7 @@ export class FileService {
       height: number;
     },
     fileNames?: string,
-  ): Promise<{ key: string; path: string; fileName: string }> {
+  ): Promise<{ key: string; fileName: string }> {
     try {
       if (!this.isImage(file)) {
         throw new UnsupportedMediaTypeException('File is not an image.');
@@ -106,7 +106,6 @@ export class FileService {
 
       return {
         key: key,
-        path: defaultDirectory + fileName,
         fileName,
       };
     } catch (error) {
@@ -138,6 +137,8 @@ export class FileService {
     ];
 
     const originalFile = await this.upload(file, 'products');
+
+    console.log(originalFile);
 
     await Promise.all(
       resizeOptions.map(({ directory, resized }) =>

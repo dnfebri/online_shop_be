@@ -68,7 +68,7 @@ export class ProductVariantsService {
 
     let img = '';
     if (payload.img) {
-      img = (await this.fileService.uploadProductImg(payload.img)).path;
+      img = (await this.fileService.uploadProductImg(payload.img)).key;
     }
 
     const reward: { [key: string]: number } = {
@@ -118,7 +118,7 @@ export class ProductVariantsService {
     if (payload.img) {
       productVariant.img = (
         await this.fileService.uploadProductImg(payload.img)
-      ).path;
+      ).key;
     }
 
     return await productVariant.save();
