@@ -99,15 +99,6 @@ export class ProductService {
       });
     }
 
-    if (payload.imgs) {
-      const imagePaths = await Promise.all(
-        payload.imgs.map(
-          async (file) => (await this.fileService.uploadProductImg(file)).path,
-        ),
-      );
-      product.imgs = [...(product.imgs as Array<string>), ...imagePaths];
-    }
-
     if (payload.reward) {
       product.reward = {
         lvl1: payload.reward[0],
