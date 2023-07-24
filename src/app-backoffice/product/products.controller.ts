@@ -12,6 +12,7 @@ import {
   Put,
   Query,
   SerializeOptions,
+  UploadedFile,
   UploadedFiles,
   UseGuards,
   UseInterceptors,
@@ -25,7 +26,8 @@ import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { Product } from 'src/entities/product.entity';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
-import { FilesInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
+import { UpdateProductImgDto } from './dto/update-product-img.dto';
 
 @ApiTags('Products')
 @ApiBearerAuth()
@@ -99,6 +101,22 @@ export class ProductsController {
   ): Promise<Product> {
     data.imgs = files;
     return await this.productService.update(data, id);
+  }
+
+  @SerializeOptions({
+    groups: ['admin'],
+  })
+  @HttpCode(HttpStatus.OK)
+  @Put(':id/img')
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('img'))
+  async updateImg(
+    @UploadedFile() file: Express.Multer.File,
+    @Body() data: UpdateProductImgDto,
+    @Param('id') id: number,
+  ): Promise<Product> {
+    data.img = file;
+    return await this.productService.updateImage(id, data);
   }
 
   @HttpCode(HttpStatus.NO_CONTENT)

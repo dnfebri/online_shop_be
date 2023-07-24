@@ -10,9 +10,6 @@ import { UsersModule } from './user/user.module';
 import { WithdrawModule } from './withdraw/withdraw.module';
 import { CheckoutModule } from './checkout/checkout.module';
 import { OrderModule } from './order/order.module';
-import { OrderItemModule } from './order-item/order-item.module';
-import { OrderPaymentModule } from './order-payment/order-payment.module';
-import { OrderShippingModule } from './order-shipping/order-shipping.module';
 import { MembershipModule } from './membership/membership.module';
 import { PaymentModule } from './payment/payment.module';
 
@@ -31,8 +28,5 @@ export const StoreModules = [
   ProductVariantModule,
   ReferralModule,
   UsersModule,
-  OrderItemModule,
-  OrderPaymentModule,
-  OrderShippingModule,
   PaymentModule,
 ];

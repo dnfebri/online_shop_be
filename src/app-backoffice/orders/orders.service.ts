@@ -32,7 +32,7 @@ export class OrdersService {
         take: filter.limit,
         select: {
           user: { id: true, name: true, phone: true },
-          payment: { name: true },
+          payment: { name: true, status: true },
           shipping: {
             is_cod: true,
             is_insurance: true,
@@ -178,7 +178,21 @@ export class OrdersService {
     } catch (error) {
       await queryRunner.rollbackTransaction();
       throw new InternalServerErrorException(error);
+    } finally {
+      await queryRunner.release();
     }
+  }
+
+  async summary() {
+    const order = await this.ordersRepository
+      .createQueryBuilder('order')
+      .select('order.status', 'status')
+      .addSelect('COUNT(order.status)', 'count')
+      .addSelect('SUM(order.total_amount)', 'sum_total_amount')
+      .groupBy('order.status')
+      .getRawMany();
+
+    return order;
   }
 
   private getDescriptionByStatus(status: OrderStatus) {
@@ -193,17 +207,5 @@ export class OrdersService {
       [OrderStatus.CANCELED]: 'Order canceled',
       default: `Status changed to ${status}.`,
     }[status];
-  }
-
-  async summary(){
-    const order = await this.ordersRepository
-    .createQueryBuilder('order')
-    .select('order.status', 'status')
-    .addSelect('COUNT(order.status)', 'count')
-    .addSelect('SUM(order.total_amount)', 'sum_total_amount')
-    .groupBy('order.status')
-    .getRawMany();
-
-    return order;
   }
 }

@@ -83,3 +83,33 @@ export interface ShipperOrderPayload {
   };
   payment_type: string;
 }
+
+export interface ShipperCallback {
+  auth: string;
+  order_id: string;
+  tracking_id: string;
+  order_tracking_id: string;
+  external_id: string;
+  status_date: string;
+  internal: {
+    id: number;
+    name: string;
+    description: string;
+  };
+  external: {
+    id: number;
+    name: string;
+    description: string;
+  };
+  internal_status: {
+    code: number;
+    name: string;
+    description: string;
+  };
+  external_status: {
+    code: number;
+    name: string;
+    description: string;
+  };
+  awb_no: string;
+}

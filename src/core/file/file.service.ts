@@ -35,10 +35,14 @@ export class FileService {
   }
 
   private isImage(file: Express.Multer.File): boolean {
-    if (!file.originalname.match(/\.(jpg|jpeg|png|gif)$/i)) {
-      return false;
-    }
-    return true;
+    const filetypes = /jpeg|jpg|png|gif|webp/;
+    if (filetypes.test(file.mimetype)) return true;
+    return false;
+
+    // if (!file.originalname.match(/\.(jpg|jpeg|png|gif)$/i)) {
+    //   return false;
+    // }
+    // return true;
   }
 
   private isFileSizeAllowed(
@@ -125,15 +129,15 @@ export class FileService {
     return await this.uploader(file, directory, resized);
   }
 
-  async uploadMulti(file: Express.Multer.File) {
+  async uploadProductImg(file: Express.Multer.File) {
     const resizeOptions = [
-      { directory: 'thumbnail', resized: { width: 100, height: 100 } },
-      { directory: 'small', resized: { width: 300, height: 300 } },
-      { directory: 'medium', resized: { width: 500, height: 500 } },
-      { directory: 'large', resized: { width: 1000, height: 1000 } },
+      { directory: 'products/thumbnail', resized: { width: 100, height: 100 } },
+      { directory: 'products/small', resized: { width: 300, height: 300 } },
+      { directory: 'products/medium', resized: { width: 500, height: 500 } },
+      { directory: 'products/large', resized: { width: 1000, height: 1000 } },
     ];
 
-    const originalFile = await this.upload(file);
+    const originalFile = await this.upload(file, 'products');
 
     await Promise.all(
       resizeOptions.map(({ directory, resized }) =>

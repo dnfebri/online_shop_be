@@ -1,4 +1,12 @@
-import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { OrderService } from './order.service';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { SessionUser } from 'src/shared/decorators/user.decorator';
@@ -58,5 +66,16 @@ export class OrderController {
     @SessionUser() user: User,
   ): Promise<OkResponse<any>> {
     return okTransform(await this.orderService.tracking(invoice, user));
+  }
+
+  @Patch(':invoice')
+  async updateStatusByUser(
+    @SessionUser() user: User,
+    @Param('invoice') invoice: string,
+    @Body('status') status: OrderStatus,
+  ): Promise<OkResponse<NullableType<Order>>> {
+    return okTransform(
+      await this.orderService.updateStatus(user, invoice, status),
+    );
   }
 }

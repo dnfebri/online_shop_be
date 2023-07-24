@@ -22,7 +22,7 @@ export class Product extends EntityHelper {
   id: number;
 
   @Column({ type: 'json', nullable: true })
-  imgs: object;
+  imgs: string[];
 
   @Column({ unique: true })
   slug: string;

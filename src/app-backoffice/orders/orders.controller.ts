@@ -7,7 +7,7 @@ import {
   HttpStatus,
   Param,
   ParseIntPipe,
-  Patch,
+  Put,
   Query,
   SerializeOptions,
   UseGuards,
@@ -90,7 +90,7 @@ export class OrdersController {
       },
     },
   })
-  @Patch(':id')
+  @Put(':id')
   async updateStatus(
     @Body('status') status: OrderStatus,
     @Param('id') id: number,
