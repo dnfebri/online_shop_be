@@ -122,13 +122,16 @@ export class MembershipService {
     const [data, count] = await this.rewardRepository.findAndCount({
       skip: (option.page - 1) * option.limit,
       take: option.limit,
-      select: { order_item: { name: true, qty: true, price: true } },
+      select: {
+        order_item: { name: true, qty: true, price: true },
+        balance_mutation: { reference: true },
+      },
       where: {
         status: Not(In([RewardStatus.CANCELED, RewardStatus.NEW])),
         user: { id: auth.id },
       },
       order: { id: 'DESC' },
-      relations: { order_item: true },
+      relations: { order_item: true, balance_mutation: true },
     });
 
     return [data, count];
