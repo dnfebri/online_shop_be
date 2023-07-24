@@ -138,8 +138,6 @@ export class FileService {
 
     const originalFile = await this.upload(file, 'products');
 
-    console.log(originalFile);
-
     await Promise.all(
       resizeOptions.map(({ directory, resized }) =>
         this.uploader(file, directory, resized, originalFile.fileName),
