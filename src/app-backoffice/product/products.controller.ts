@@ -92,14 +92,10 @@ export class ProductsController {
   })
   @HttpCode(HttpStatus.OK)
   @Put(':id')
-  @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FilesInterceptor('imgs'))
   async update(
-    @UploadedFiles() files: Express.Multer.File[],
     @Body() data: UpdateProductDto,
     @Param('id') id: number,
   ): Promise<Product> {
-    data.imgs = files;
     return await this.productService.update(data, id);
   }
 

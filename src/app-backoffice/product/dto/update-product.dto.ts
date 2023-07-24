@@ -7,17 +7,6 @@ export class UpdateProductDto {
   @IsNotEmpty()
   category_id: number;
 
-  @ApiProperty({
-    type: 'array',
-    items: {
-      type: 'string',
-      format: 'binary',
-    },
-    required: true,
-  })
-  @Type(() => Array<Buffer>)
-  imgs?: Express.Multer.File[];
-
   @ApiProperty({ example: 'Carburator Cleaner', required: true })
   @IsNotEmpty()
   name: string;
