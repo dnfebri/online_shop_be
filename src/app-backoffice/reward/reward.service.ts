@@ -1,0 +1,47 @@
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { RewardStatus } from 'src/enums';
+import { Reward } from 'src/entities/reward.entity';
+
+@Injectable()
+export class RewardService {
+  constructor(
+    @InjectRepository(Reward)
+    private rewardRepository: Repository<Reward>,
+  ) {}
+
+  async findAll(option: {
+    limit: number;
+    page: number;
+    user_id?: string;
+    reference?: string;
+    status?: RewardStatus;
+  }): Promise<Reward[]> {
+    return await this.rewardRepository.find({
+      skip: (option.page - 1) * option.limit,
+      take: option.limit,
+      select: {
+        user: {
+          id: true,
+          name: true,
+        },
+        user_referral: {
+          id: true,
+          name: true,
+        },
+        balance_mutation: {
+          id: true,
+          reference: true,
+        },
+      },
+      where: {
+        balance_mutation: { reference: option.reference },
+        status: option.status,
+        user: { id: option.user_id },
+      },
+      relations: { user: true, user_referral: true, balance_mutation: true },
+      order: { id: 'DESC' },
+    });
+  }
+}

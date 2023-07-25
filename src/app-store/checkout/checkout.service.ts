@@ -337,7 +337,7 @@ export class CheckoutService {
           if (item.reward['lvl' + referral.level]) {
             const parent_user = await queryRunner.manager.findOne(User, {
               where: {
-                referral_code: referral.code,
+                referral_parent: referral.code,
               },
             });
 

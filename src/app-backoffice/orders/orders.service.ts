@@ -8,7 +8,12 @@ import { Order } from 'src/entities/order.entity';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { DataSource, Repository } from 'typeorm';
 import { OrderFilter } from './order.interface';
-import { BalanceType, OrderStatus, PaymentStatus } from 'src/enums';
+import {
+  BalanceType,
+  OrderStatus,
+  PaymentStatus,
+  RewardStatus,
+} from 'src/enums';
 import { OrderLog } from 'src/entities/order-log.entity';
 import { ProductVariant } from 'src/entities/product-variant.entity';
 import { Product } from 'src/entities/product.entity';
@@ -17,6 +22,7 @@ import { BalanceService } from '../balance/balance.service';
 import { OrderItem } from 'src/entities/order-item.entity';
 import { ShipperService } from 'src/vendor/shipper/shipper.service';
 import { OrderShipping } from 'src/entities/order-shipping.entity';
+import { Reward } from 'src/entities/reward.entity';
 
 @Injectable()
 export class OrdersService {
@@ -108,13 +114,13 @@ export class OrdersService {
       const user = order.user;
 
       if (status == OrderStatus.CANCELED) {
-        //add product stock
         order.order_items.forEach(async (order_item: OrderItem) => {
           const item = await queryRunner.manager.findOneOrFail(OrderItem, {
             where: { id: order_item.id },
             relations: { variant: true, product: true },
           });
 
+          //add product stock
           if (item.variant) {
             const variant = await queryRunner.manager.findOneOrFail(
               ProductVariant,
@@ -141,8 +147,16 @@ export class OrdersService {
               { stock: product.stock },
             );
           }
+          //end add product stock
+
+          //canceled reward
+          await queryRunner.manager.update(
+            Reward,
+            { order_item: item.id },
+            { status: RewardStatus.CANCELED },
+          );
+          //end cancled reward
         });
-        //end add product stock
 
         //refund balance
         if (order.payment.status == PaymentStatus.PAID) {
