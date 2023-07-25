@@ -11,6 +11,8 @@ import { FilesModule } from 'src/core/file/file.module';
 import { SettingModule } from 'src/core/setting/setting.module';
 import { UserBackofficeModule } from './user/user.module';
 import { BalanceModule } from './balance/balance.module';
+import { RewardModule } from './reward/reward.module';
+import { WithdrawModule } from './withdraw/withdraw.module';
 
 export const BackofficeModules = [
   AuthAdminModule,
@@ -27,4 +29,6 @@ export const BackofficeModules = [
   NotificationTemplateModule,
   UserBackofficeModule,
   BalanceModule,
+  RewardModule,
+  WithdrawModule,
 ];
