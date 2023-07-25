@@ -6,11 +6,3 @@ export interface OrderFilter extends IPaginationOptions {
   invoice?: string;
   status?: OrderStatus;
 }
-
-export interface summaryItemInterface {
-  price: number;
-  weight: number;
-  height: number;
-  width: number;
-  length: number;
-}

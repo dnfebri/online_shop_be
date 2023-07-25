@@ -7,7 +7,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Order } from 'src/entities/order.entity';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { DataSource, Repository } from 'typeorm';
-import { OrderFilter, summaryItemInterface } from './order.interface';
+import { OrderFilter } from './order.interface';
 import { BalanceType, OrderStatus, PaymentStatus } from 'src/enums';
 import { OrderLog } from 'src/entities/order-log.entity';
 import { ProductVariant } from 'src/entities/product-variant.entity';
@@ -261,8 +261,8 @@ export class OrdersService {
     return this.ordersShippingRepository.save(order.shipping);
   }
 
-  async calculateSum(orderItems: OrderItem[]): Promise<summaryItemInterface> {
-    return await orderItems.reduce(
+  calculateSum(orderItems: OrderItem[]) {
+    return orderItems.reduce(
       (data, item) => {
         data.price += item.qty * item.price;
         data.weight += (item.qty * item.weight) / 1000;
