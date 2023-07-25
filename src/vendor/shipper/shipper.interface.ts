@@ -54,7 +54,7 @@ export interface ShipperOrderPayload {
     phone_number: string;
   };
   courier: {
-    cod: false;
+    cod: boolean;
     rate_id: number;
     use_insurance: boolean;
   };

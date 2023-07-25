@@ -12,7 +12,7 @@ export class SettingShipperDto {
     example: ['instant', 'regular', 'express', 'same-day'],
   })
   @IsNotEmpty()
-  expeditions: object;
+  expeditions: string[];
 
   @ApiProperty({
     example: {
@@ -21,16 +21,46 @@ export class SettingShipperDto {
     },
   })
   @IsNotEmpty()
-  consigner: object;
+  consigner: {
+    name: string;
+    phone_number: string;
+  };
 
   @ApiProperty({
     example: {
-      area_id: 4711,
-      lat: '-6.2195686',
-      lng: '106.8325872',
-      suburb_id: 482,
+      address: 'Jalan Airlangga no 72',
+      direction: 'Dekat toko merah',
+      lat: '-7.272379',
+      lng: '112.758414',
+      area_id: 30028,
+      area_name: 'Airlangga',
+      city_id: 142,
+      city_name: 'Surabaya',
+      country_id: 228,
+      country_name: 'INDONESIA',
+      postcode: '60286',
+      province_id: 11,
+      province_name: 'Jawa Timur',
+      suburb_id: 2558,
+      suburb_name: 'Gubeng',
     },
   })
   @IsNotEmpty()
-  origin: object;
+  origin: {
+    address: string;
+    direction: string;
+    lat: string;
+    lng: string;
+    area_id: number;
+    area_name: string;
+    city_id: number;
+    city_name: string;
+    country_id: number;
+    country_name: string;
+    postcode: string;
+    province_id: number;
+    province_name: string;
+    suburb_id: number;
+    suburb_name: string;
+  };
 }

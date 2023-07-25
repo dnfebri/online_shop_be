@@ -7,7 +7,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Order } from 'src/entities/order.entity';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { DataSource, Repository } from 'typeorm';
-import { OrderFilter } from './order.interface';
+import { OrderFilter, summaryItemInterface } from './order.interface';
 import { BalanceType, OrderStatus, PaymentStatus } from 'src/enums';
 import { OrderLog } from 'src/entities/order-log.entity';
 import { ProductVariant } from 'src/entities/product-variant.entity';
@@ -15,13 +15,18 @@ import { Product } from 'src/entities/product.entity';
 import { OrderPayment } from 'src/entities/order-payment.entity';
 import { BalanceService } from '../balance/balance.service';
 import { OrderItem } from 'src/entities/order-item.entity';
+import { ShipperService } from 'src/vendor/shipper/shipper.service';
+import { OrderShipping } from 'src/entities/order-shipping.entity';
 
 @Injectable()
 export class OrdersService {
   constructor(
     @InjectRepository(Order)
     private ordersRepository: Repository<Order>,
+    @InjectRepository(OrderShipping)
+    private ordersShippingRepository: Repository<OrderShipping>,
     private readonly balanceService: BalanceService,
+    private shipperService: ShipperService,
     private datasource: DataSource,
   ) {}
 
@@ -34,6 +39,7 @@ export class OrdersService {
           user: { id: true, name: true, phone: true },
           payment: { name: true, status: true },
           shipping: {
+            reference_id: true,
             is_cod: true,
             is_insurance: true,
             insurance_fee: true,
@@ -193,6 +199,80 @@ export class OrdersService {
       .getRawMany();
 
     return order;
+  }
+
+  async getShipperOrder(id: number) {
+    const order = await this.findOne({ id });
+    return this.shipperService.getOrder(order.invoice);
+  }
+
+  async createShipperOrder(id: number): Promise<OrderShipping> {
+    const order = await this.findOne({ id });
+
+    const {
+      consignee,
+      consigner,
+      courier,
+      is_cod,
+      is_insurance,
+      destination,
+      origin,
+    } = order.shipping;
+
+    const items = order.order_items.map((item) => ({
+      name: item.name,
+      qty: item.qty,
+      price: item.price,
+    }));
+
+    const { price, weight, height, width, length } = await this.calculateSum(
+      order.order_items,
+    );
+
+    const payload = {
+      consignee,
+      consigner,
+      courier: {
+        cod: is_cod,
+        rate_id: courier.rate_id,
+        use_insurance: is_insurance,
+      },
+      external_id: order.invoice,
+      coverage: 'domestic',
+      payment_type: 'cash',
+      destination,
+      origin,
+      package: {
+        package_type: 2,
+        items,
+        price,
+        height,
+        length,
+        weight: Number(weight.toFixed(4)),
+        width,
+      },
+    };
+
+    // return payload;
+
+    const shipper = await this.shipperService.createOrder(payload);
+
+    order.shipping.reference_id = shipper.order_id;
+    return this.ordersShippingRepository.save(order.shipping);
+  }
+
+  async calculateSum(orderItems: OrderItem[]): Promise<summaryItemInterface> {
+    return await orderItems.reduce(
+      (data, item) => {
+        data.price += item.qty * item.price;
+        data.weight += (item.qty * item.weight) / 1000;
+        data.height += item.qty * item.height;
+        data.width += item.qty * item.width;
+        data.length += item.qty * item.length;
+        return data;
+      },
+      { price: 0, weight: 0, height: 0, width: 0, length: 0 },
+    );
   }
 
   private getDescriptionByStatus(status: OrderStatus) {

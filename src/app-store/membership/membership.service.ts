@@ -48,6 +48,12 @@ export class MembershipService {
       where: { user: { id: user.id } },
     });
 
+    if (!(await this.eligible(user))) {
+      throw new BadRequestException(
+        'You have no transactions with a minimum value of 100.000',
+      );
+    }
+
     if (membership) {
       throw new BadRequestException('you have sent data before');
     }

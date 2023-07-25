@@ -7,6 +7,7 @@ import {
   HttpStatus,
   Param,
   ParseIntPipe,
+  Post,
   Put,
   Query,
   SerializeOptions,
@@ -28,12 +29,10 @@ import { OrderStatus } from 'src/enums';
   version: '1',
   path: '/backoffice/orders',
 })
+@SerializeOptions({ groups: ['admin'] })
 export class OrdersController {
   constructor(private ordersService: OrdersService) {}
 
-  @SerializeOptions({
-    groups: ['admin'],
-  })
   @Get()
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'page', required: true, example: 1 })
@@ -64,21 +63,18 @@ export class OrdersController {
     );
   }
 
-  @SerializeOptions({ groups: ['admin'] })
   @HttpCode(HttpStatus.OK)
   @Get('/summary')
   async summary() {
     return await this.ordersService.summary();
   }
 
-  @SerializeOptions({ groups: ['admin'] })
   @HttpCode(HttpStatus.OK)
   @Get(':id')
   async finOne(@Param('id') id: number): Promise<NullableType<Order>> {
     return await this.ordersService.findOne({ id });
   }
 
-  @SerializeOptions({ groups: ['admin'] })
   @HttpCode(HttpStatus.OK)
   @ApiBody({
     schema: {
@@ -96,5 +92,17 @@ export class OrdersController {
     @Param('id') id: number,
   ): Promise<Order> {
     return await this.ordersService.updateStatus(id, status);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post(':id/shipper')
+  async createShipperOrder(@Param('id') id: number) {
+    return await this.ordersService.createShipperOrder(id);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Get(':id/shipper')
+  async getShipperOrder(@Param('id') id: number) {
+    return await this.ordersService.getShipperOrder(id);
   }
 }
