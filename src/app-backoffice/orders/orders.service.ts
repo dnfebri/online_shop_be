@@ -179,6 +179,19 @@ export class OrdersService {
           );
         }
         //end refund balance
+      } else if (status == OrderStatus.COMPLETED) {
+        order.order_items.forEach(async (order_item: OrderItem) => {
+          const item = await queryRunner.manager.findOneOrFail(OrderItem, {
+            where: { id: order_item.id },
+          });
+          //pending reward
+          await queryRunner.manager.update(
+            Reward,
+            { order_item: item.id },
+            { status: RewardStatus.PENDING },
+          );
+          //end pending reward
+        });
       }
 
       //log status

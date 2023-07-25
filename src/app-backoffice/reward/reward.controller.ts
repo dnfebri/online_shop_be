@@ -17,7 +17,7 @@ import { Reward } from 'src/entities/reward.entity';
 @UseGuards(AuthAdminGuard)
 @ApiTags('Reward')
 @Controller({
-  path: 'reward',
+  path: 'backoffice/reward',
   version: '1',
 })
 @SerializeOptions({ groups: ['admin'] })

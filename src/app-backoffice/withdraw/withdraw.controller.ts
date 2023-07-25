@@ -17,7 +17,7 @@ import { WithdrawService } from './withdraw.service';
 @UseGuards(AuthAdminGuard)
 @ApiTags('Withdraw')
 @Controller({
-  path: 'Withdraw',
+  path: 'backoffice/withdraw',
   version: '1',
 })
 export class WithdrawController {

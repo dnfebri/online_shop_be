@@ -11,7 +11,7 @@ import { InfinityPaginationResultType } from 'src/shared/types/infinity-paginati
 @UseGuards(AuthAdminGuard)
 @ApiTags('Balance')
 @Controller({
-  path: 'balance',
+  path: 'backoffice/balance',
   version: '1',
 })
 export class BalanceController {
