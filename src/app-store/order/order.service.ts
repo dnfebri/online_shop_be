@@ -6,7 +6,12 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Order } from 'src/entities/order.entity';
 import { DataSource, In, Not, Repository } from 'typeorm';
-import { BalanceType, OrderStatus, PaymentStatus } from 'src/enums';
+import {
+  BalanceType,
+  OrderStatus,
+  PaymentStatus,
+  RewardStatus,
+} from 'src/enums';
 import { OrderLog } from 'src/entities/order-log.entity';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { User } from 'src/entities/user.entity';
@@ -17,6 +22,7 @@ import { Product } from 'src/entities/product.entity';
 import { BalanceService } from '../balance/balance.service';
 import { OrderPayment } from 'src/entities/order-payment.entity';
 import { CacheService } from 'src/core/cache/cache.service';
+import { Reward } from 'src/entities/reward.entity';
 
 @Injectable()
 export class OrderService {
@@ -114,7 +120,7 @@ export class OrderService {
     });
   }
 
-  async updateStatus(
+  async updateStatusByUser(
     auth: User,
     invoice: string,
     status: OrderStatus,
@@ -125,23 +131,21 @@ export class OrderService {
 
     if (status == OrderStatus.CANCELED) {
       if ([OrderStatus.NEW, OrderStatus.PENDING].includes(order.status)) {
-        return await this.updateStatusToCanceled(order.id);
+        return await this.updateStatus(order.id, status);
       }
     } else if (status == OrderStatus.COMPLAINT) {
       if ([OrderStatus.SHIPPING, OrderStatus.RECIEVED].includes(order.status)) {
-        return await this.updateStatusToComplaint(order.id);
+        return await this.updateStatus(order.id, status);
       }
     }
 
     throw new BadRequestException('invalid status');
   }
 
-  async updateStatusToComplaint(order_id: number): Promise<Order> {
+  async updateStatus(order_id: number, status: OrderStatus): Promise<Order> {
     const queryRunner = this.datasource.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
-
-    const status = OrderStatus.COMPLAINT;
 
     try {
       const order = await queryRunner.manager.findOne(Order, {
@@ -152,106 +156,101 @@ export class OrderService {
 
       if (!order) throw new Error('invalid order');
 
-      //log status
-      await queryRunner.manager.insert(OrderLog, {
-        status,
-        description: this.getDescriptionByStatus(status),
-        order,
-      });
+      const finals = [OrderStatus.COMPLETED, OrderStatus.CANCELED];
 
-      //update status order
-      order.status = status;
-      const update = await queryRunner.manager.save(order);
+      if (finals.includes(order.status)) {
+        throw new Error("can't update final status");
+      }
 
-      await queryRunner.commitTransaction();
+      if (order.status == status) {
+        throw new Error("can't update same status");
+      }
 
-      return update;
-    } catch (error) {
-      await queryRunner.rollbackTransaction();
-      throw new InternalServerErrorException(error);
-    } finally {
-      await queryRunner.release();
-    }
-  }
+      if (status == OrderStatus.CANCELED) {
+        order.order_items.forEach(async (order_item: OrderItem) => {
+          const item = await queryRunner.manager.findOneOrFail(OrderItem, {
+            where: { id: order_item.id },
+            relations: { variant: true, product: true },
+          });
 
-  async updateStatusToCanceled(order_id: number): Promise<Order> {
-    const queryRunner = this.datasource.createQueryRunner();
-    await queryRunner.connect();
-    await queryRunner.startTransaction();
+          //add product stock
+          if (item.variant) {
+            const variant = await queryRunner.manager.findOneOrFail(
+              ProductVariant,
+              {
+                where: { id: item.variant.id },
+                lock: { mode: 'pessimistic_write' },
+              },
+            );
+            variant.stock += item.qty;
+            await queryRunner.manager.update(
+              ProductVariant,
+              { id: variant.id },
+              { stock: variant.stock },
+            );
+          } else if (item.product) {
+            const product = await queryRunner.manager.findOneOrFail(Product, {
+              where: { id: item.product.id },
+              lock: { mode: 'pessimistic_write' },
+            });
+            product.stock += item.qty;
+            await queryRunner.manager.update(
+              Product,
+              { id: product.id },
+              { stock: product.stock },
+            );
+          }
+          //end add product stock
 
-    const status = OrderStatus.CANCELED;
-
-    try {
-      const order = await queryRunner.manager.findOne(Order, {
-        where: { id: order_id },
-        relations: { user: true, payment: true, order_items: true },
-        lock: { mode: 'pessimistic_write' },
-      });
-
-      if (!order) throw new Error('invalid order');
-
-      //add product stock
-      order.order_items.forEach(async (order_item: OrderItem) => {
-        const item = await queryRunner.manager.findOneOrFail(OrderItem, {
-          where: { id: order_item.id },
-          relations: { variant: true, product: true },
+          //canceled reward
+          await queryRunner.manager.update(
+            Reward,
+            { order_item: item.id },
+            { status: RewardStatus.CANCELED },
+          );
+          //end cancled reward
         });
 
-        if (item.variant) {
-          const variant = await queryRunner.manager.findOneOrFail(
-            ProductVariant,
+        if (order.payment.status == PaymentStatus.PAID) {
+          //refund balance
+          const reference = '#RF-' + order.id;
+          await this.balanceService.mutation(
             {
-              where: { id: item.variant.id },
-              lock: { mode: 'pessimistic_write' },
+              reference,
+              type: BalanceType.CREDIT,
+              amount: order.total_amount - order.payment_fee,
+              description: 'Refund Order #' + order.invoice,
             },
+            order.user,
+            queryRunner,
           );
-          variant.stock += item.qty;
+
           await queryRunner.manager.update(
-            ProductVariant,
-            { id: variant.id },
-            { stock: variant.stock },
+            OrderPayment,
+            { id: order.payment.id },
+            { status: PaymentStatus.REFUND },
           );
-        } else if (item.product) {
-          const product = await queryRunner.manager.findOneOrFail(Product, {
-            where: { id: item.product.id },
-            lock: { mode: 'pessimistic_write' },
-          });
-          product.stock += item.qty;
+          //end refund balance
+        } else {
           await queryRunner.manager.update(
-            Product,
-            { id: product.id },
-            { stock: product.stock },
+            OrderPayment,
+            { id: order.payment.id },
+            { status: PaymentStatus.EXPIRED },
           );
         }
-      });
-      //end add product stock
-
-      if (order.payment.status == PaymentStatus.PAID) {
-        //refund balance
-        const reference = '#RF-' + order.id;
-        await this.balanceService.mutation(
-          {
-            reference,
-            type: BalanceType.CREDIT,
-            amount: order.total_amount - order.payment_fee,
-            description: 'Refund Order #' + order.invoice,
-          },
-          order.user,
-          queryRunner,
-        );
-
-        await queryRunner.manager.update(
-          OrderPayment,
-          { id: order.payment.id },
-          { status: PaymentStatus.REFUND },
-        );
-        //end refund balance
-      } else {
-        await queryRunner.manager.update(
-          OrderPayment,
-          { id: order.payment.id },
-          { status: PaymentStatus.EXPIRED },
-        );
+      } else if (status == OrderStatus.COMPLETED) {
+        order.order_items.forEach(async (order_item: OrderItem) => {
+          const item = await queryRunner.manager.findOneOrFail(OrderItem, {
+            where: { id: order_item.id },
+          });
+          //pending reward
+          await queryRunner.manager.update(
+            Reward,
+            { order_item: item.id },
+            { status: RewardStatus.PENDING },
+          );
+          //end pending reward
+        });
       }
 
       //log status

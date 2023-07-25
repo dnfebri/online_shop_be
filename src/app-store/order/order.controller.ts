@@ -75,7 +75,7 @@ export class OrderController {
     @Body('status') status: OrderStatus,
   ): Promise<OkResponse<NullableType<Order>>> {
     return okTransform(
-      await this.orderService.updateStatus(user, invoice, status),
+      await this.orderService.updateStatusByUser(user, invoice, status),
     );
   }
 }
