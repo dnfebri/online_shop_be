@@ -247,7 +247,7 @@ export class MembershipService {
           SUM(IF (reward.status = 'pending' OR reward.status = 'completed', reward.amount, 0)) AS total
           FROM tree 
           JOIN user ON user.id = tree.id
-          LEFT JOIN reward ON reward.user_id = user.id
+          LEFT JOIN (SELECT * FROM reward WHERE reward.user_id = '${user.id}') AS reward ON reward.user_referral_id = user.id 
           WHERE user.id != '${user.id}'
           GROUP BY tree.lvl, user.id
           LIMIT ${option.limit} OFFSET ${(option.page - 1) * option.limit}
