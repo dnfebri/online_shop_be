@@ -129,15 +129,20 @@ export class MembershipService {
       skip: (option.page - 1) * option.limit,
       take: option.limit,
       select: {
-        order_item: { name: true, qty: true, price: true },
+        order_item: { img: true, name: true, qty: true, price: true },
         balance_mutation: { reference: true },
+        user_referral: { name: true },
       },
       where: {
         status: Not(In([RewardStatus.CANCELED, RewardStatus.NEW])),
         user: { id: auth.id },
       },
       order: { id: 'DESC' },
-      relations: { order_item: true, balance_mutation: true },
+      relations: {
+        order_item: true,
+        balance_mutation: true,
+        user_referral: true,
+      },
     });
 
     return [data, count];
@@ -186,6 +191,8 @@ export class MembershipService {
   async rewardSummary(auth: User) {
     const user = await this.userService.findOne({ id: auth.id });
 
+    if (!user) throw new BadRequestException('invalid user');
+
     const { total, count } = await this.orderItemRepository
       .createQueryBuilder('order_item')
       .innerJoin('order_item.rewards', 'reward')
@@ -197,12 +204,10 @@ export class MembershipService {
       .addSelect('SUM(reward.amount) as total')
       .getRawOne();
 
-    const referralCount = await this.referralService.countNestedTree(
-      user?.referral_code || '',
-    );
+    const referralCount = await this.referralService.countNestedTree(user.id);
 
     return {
-      referral_count: Number(referralCount[0].count),
+      referral_count: Number(referralCount),
       reward_total: Number(count),
       reward_amount: Number(total),
     };
@@ -217,38 +222,38 @@ export class MembershipService {
   ) {
     const user = await this.userService.findOne({ id: auth.id });
 
+    if (!user) throw new BadRequestException('invalid user');
+
     const data = await this.orderItemRepository.query(`WITH RECURSIVE tree AS (
-          SELECT code, parent_code, 1 AS lvl
-          FROM referral
-          WHERE parent_code = '${user?.referral_code}'
-        
-          UNION ALL
-        
-          SELECT r.code, r.parent_code, t.lvl + 1
-          FROM referral r
-          JOIN tree t ON r.code = t.parent_code
-          WHERE t.lvl < 5
-        )
+              SELECT id, parent_id, 0 AS lvl
+              FROM user
+              WHERE id = '${user.id}'
+            
+              UNION ALL
+            
+              SELECT t1.id, t1.parent_id, t2.lvl + 1
+              FROM user t1
+              JOIN tree t2 ON t1.parent_id = t2.id 
+              WHERE t2.lvl < ${5}
+          ) 
       
           SELECT 
+          user.id,
+          user.parent_id,
           user.name,
           tree.lvl,
           user.phone,
           user.status,
-          user.email,
-          user.referral_parent,
           SUM(IF (reward.status = 'pending' OR reward.status = 'completed', reward.amount, 0)) AS total
           FROM tree 
-          JOIN user ON user.referral_code = tree.code
+          JOIN user ON user.id = tree.id
           LEFT JOIN reward ON reward.user_id = user.id
+          WHERE user.id != '${user.id}'
           GROUP BY tree.lvl, user.id
           LIMIT ${option.limit} OFFSET ${(option.page - 1) * option.limit}
       `);
 
-    const count = await this.referralService.countNestedTree(
-      user?.referral_code || '',
-    );
-
-    return [data, Number(count[0].count)];
+    const count = await this.referralService.countNestedTree(user.id);
+    return [data, count];
   }
 }

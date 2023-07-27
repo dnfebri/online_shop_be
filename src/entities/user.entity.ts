@@ -8,6 +8,7 @@ import {
   BeforeUpdate,
   OneToMany,
   OneToOne,
+  ManyToOne,
 } from 'typeorm';
 import {
   AuditTrail,
@@ -31,6 +32,12 @@ import { make } from 'src/shared/utils/hash';
 export class User extends EntityHelper {
   @PrimaryGeneratedColumn('uuid')
   id: string;
+
+  @ManyToOne(() => User, (user) => user.childrens)
+  parent?: User;
+
+  @OneToMany(() => User, (user) => user.parent)
+  childrens: User[];
 
   @Index()
   @Column({ type: String })
@@ -61,10 +68,6 @@ export class User extends EntityHelper {
   @Expose({ groups: ['me', 'admin'] })
   @Column({ unique: true })
   referral_code: string;
-
-  @Expose({ groups: ['admin'] })
-  @Column({ nullable: true })
-  referral_parent: string;
 
   @Exclude({ toPlainOnly: true })
   public previousPassword: string;

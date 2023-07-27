@@ -34,13 +34,23 @@ export class RewardService {
           id: true,
           reference: true,
         },
+        order_item: {
+          img: true,
+          name: true,
+          qty: true,
+        },
       },
       where: {
         balance_mutation: { reference: option.reference },
         status: option.status,
         user: { id: option.user_id },
       },
-      relations: { user: true, user_referral: true, balance_mutation: true },
+      relations: {
+        user: true,
+        user_referral: true,
+        balance_mutation: true,
+        order_item: true,
+      },
       order: { id: 'DESC' },
     });
   }

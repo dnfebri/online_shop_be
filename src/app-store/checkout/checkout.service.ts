@@ -328,22 +328,20 @@ export class CheckoutService {
         //end create order items
 
         //referral depth level, default 5
-        const referral = await this.referralService.rootTree(
-          user.referral_code,
-        );
+        const referral = await this.referralService.rootTree(user.id);
 
         referral.forEach(async (referral) => {
           //create reward
-          if (item.reward['lvl' + referral.level]) {
+          if (item.reward['lvl' + referral.lvl]) {
             const parent_user = await queryRunner.manager.findOne(User, {
               where: {
-                referral_parent: referral.code,
+                id: referral.id,
               },
             });
 
             await queryRunner.manager.insert(Reward, {
-              level: referral.level,
-              amount: (item.amount * item.reward['lvl' + referral.level]) / 100,
+              level: referral.lvl,
+              amount: (item.amount * item.reward['lvl' + referral.lvl]) / 100,
               order_item: item,
               status: RewardStatus.NEW,
               user: { id: parent_user?.id },

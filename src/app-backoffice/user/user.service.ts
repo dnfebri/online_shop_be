@@ -33,6 +33,7 @@ export class UserService {
       where: fields,
       relations: {
         membership: true,
+        address: true,
       },
     });
 
