@@ -103,7 +103,7 @@ export class UserSeedService {
         status: MembershipStatus.ACTIVE,
         user: userd,
       });
-      
+
       const usere = await this.userRepository.save(
         this.userRepository.create({
           name: 'USER E',
@@ -123,7 +123,7 @@ export class UserSeedService {
         passbook: '/asset/img1.jpg',
         ktp: '/asset/img2.jpg',
         status: MembershipStatus.ACTIVE,
-        user: usere
+        user: usere,
       });
 
       const userf = await this.userRepository.save(
@@ -159,7 +159,7 @@ export class UserSeedService {
           parent: { id: userf.id },
         }),
       );
-      
+
       await this.userRepository.save(
         this.userRepository.create({
           name: 'USER G 2',
