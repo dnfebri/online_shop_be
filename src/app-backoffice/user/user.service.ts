@@ -63,4 +63,66 @@ export class UserService {
 
     return await this.userMembershipRepository.save(membership);
   }
+
+  async referrals(
+    option: {
+      limit: number;
+      page: number;
+    },
+    id: string,
+  ) {
+    const user = await this.findOne({ id });
+    const level = 5;
+    const data = await this.userMembershipRepository
+      .query(`WITH RECURSIVE tree AS (
+              SELECT id, parent_id, 0 AS lvl
+              FROM user
+              WHERE id = '${user.id}'
+            
+              UNION ALL
+            
+              SELECT t1.id, t1.parent_id, t2.lvl + 1
+              FROM user t1
+              JOIN tree t2 ON t1.parent_id = t2.id 
+              WHERE t2.lvl < ${level}
+          ) 
+      
+          SELECT 
+          user.id,
+          user.parent_id,
+          user.name,
+          tree.lvl,
+          user.phone,
+          user.status,
+          SUM(IF (reward.status = 'pending' OR reward.status = 'completed', reward.amount, 0)) AS total
+          FROM tree 
+          JOIN user ON user.id = tree.id
+          LEFT JOIN (SELECT * FROM reward WHERE reward.user_id = '${
+            user.id
+          }') AS reward ON reward.user_referral_id = user.id 
+          WHERE user.id != '${user.id}'
+          GROUP BY tree.lvl, user.id
+          LIMIT ${option.limit} OFFSET ${(option.page - 1) * option.limit}
+      `);
+
+    const count = await this.countNestedTree(user.id, level);
+    return [data, count];
+  }
+
+  private async countNestedTree(id: string, level: number): Promise<number> {
+    const data = await this.userRepository.query(`WITH RECURSIVE tree AS (
+          SELECT id, parent_id, 0 AS lvl
+          FROM user
+          WHERE id = '${id}'
+        
+          UNION ALL
+        
+          SELECT t1.id, t1.parent_id, t2.lvl + 1
+          FROM user t1
+          JOIN tree t2 ON t1.parent_id = t2.id 
+          WHERE t2.lvl < ${level}
+      ) SELECT COUNT(*) as count from tree WHERE id != '${id}'`);
+
+    return Number(data[0].count) ?? 0;
+  }
 }

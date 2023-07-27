@@ -21,6 +21,8 @@ import { NullableType } from 'src/shared/types/nullable.type';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { MembershipStatus, UserStatus } from 'src/enums';
 import { UserMembership } from 'src/entities/user-membership.entity';
+import { PaginationResultType } from 'src/shared/types/pagination-result.type';
+import { customPagination } from 'src/shared/utils/pagination';
 
 @ApiBearerAuth()
 @ApiTags('User')
@@ -103,5 +105,25 @@ export class UserController {
     @Param('id') id: string,
   ): Promise<UserMembership> {
     return await this.userService.updateMembership(status, note, id);
+  }
+
+
+  @Get(':id/referrals')
+  @ApiQuery({ name: 'page', required: false })
+  @ApiQuery({ name: 'limit', required: false })
+  async referrals(
+    @Param('id') id: string,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+  ): Promise<PaginationResultType<any>> {
+    page = page ? Number(page) : 1;
+    limit = limit ? Number(limit) : 10;
+
+    const [data, total] = await this.userService.referrals(
+      { page, limit },
+      id,
+    );
+
+    return customPagination(data, total, { page, limit });
   }
 }

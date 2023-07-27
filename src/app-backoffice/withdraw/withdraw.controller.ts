@@ -1,17 +1,27 @@
 import {
+  Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Put,
   Query,
   SerializeOptions,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiConsumes, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { WithdrawStatus } from 'src/enums';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { Withdraw } from 'src/entities/withdraw.entity';
 import { WithdrawService } from './withdraw.service';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { UpdateWithdrawDto } from './dto/update-withdraw.dto';
+import { NullableType } from 'src/shared/types/nullable.type';
 
 @ApiBearerAuth()
 @UseGuards(AuthAdminGuard)
@@ -54,5 +64,30 @@ export class WithdrawController {
       }),
       { page, limit },
     );
+  }
+
+  @SerializeOptions({
+    groups: ['admin'],
+  })
+  @Get(':id')
+  @HttpCode(HttpStatus.OK)
+  async findOne(@Param('id') id: number): Promise<NullableType<Withdraw>> {
+    return await this.withdrawService.findOne(id);
+  }
+
+  @SerializeOptions({
+    groups: ['admin'],
+  })
+  @Put(':id/paid')
+  @HttpCode(HttpStatus.OK)
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('file'))
+  async create(
+    @Param('id') id: number,
+    @UploadedFile() file: Express.Multer.File,
+    @Body() data: UpdateWithdrawDto,
+  ): Promise<Withdraw> {
+    data.file = file;
+    return await this.withdrawService.paid(data, id);
   }
 }
