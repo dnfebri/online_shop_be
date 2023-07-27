@@ -228,9 +228,10 @@ export class CheckoutService {
       );
     }
 
-    const payment_fee = await this.paymentService.getFee(
-      amount + shipping_fee,
-      payment,
+    const payment_fee = Number(
+      (
+        await this.paymentService.getFee(amount + shipping_fee, payment)
+      ).toFixed(),
     );
 
     const total_amount = amount + shipping_fee + payment_fee;
