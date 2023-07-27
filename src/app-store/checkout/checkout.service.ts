@@ -390,6 +390,7 @@ export class CheckoutService {
             currency: 'IDR',
           });
           payment_action = {
+            id: res?.id,
             type: res?.type,
             channel_code: res?.channel_code,
             qr_string: res?.qr_string,
