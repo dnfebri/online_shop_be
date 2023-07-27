@@ -107,7 +107,6 @@ export class UserController {
     return await this.userService.updateMembership(status, note, id);
   }
 
-
   @Get(':id/referrals')
   @ApiQuery({ name: 'page', required: false })
   @ApiQuery({ name: 'limit', required: false })
@@ -119,10 +118,7 @@ export class UserController {
     page = page ? Number(page) : 1;
     limit = limit ? Number(limit) : 10;
 
-    const [data, total] = await this.userService.referrals(
-      { page, limit },
-      id,
-    );
+    const [data, total] = await this.userService.referrals({ page, limit }, id);
 
     return customPagination(data, total, { page, limit });
   }
