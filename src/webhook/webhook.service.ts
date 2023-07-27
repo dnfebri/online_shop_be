@@ -1,4 +1,8 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { OrderLog } from 'src/entities/order-log.entity';
 import { OrderPayment } from 'src/entities/order-payment.entity';
@@ -67,6 +71,11 @@ export class WebhookService {
 
         if (!order) throw new Error('invalid order');
 
+        //only order with stathus shipping will be update
+        if (order.status != OrderStatus.SHIPPING) {
+          throw new Error('Invalid order status');
+        }
+
         //update order status
         order.status = OrderStatus.RECIEVED;
         await queryRunner.manager.save(order);
@@ -128,6 +137,11 @@ export class WebhookService {
 
       if (!order) throw new Error('invalid order');
 
+      //only order with stathus pending will be update
+      if (order.status != OrderStatus.PENDING) {
+        throw new Error('Invalid order status');
+      }
+
       //update payment status
       const payment = order.payment;
       payment.status = PaymentStatus.PAID;
@@ -160,7 +174,12 @@ export class WebhookService {
       where: { order: { invoice } },
     });
 
-    if (!payment) throw new Error('invalid payment');
+    if (!payment) throw new BadRequestException('invalid payment');
+
+    //only payment with status pending will be update
+    if (payment.status != PaymentStatus.PENDING) {
+      throw new BadRequestException('Invalid order status');
+    }
 
     //update payment status
     payment.status = PaymentStatus.REFUND;
