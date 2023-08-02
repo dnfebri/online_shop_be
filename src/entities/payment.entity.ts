@@ -37,6 +37,9 @@ export class Payment extends EntityHelper {
   @Column({ default: 100000, unsigned: true })
   max_amount: number;
 
+  @Column('json', { nullable: true })
+  how_to_pay: string[];
+
   @Expose({ groups: ['admin'] })
   @Column({
     default: true,
