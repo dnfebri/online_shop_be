@@ -37,7 +37,7 @@ export class UserController {
   async checkReferral(
     @SessionUser() user: User,
     @Body('referral_code') referral_code: string,
-  ): Promise<OkResponse<Boolean>> {
+  ): Promise<OkResponse<boolean>> {
     //6-12 characters & no special characters
     const pattern = /^[a-zA-Z0-9]{6,12}$/;
 
