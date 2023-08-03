@@ -38,8 +38,8 @@ export class UserController {
     @SessionUser() user: User,
     @Body('referral_code') referral_code: string,
   ): Promise<OkResponse<boolean>> {
-    //6-12 characters & no special characters
-    const pattern = /^[a-zA-Z0-9]{6,12}$/;
+    //6-12 characters & no special characters & uppercase only
+    const pattern = /^[A-Z0-9]{6,12}$/;
 
     if (!pattern.test(referral_code))
       throw new BadRequestException('Invalid referral_code');
