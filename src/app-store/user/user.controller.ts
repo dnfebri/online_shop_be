@@ -44,7 +44,6 @@ export class UserController {
     if (!pattern.test(referral_code))
       throw new BadRequestException('Invalid format referral_code');
 
-      
     return okTransform(
       (await this.usersService.findOne({ referral_code })) ? false : true,
     );
