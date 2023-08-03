@@ -1,0 +1,79 @@
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiBody, ApiTags } from '@nestjs/swagger';
+import { UsersService } from './users.service';
+import { SessionUser } from 'src/shared/decorators/user.decorator';
+import { User } from 'src/entities/user.entity';
+import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
+import { AuthUserGuard } from 'src/shared/guards/auth.guard';
+
+@ApiBearerAuth()
+@UseGuards(AuthUserGuard)
+@ApiTags('User')
+@Controller({
+  path: 'user',
+  version: '1',
+})
+export class UserController {
+  constructor(private readonly usersService: UsersService) {}
+
+  @Post('referral/check')
+  @ApiBody({
+    schema: {
+      properties: {
+        referral_code: {
+          type: 'string',
+          example: 'REFFERAL02',
+        },
+      },
+    },
+  })
+  async checkReferral(
+    @SessionUser() user: User,
+    @Body('referral_code') referral_code: string,
+  ): Promise<OkResponse<Boolean>> {
+    //6-12 characters & no special characters
+    const pattern = /^[a-zA-Z0-9]{6,12}$/;
+
+    if (!pattern.test(referral_code))
+      throw new BadRequestException('Invalid referral_code');
+
+    return okTransform(
+      (await this.usersService.findOne({ referral_code })) ? false : true,
+    );
+  }
+
+  @Patch('referral')
+  @ApiBody({
+    schema: {
+      properties: {
+        referral_code: {
+          type: 'string',
+          example: 'REFFERAL02',
+        },
+      },
+    },
+  })
+  async updateReferral(
+    @SessionUser() user: User,
+    @Body('referral_code') referral_code: string,
+  ): Promise<OkResponse<User>> {
+    //6-12 characters & no special characters
+    const pattern = /^[a-zA-Z0-9]{6,12}$/;
+
+    if (!pattern.test(referral_code))
+      throw new BadRequestException('Invalid referral_code');
+
+    return okTransform(
+      await this.usersService.update(user.id, {
+        referral_code,
+      }),
+    );
+  }
+}
