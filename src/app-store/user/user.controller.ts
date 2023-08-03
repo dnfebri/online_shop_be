@@ -42,8 +42,9 @@ export class UserController {
     const pattern = /^[A-Z0-9]{6,12}$/;
 
     if (!pattern.test(referral_code))
-      throw new BadRequestException('Invalid referral_code');
+      throw new BadRequestException('Invalid format referral_code');
 
+      
     return okTransform(
       (await this.usersService.findOne({ referral_code })) ? false : true,
     );
@@ -65,10 +66,10 @@ export class UserController {
     @Body('referral_code') referral_code: string,
   ): Promise<OkResponse<User>> {
     //6-12 characters & no special characters
-    const pattern = /^[a-zA-Z0-9]{6,12}$/;
+    const pattern = /^[A-Z0-9]{6,12}$/;
 
     if (!pattern.test(referral_code))
-      throw new BadRequestException('Invalid referral_code');
+      throw new BadRequestException('Invalid format referral_code');
 
     return okTransform(
       await this.usersService.update(user.id, {
