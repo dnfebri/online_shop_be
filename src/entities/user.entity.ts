@@ -39,6 +39,9 @@ export class User extends EntityHelper {
   @OneToMany(() => User, (user) => user.parent)
   childrens: User[];
 
+  @Column({ nullable: true })
+  avatar?: string;
+
   @Index()
   @Column({ type: String })
   name: string;
