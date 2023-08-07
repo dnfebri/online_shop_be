@@ -1,8 +1,10 @@
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
   HttpStatus,
+  Param,
   Post,
   UseGuards,
 } from '@nestjs/common';
@@ -28,6 +30,29 @@ import { SettingShipperDto } from './dto/setting-shipper.dto';
 })
 export class SettingController {
   constructor(private readonly settingService: SettingService) {}
+
+  @Get(':key')
+  async findByKey(@Param('key') key: string): Promise<OkResponse<void>> {
+    switch (key) {
+      case 'easywa':
+        key = SETTING_EASYWA;
+        break;
+
+      case 'xendit':
+        key = SETTING_XENDIT;
+        break;
+
+      case 'shipper':
+        key = SETTING_SHIPPER;
+        break;
+
+      default:
+        key = key;
+        break;
+    }
+
+    return okTransform(await this.settingService.findByKey(key));
+  }
 
   @Post('/easywa')
   @HttpCode(HttpStatus.NO_CONTENT)

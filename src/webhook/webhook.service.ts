@@ -1,18 +1,34 @@
-import { Injectable } from '@nestjs/common';
-import { OrderService } from 'src/app-store/order/order.service';
-import { OrderStatus } from 'src/enums';
+import {
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { OrderLog } from 'src/entities/order-log.entity';
+import { OrderPayment } from 'src/entities/order-payment.entity';
+import { OrderShipping } from 'src/entities/order-shipping.entity';
+import { Order } from 'src/entities/order.entity';
+import { OrderStatus, PaymentStatus } from 'src/enums';
+import { ShipperCallback } from 'src/vendor/shipper/shipper.interface';
+import { ShipperService } from 'src/vendor/shipper/shipper.service';
 import {
   XenditQRCodePayment,
   XenditQRCodeRefund,
   XenditVirtualAccountPayment,
 } from 'src/vendor/xendit/intefaces';
-import { XenditEWalletEvent } from 'src/vendor/xendit/intefaces/ewallet.interface';
+// import { XenditEWalletEvent } from 'src/vendor/xendit/intefaces/ewallet.interface';
 import { XenditQRCodeEvent } from 'src/vendor/xendit/intefaces/qrcode.interface';
 import { XenditService } from 'src/vendor/xendit/xendit.service';
+import { DataSource, Repository } from 'typeorm';
 
 @Injectable()
 export class WebhookService {
-  constructor(private readonly orderService: OrderService) {}
+  constructor(
+    @InjectRepository(OrderPayment)
+    private orderPaymentRepository: Repository<OrderPayment>,
+    private datasource: DataSource,
+    private shipperService: ShipperService,
+  ) {}
 
   async handleXenditQRCode(
     payload: XenditQRCodeEvent<XenditQRCodePayment | XenditQRCodeRefund>,
@@ -21,58 +37,153 @@ export class WebhookService {
       case 'qr.payment':
         if (XenditService.isXenditQRCodePayment(payload.data)) {
           if (payload.data.status === 'SUCCEEDED')
-            await this.orderService.updateStatus(
-              payload.data.reference_id,
-              OrderStatus.NEW,
-              payload,
-            );
+            await this.paid(payload.data.reference_id, payload.data);
           break;
         }
       case 'qr.refund':
         if (XenditService.isXenditQRCodeRefund(payload.data)) {
-          await this.orderService.updateStatus(
-            // TODO qrpy is from id qrstring what to set in reference
-            payload.data.qrpy_id,
-            OrderStatus.CANCELED,
-            payload,
-          );
+          //qrpy is from id qrstring what to set in reference
+          await this.refund(payload.data.qrpy_id, payload.data);
           break;
         }
-      default:
-        return;
     }
   }
 
   async handleXenditVA(payload: XenditVirtualAccountPayment): Promise<void> {
     if (payload?.callback_virtual_account_id) {
-      await this.orderService.updateStatus(
-        payload.external_id,
-        OrderStatus.NEW,
-        payload,
-      );
+      await this.paid(payload.external_id, payload);
     }
-    return;
   }
 
-  async handleXenditEWallet(payload: XenditEWalletEvent): Promise<void> {
-    switch (payload.event) {
-      case 'ewallet.capture':
-        await this.orderService.updateStatus(
-          String(payload.data?.reference_id),
-          OrderStatus.NEW,
-          payload,
+  async handleShipper(payload: ShipperCallback): Promise<void> {
+    const queryRunner = this.datasource.createQueryRunner();
+
+    if (payload.internal_status.code == 2000) {
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      try {
+        const order = await queryRunner.manager.findOne(Order, {
+          where: { invoice: payload.external_id },
+          relations: { user: true, payment: true, order_items: true },
+          lock: { mode: 'pessimistic_write' },
+        });
+
+        if (!order) throw new Error('invalid order');
+
+        //only order with stathus shipping will be update
+        if (order.status != OrderStatus.SHIPPING) {
+          throw new Error('Invalid order status');
+        }
+
+        //update order status
+        order.status = OrderStatus.RECIEVED;
+        await queryRunner.manager.save(order);
+
+        //log order status
+        await queryRunner.manager.insert(OrderLog, {
+          status: order.status,
+          description: 'Order received',
+          order,
+        });
+
+        //create shipping logs
+        const { trackings } = await this.shipperService.getOrder(order.invoice);
+        const tracking_logs = trackings.map((item: any) => {
+          const { shipper_status } = item;
+          return { status: shipper_status };
+        });
+        await queryRunner.manager.update(
+          OrderShipping,
+          { order: { id: order.id } },
+          { tracking_logs },
         );
-        break;
-      case 'ewallet.refund':
-      case 'ewallet.void':
-        await this.orderService.updateStatus(
-          String(payload.data?.reference_id),
-          OrderStatus.CANCELED,
-          payload,
-        );
-        break;
-      default:
-        return;
+
+        await queryRunner.commitTransaction();
+      } catch (error) {
+        await queryRunner.rollbackTransaction();
+        console.log(error);
+        throw new InternalServerErrorException('transaction error');
+      } finally {
+        await queryRunner.release();
+      }
     }
+  }
+
+  // async handleXenditEWallet(payload: XenditEWalletEvent): Promise<void> {
+  //   switch (payload.event) {
+  //     case 'ewallet.capture':
+  //       await this.paid(String(payload.data?.reference_id), payload.data);
+  //       break;
+  //     case 'ewallet.refund':
+  //       await this.refund(String(payload.data?.reference_id), payload.data);
+  //     case 'ewallet.void':
+  //       //void case
+  //       break;
+  //   }
+  // }
+
+  private async paid(invoice: string, payload: any) {
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      const order = await queryRunner.manager.findOne(Order, {
+        where: { invoice },
+        relations: { user: true, payment: true, order_items: true },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (!order) throw new Error('invalid order');
+
+      //only order with stathus pending will be update
+      if (order.status != OrderStatus.PENDING) {
+        throw new Error('Invalid order status');
+      }
+
+      //update payment status
+      const payment = order.payment;
+      payment.status = PaymentStatus.PAID;
+      payment.callback = payload;
+      await queryRunner.manager.save(order.payment);
+
+      //update order status
+      order.status = OrderStatus.NEW;
+      await queryRunner.manager.save(order);
+
+      //log order status
+      await queryRunner.manager.insert(OrderLog, {
+        status: order.status,
+        description: 'Payment successfully made',
+        order,
+      });
+
+      await queryRunner.commitTransaction();
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      console.log(error);
+      throw new InternalServerErrorException('transaction error');
+    } finally {
+      await queryRunner.release();
+    }
+  }
+
+  private async refund(invoice: string, payload: any) {
+    const payment = await this.orderPaymentRepository.findOne({
+      where: { order: { invoice } },
+    });
+
+    if (!payment) throw new BadRequestException('invalid payment');
+
+    //only payment with status pending will be update
+    if (payment.status != PaymentStatus.PENDING) {
+      throw new BadRequestException('Invalid order status');
+    }
+
+    //update payment status
+    payment.status = PaymentStatus.REFUND;
+    payment.callback = payload;
+    await this.orderPaymentRepository.save(payment);
   }
 }

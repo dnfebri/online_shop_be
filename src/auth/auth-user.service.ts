@@ -35,6 +35,7 @@ import { generateHash } from 'src/shared/utils/random-string';
 import { EasywaService } from 'src/vendor/easywa/easywa.service';
 import { AuthUserLoginDto } from './dto/auth-user-login.dto';
 import { compare } from 'src/shared/utils/hash';
+import { FileService } from 'src/core/file/file.service';
 
 @Injectable()
 export class AuthUserService {
@@ -46,12 +47,13 @@ export class AuthUserService {
     private cacheService: CacheService,
     private eventEmitter: EventEmitter2,
     private whatsappService: EasywaService,
+    private fileService: FileService,
   ) {}
 
   OTPConfig: ValidTotpConfig = {
     algo: 'sha1',
     digits: 6,
-    period: 60,
+    period: this.config.otpExpires ?? 120,
     secretSize: 10,
   };
 
@@ -84,7 +86,11 @@ export class AuthUserService {
       this.OTPConfig,
     );
 
-    await this.cacheService.set(this.getOTPCacheKey(user.hash), 1, 60);
+    await this.cacheService.set(
+      this.getOTPCacheKey(user.hash),
+      1,
+      this.config.otpExpires,
+    );
 
     // Notify user has been registered
     this.eventEmitter.emit(
@@ -171,7 +177,11 @@ export class AuthUserService {
     );
 
     await this.cacheService.remove(this.getOTPCacheKey(hash));
-    await this.cacheService.set(this.getOTPCacheKey(user.hash), 1, 60);
+    await this.cacheService.set(
+      this.getOTPCacheKey(user.hash),
+      1,
+      this.config.otpExpires,
+    );
 
     // Notify user has been registered
     this.eventEmitter.emit(
@@ -334,7 +344,11 @@ export class AuthUserService {
       this.OTPConfig,
     );
 
-    await this.cacheService.set(this.getOTPCacheKey(user.hash), 1, 60);
+    await this.cacheService.set(
+      this.getOTPCacheKey(user.hash),
+      1,
+      this.config.otpExpires,
+    );
 
     this.eventEmitter.emit(
       AUTH_EVENT.AUTH_RESET_PASSWORD,
@@ -372,7 +386,11 @@ export class AuthUserService {
     );
 
     await this.cacheService.remove(this.getOTPCacheKey(hash));
-    await this.cacheService.set(this.getOTPCacheKey(user.hash), 1, 60);
+    await this.cacheService.set(
+      this.getOTPCacheKey(user.hash),
+      1,
+      this.config.otpExpires,
+    );
 
     this.eventEmitter.emit(
       AUTH_EVENT.AUTH_RESET_PASSWORD,
@@ -420,9 +438,6 @@ export class AuthUserService {
     if (!user) {
       throw new UnauthorizedException('Token is expires / invalid');
     }
-
-    await this.cacheService.remove(this.getOTPCacheKey(hash));
-    await user.save();
   }
 
   async resetPassword(
@@ -483,22 +498,30 @@ export class AuthUserService {
     user: User,
     userDto: AuthUpdateDto,
   ): Promise<NullableType<User>> {
+    const currentUser = await this.usersService.findOne({
+      id: user.id,
+    });
+
+    if (!currentUser) {
+      throw new ErrorException(
+        {
+          user: 'userNotFound',
+        },
+        HttpStatus.UNPROCESSABLE_ENTITY,
+      );
+    }
+
+    if (userDto.file) {
+      const upload = await this.fileService.upload(
+        userDto.file,
+        'users/' + user.id,
+      );
+      Object.assign(userDto, { avatar: upload.key });
+    }
+
     if (userDto.password) {
       if (userDto.currentPassword) {
-        const currentUser = await this.usersService.findOne({
-          id: user.id,
-        });
-
-        if (!currentUser) {
-          throw new ErrorException(
-            {
-              user: 'userNotFound',
-            },
-            HttpStatus.UNPROCESSABLE_ENTITY,
-          );
-        }
-
-        const isValidCurrentPassword = await compare(
+        const isValidCurrentPassword = compare(
           userDto.currentPassword,
           currentUser.password,
         );
@@ -511,6 +534,25 @@ export class AuthUserService {
             HttpStatus.UNPROCESSABLE_ENTITY,
           );
         }
+        if (userDto.password == userDto.currentPassword) {
+          throw new ErrorException(
+            {
+              password: 'password not changed',
+            },
+            HttpStatus.UNPROCESSABLE_ENTITY,
+          );
+        }
+        // const strongPasswordPattern =
+        //   /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[!@#$%^&*()\-_=+{}[\]|\\;:'",.<>/?]).{8,}$/;
+        // if (!strongPasswordPattern.test(userDto.password)) {
+        //   throw new ErrorException(
+        //     {
+        //       password:
+        //         'Minimal 6 character, 1 Upercase, 1 lowercase, 1 special character',
+        //     },
+        //     HttpStatus.UNPROCESSABLE_ENTITY,
+        //   );
+        // }
       } else {
         throw new ErrorException(
           {
@@ -521,11 +563,7 @@ export class AuthUserService {
       }
     }
 
-    await this.usersService.update(user.id, userDto);
-
-    return this.usersService.findOne({
-      id: user.id,
-    });
+    return this.usersService.update(user.id, userDto);
   }
 
   async logout(token: string): Promise<void> {

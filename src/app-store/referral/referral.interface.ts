@@ -1,4 +1,10 @@
 export interface rootTreeInterface {
-  code: string;
-  level: number;
+  id: string;
+  lvl: number;
+}
+
+export interface nestedTreeInterface {
+  id: string;
+  parent_id: string;
+  lvl: number;
 }

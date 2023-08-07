@@ -12,10 +12,13 @@ import {
   Put,
   Query,
   SerializeOptions,
+  UploadedFile,
+  UploadedFiles,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { ProductService } from './products.service';
-import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiConsumes, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { NullableType } from 'src/shared/types/nullable.type';
@@ -23,6 +26,8 @@ import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { Product } from 'src/entities/product.entity';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
+import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
+import { UpdateProductImgDto } from './dto/update-product-img.dto';
 
 @ApiTags('Products')
 @ApiBearerAuth()
@@ -35,7 +40,7 @@ export class ProductsController {
   constructor(private productService: ProductService) {}
 
   @SerializeOptions({
-    groups: ['admin'],
+    groups: ['admin', 'product'],
   })
   @Get()
   @HttpCode(HttpStatus.OK)
@@ -59,12 +64,12 @@ export class ProductsController {
   }
 
   @SerializeOptions({
-    groups: ['admin'],
+    groups: ['admin', 'product'],
   })
   @HttpCode(HttpStatus.OK)
   @Get(':id')
   async findBy(@Param('id') id: number): Promise<NullableType<Product>> {
-    return await this.productService.findById({ id: id });
+    return await this.productService.findOne({ id });
   }
 
   @SerializeOptions({
@@ -72,8 +77,14 @@ export class ProductsController {
   })
   @HttpCode(HttpStatus.CREATED)
   @Post()
-  async create(@Body() createProductDto: CreateProductDto): Promise<Product> {
-    return await this.productService.create(createProductDto);
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FilesInterceptor('imgs'))
+  async create(
+    @UploadedFiles() files: Express.Multer.File[],
+    @Body() data: CreateProductDto,
+  ): Promise<Product> {
+    data.imgs = files;
+    return await this.productService.create(data);
   }
 
   @SerializeOptions({
@@ -82,15 +93,31 @@ export class ProductsController {
   @HttpCode(HttpStatus.OK)
   @Put(':id')
   async update(
-    @Body() updateProductDto: UpdateProductDto,
+    @Body() data: UpdateProductDto,
     @Param('id') id: number,
   ): Promise<Product> {
-    return await this.productService.update(updateProductDto, id);
+    return await this.productService.update(data, id);
+  }
+
+  @SerializeOptions({
+    groups: ['admin'],
+  })
+  @HttpCode(HttpStatus.OK)
+  @Put(':id/img')
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('img'))
+  async updateImg(
+    @UploadedFile() file: Express.Multer.File,
+    @Body() data: UpdateProductImgDto,
+    @Param('id') id: number,
+  ): Promise<Product> {
+    data.img = file;
+    return await this.productService.updateImage(id, data);
   }
 
   @HttpCode(HttpStatus.NO_CONTENT)
   @Delete(':id')
   async remove(@Param('id') id: number) {
-    return await this.productService.softDelete(id);
+    return await this.productService.remove(id);
   }
 }

@@ -10,18 +10,25 @@ import { RoleModule } from './role/role.module';
 import { FilesModule } from 'src/core/file/file.module';
 import { SettingModule } from 'src/core/setting/setting.module';
 import { UserBackofficeModule } from './user/user.module';
+import { BalanceModule } from './balance/balance.module';
+import { RewardModule } from './reward/reward.module';
+import { WithdrawModule } from './withdraw/withdraw.module';
 
 export const BackofficeModules = [
   AuthAdminModule,
   AdminModule,
-  CategoriesModule,
-  NotificationTemplateModule,
-  OrdersModule,
+  RoleModule,
   PaymentsModule,
+  CategoriesModule,
   ProductsModule,
   ProductVariantsModule,
+  OrdersModule,
   RoleModule,
   FilesModule,
   SettingModule,
+  NotificationTemplateModule,
   UserBackofficeModule,
+  BalanceModule,
+  RewardModule,
+  WithdrawModule,
 ];

@@ -8,7 +8,8 @@ import {
 } from 'typeorm';
 import { Product } from './product.entity';
 import { Cart } from './cart.entity';
-import { Expose } from 'class-transformer';
+import { Exclude, Expose } from 'class-transformer';
+import { OrderItem } from './order-item.entity';
 
 @Entity()
 export class ProductVariant extends EntityHelper {
@@ -30,19 +31,15 @@ export class ProductVariant extends EntityHelper {
   @Column({ unsigned: true })
   price: number;
 
-  @Expose({ groups: ['admin'] })
   @Column({ unsigned: true })
   weight: number;
 
-  @Expose({ groups: ['admin'] })
   @Column({ unsigned: true })
   height: number;
 
-  @Expose({ groups: ['admin'] })
   @Column({ unsigned: true })
   length: number;
 
-  @Expose({ groups: ['admin'] })
   @Column({ unsigned: true })
   width: number;
 
@@ -50,15 +47,19 @@ export class ProductVariant extends EntityHelper {
   @Column({ type: 'json', nullable: true })
   reward: object;
 
-  @Expose({ groups: ['admin'] })
+  @Expose({ groups: ['product-variant'] })
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
 
+  @Exclude({ toPlainOnly: true })
   @ManyToOne(() => Product, (product) => product.variants, {
     onDelete: 'CASCADE',
     nullable: false,
   })
   product: Product;
+
+  @OneToMany(() => OrderItem, (orderItem) => orderItem.variant)
+  order_item: OrderItem[];
 
   @OneToMany(() => Cart, (cart) => cart.variant)
   carts: Cart[];

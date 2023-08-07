@@ -2,13 +2,13 @@ import {
   ConflictException,
   Injectable,
   InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CreateCategoryDto } from './dto/create-categories.dto';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
-import { NullableType } from 'src/shared/types/nullable.type';
 import { UpdateCategoryDto } from './dto/update-categories.dto';
 import { Category } from 'src/entities/category.entity';
 
@@ -20,13 +20,23 @@ export class CategoriesService {
   ) {}
 
   async create(data: CreateCategoryDto): Promise<Category> {
-    try {
-      return await this.categoriesRepository.save(
-        this.categoriesRepository.create(data),
-      );
-    } catch (error) {
-      throw new InternalServerErrorException();
+    if (data.parent_id) {
+      data.parent = await this.findOne({
+        id: data.parent_id,
+      });
     }
+    return await this.categoriesRepository.save(
+      this.categoriesRepository.create(data),
+    );
+  }
+
+  async getLastNestedCategory(): Promise<Category[]> {
+    return await this.categoriesRepository
+      .createQueryBuilder('category')
+      .leftJoin('category.childrens', 'children')
+      .where('children.id IS NULL')
+      .select(['category.id', 'category.name'])
+      .getMany();
   }
 
   async findManyWithPagination(
@@ -34,6 +44,10 @@ export class CategoriesService {
   ): Promise<Category[]> {
     try {
       return await this.categoriesRepository.find({
+        relations: {
+          parent: true,
+        },
+        select: { parent: { id: true, name: true } },
         skip: (paginationOptions.page - 1) * paginationOptions.limit,
         take: paginationOptions.limit,
       });
@@ -42,37 +56,39 @@ export class CategoriesService {
     }
   }
 
-  async findById(
-    condition: EntityCondition<Category>,
-  ): Promise<NullableType<Category>> {
+  async findOne(condition: EntityCondition<Category>): Promise<Category> {
     const category = await this.categoriesRepository.findOne({
       where: condition,
+      select: { parent: { id: true, name: true } },
+      relations: {
+        parent: true,
+      },
     });
     if (!category) {
-      throw new ConflictException('cant find category');
+      throw new NotFoundException('Cant find category');
     }
-    return await this.categoriesRepository.findOne({
-      where: condition,
-      relations: ['product'],
-    });
+    return category;
   }
 
-  async update(data: UpdateCategoryDto, id: number): Promise<Category> {
-    try {
-      return await this.categoriesRepository.save(
-        this.categoriesRepository.create({
-          id,
-          ...data,
-        }),
-      );
-    } catch (error) {
-      throw new InternalServerErrorException();
+  async update(id: number, data: UpdateCategoryDto): Promise<Category> {
+    const category = await this.findOne({
+      id,
+    });
+    category.name = data.name;
+    if (data.parent_id) {
+      if (data.parent_id === category.id) {
+        throw new ConflictException('Category have same id');
+      }
+      category.parent = await this.findOne({
+        id: data.parent_id,
+      });
     }
+    return await category.save();
   }
 
   async softDelete(id: string): Promise<void> {
     try {
-      await this.categoriesRepository.softDelete(id);
+      await this.categoriesRepository.delete(id);
     } catch (error) {
       throw new InternalServerErrorException();
     }

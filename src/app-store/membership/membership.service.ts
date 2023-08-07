@@ -1,31 +1,69 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { UserMembership } from 'src/entities/user-membership.entity';
-import { Repository } from 'typeorm';
+import { In, MoreThan, Not, Repository } from 'typeorm';
 import { User } from 'src/entities/user.entity';
 import { CreateMembershipDto } from './dto/create-membership.dto';
-import { MembershipStatus } from 'src/enums';
+import { MembershipStatus, OrderStatus, RewardStatus } from 'src/enums';
 import { FileService } from 'src/core/file/file.service';
+import { Reward } from 'src/entities/reward.entity';
+import { OrderItem } from 'src/entities/order-item.entity';
+import { UsersService } from '../user/users.service';
+import { ReferralService } from '../referral/referral.service';
+import { Order } from 'src/entities/order.entity';
 
 @Injectable()
 export class MembershipService {
   constructor(
     @InjectRepository(UserMembership)
     private membershipRepository: Repository<UserMembership>,
+    @InjectRepository(Reward)
+    private rewardRepository: Repository<Reward>,
+    @InjectRepository(OrderItem)
+    private orderItemRepository: Repository<OrderItem>,
+    @InjectRepository(Order)
+    private orderRepository: Repository<Order>,
     private fileService: FileService,
+    private readonly userService: UsersService,
+    private readonly referralService: ReferralService,
   ) {}
+
+  async eligible(auth: User): Promise<boolean> {
+    const order = await this.orderRepository.findOne({
+      where: {
+        amount: MoreThan(100000),
+        status: OrderStatus.COMPLETED,
+        user: { id: auth.id },
+      },
+    });
+
+    return order ? true : false;
+  }
 
   async create(
     createMembershipDto: CreateMembershipDto,
     user: User,
   ): Promise<UserMembership> {
+    const membership = await this.membershipRepository.findOne({
+      where: { user: { id: user.id } },
+    });
+
+    if (!(await this.eligible(user))) {
+      throw new BadRequestException(
+        'You have no transactions with a minimum value of 100.000',
+      );
+    }
+
+    if (membership) {
+      throw new BadRequestException('you have sent data before');
+    }
     const ktpPath = await this.fileService.upload(
       createMembershipDto.ktp,
-      user.id,
+      'membership/' + user.id,
     );
     const passbookPath = await this.fileService.upload(
       createMembershipDto.passbook,
-      user.id,
+      'membership/' + user.id,
     );
     const payload = Object.assign(createMembershipDto, {
       status: MembershipStatus.REVIEW,
@@ -39,6 +77,37 @@ export class MembershipService {
     );
   }
 
+  async update(
+    createMembershipDto: CreateMembershipDto,
+    user: User,
+  ): Promise<UserMembership> {
+    const membership = await this.membershipRepository.findOneOrFail({
+      where: { user: { id: user.id } },
+    });
+
+    if (membership.status != MembershipStatus.REJECTED) {
+      throw new BadRequestException('cant update data membership');
+    }
+
+    const ktpPath = await this.fileService.upload(
+      createMembershipDto.ktp,
+      'membership/' + user.id,
+    );
+    const passbookPath = await this.fileService.upload(
+      createMembershipDto.passbook,
+      'membership/' + user.id,
+    );
+    const payload = Object.assign(createMembershipDto, {
+      status: MembershipStatus.REVIEW,
+      ktp: ktpPath.key,
+      passbook: passbookPath.key,
+    });
+
+    Object.assign(membership, payload);
+
+    return await this.membershipRepository.save(membership);
+  }
+
   async getCurrentMembership(userId: string) {
     return await this.membershipRepository.findOne({
       where: {
@@ -47,5 +116,146 @@ export class MembershipService {
         },
       },
     });
+  }
+
+  async rewards(
+    option: {
+      limit: number;
+      page: number;
+    },
+    auth: User,
+  ): Promise<[Reward[], number]> {
+    const [data, count] = await this.rewardRepository.findAndCount({
+      skip: (option.page - 1) * option.limit,
+      take: option.limit,
+      select: {
+        order_item: { img: true, name: true, qty: true, price: true },
+        balance_mutation: { reference: true },
+        user_referral: { name: true },
+      },
+      where: {
+        status: Not(In([RewardStatus.CANCELED, RewardStatus.NEW])),
+        user: { id: auth.id },
+      },
+      order: { id: 'DESC' },
+      relations: {
+        order_item: true,
+        balance_mutation: true,
+        user_referral: true,
+      },
+    });
+
+    return [data, count];
+  }
+
+  async rewardItems(
+    option: {
+      limit: number;
+      page: number;
+      ob: string;
+    },
+    auth: User,
+  ): Promise<[OrderItem[], number]> {
+    const data = await this.orderItemRepository
+      .createQueryBuilder('order_item')
+      .innerJoin('order_item.rewards', 'reward')
+      .where('reward.user_id = :userId', { userId: auth.id })
+      .andWhere('reward.status NOT IN (:...status)', {
+        status: [RewardStatus.CANCELED, RewardStatus.NEW],
+      })
+      .select([
+        'MIN(order_item.img) as img',
+        'order_item.name as name',
+        'count(order_item.qty) as count',
+        'sum(reward.amount) as total',
+      ])
+      .groupBy('order_item.name')
+      .limit(option.limit)
+      .offset((option.page - 1) * option.limit)
+      .orderBy(option.ob, 'DESC')
+      .getRawMany();
+
+    const { count } = await this.orderItemRepository
+      .createQueryBuilder('order_item')
+      .innerJoin('order_item.rewards', 'reward')
+      .where('reward.user_id = :userId', { userId: auth.id })
+      .andWhere('reward.status NOT IN (:...status)', {
+        status: [RewardStatus.CANCELED, RewardStatus.NEW],
+      })
+      .select('COUNT(DISTINCT name) as count')
+      .getRawOne();
+
+    return [data, count];
+  }
+
+  async rewardSummary(auth: User) {
+    const user = await this.userService.findOne({ id: auth.id });
+
+    if (!user) throw new BadRequestException('invalid user');
+
+    const { total, count } = await this.orderItemRepository
+      .createQueryBuilder('order_item')
+      .innerJoin('order_item.rewards', 'reward')
+      .where('reward.user_id = :userId', { userId: auth.id })
+      .andWhere('reward.status NOT IN (:...status)', {
+        status: [RewardStatus.CANCELED, RewardStatus.NEW],
+      })
+      .select('SUM(order_item.qty) as count')
+      .addSelect('SUM(reward.amount) as total')
+      .getRawOne();
+
+    const referralCount = await this.referralService.countNestedTree(user.id);
+
+    return {
+      referral_count: Number(referralCount),
+      reward_total: Number(count),
+      reward_amount: Number(total),
+    };
+  }
+
+  async referrals(
+    option: {
+      limit: number;
+      page: number;
+    },
+    auth: User,
+  ) {
+    const user = await this.userService.findOne({ id: auth.id });
+
+    if (!user) throw new BadRequestException('invalid user');
+
+    const data = await this.orderItemRepository.query(`WITH RECURSIVE tree AS (
+              SELECT id, parent_id, 0 AS lvl
+              FROM user
+              WHERE id = '${user.id}'
+            
+              UNION ALL
+            
+              SELECT t1.id, t1.parent_id, t2.lvl + 1
+              FROM user t1
+              JOIN tree t2 ON t1.parent_id = t2.id 
+              WHERE t2.lvl < ${5}
+          ) 
+      
+          SELECT 
+          user.id,
+          user.parent_id,
+          user.name,
+          tree.lvl,
+          user.phone,
+          user.status,
+          SUM(IF (reward.status = 'pending' OR reward.status = 'completed', reward.amount, 0)) AS total
+          FROM tree 
+          JOIN user ON user.id = tree.id
+          LEFT JOIN (SELECT * FROM reward WHERE reward.user_id = '${
+            user.id
+          }') AS reward ON reward.user_referral_id = user.id 
+          WHERE user.id != '${user.id}'
+          GROUP BY tree.lvl, user.id
+          LIMIT ${option.limit} OFFSET ${(option.page - 1) * option.limit}
+      `);
+
+    const count = await this.referralService.countNestedTree(user.id);
+    return [data, count];
   }
 }

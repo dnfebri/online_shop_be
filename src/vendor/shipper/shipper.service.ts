@@ -1,7 +1,10 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { catchError, lastValueFrom, map } from 'rxjs';
-import { AxiosError } from 'axios';
 import { SettingService } from 'src/core/setting/setting.service';
 import { ShipperRateType } from './shipper.enum';
 import {
@@ -49,9 +52,9 @@ export class ShipperService {
         })
         .pipe(
           map((response) => response.data.data),
-          catchError((error: AxiosError) => {
+          catchError((error) => {
             this.logger.error(error.response?.data ?? error.message);
-            return Promise.resolve();
+            throw new InternalServerErrorException(error);
           }),
         ),
     );
@@ -102,6 +105,9 @@ export class ShipperService {
   }
 
   async getOrder(external_id: string) {
-    return await this.makeRequest('GET', `/v3/order/${external_id}`);
+    return await this.makeRequest(
+      'GET',
+      `/v3/order/external-id/${external_id}`,
+    );
   }
 }

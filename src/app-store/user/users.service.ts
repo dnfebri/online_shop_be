@@ -7,7 +7,6 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { User } from '../../entities/user.entity';
 import { NullableType } from '../../shared/types/nullable.type';
 import { generateRandomString } from 'src/shared/utils/random-string';
-import { ReferralService } from '../referral/referral.service';
 import { MembershipStatus, UserStatus } from 'src/enums';
 
 @Injectable()
@@ -15,7 +14,6 @@ export class UsersService {
   constructor(
     @InjectRepository(User)
     private usersRepository: Repository<User>,
-    private referralService: ReferralService,
   ) {}
 
   async create(payload: CreateUserDto): Promise<User> {
@@ -52,12 +50,7 @@ export class UsersService {
 
       if (!parent) throw new BadRequestException('Invalid referral code');
 
-      data.referral_parent = parent.referral_code;
-
-      await this.referralService.create({
-        code: data.referral_code,
-        parent_code: parent.referral_code,
-      });
+      Object.assign(data, { parent: { id: parent.id } });
     }
 
     return this.usersRepository.save(this.usersRepository.create(data));
@@ -75,6 +68,10 @@ export class UsersService {
   findOne(fields: EntityCondition<User>): Promise<NullableType<User>> {
     return this.usersRepository.findOne({
       where: fields,
+      select: { membership: { status: true } },
+      relations: {
+        membership: true,
+      },
     });
   }
 

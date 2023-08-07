@@ -1,21 +1,26 @@
 import {
-  ConflictException,
+  BadRequestException,
   Injectable,
-  InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Like, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { Product } from 'src/entities/product.entity';
+import { FileService } from 'src/core/file/file.service';
+import { CategoriesService } from '../categories/categories.service';
+import { UpdateProductImgDto } from './dto/update-product-img.dto';
 
 @Injectable()
 export class ProductService {
   constructor(
     @InjectRepository(Product)
     private productRepository: Repository<Product>,
+    private fileService: FileService,
+    private categoryService: CategoriesService,
   ) {}
 
   async findManyWithPagination(
@@ -27,86 +32,125 @@ export class ProductService {
     });
   }
 
-  async findById(id: EntityCondition<Product>) {
+  async findOne(condition: EntityCondition<Product>): Promise<Product> {
     const product = await this.productRepository.findOne({
-      where: id,
-    });
-    if (!product) {
-      throw new ConflictException('Cant find product');
-    }
-    return await this.productRepository.findOne({
-      where: id,
-      relations: ['variant', 'category'],
-    });
-  }
-
-  async create(payload: CreateProductDto): Promise<Product> {
-    const slug = payload.name.split(' ').join('-').toLowerCase();
-    let data = {};
-    const condition = {
-      slug: Like(`${slug}-%`),
-    };
-    const slugCount = this.productRepository.count({
-      where: { slug: slug },
-    });
-    const prom = slugCount
-      .then((result) => {
-        if (result > 0) {
-          const slugCountSec = this.productRepository.count({
-            where: condition,
-          });
-
-          return slugCountSec.then((res) => {
-            if (res > 0) {
-              res += 1;
-              return {
-                slug: slug + '-' + res.toString(),
-                ...payload,
-              };
-            } else {
-              return {
-                slug: slug + '-' + result.toString(),
-                ...payload,
-              };
-            }
-          });
-        } else {
-          return {
-            slug: slug,
-            ...payload,
-          };
-        }
-      })
-      .then((value) => {
-        data = value;
-      });
-
-    await prom;
-    return this.productRepository.save(this.productRepository.create(data));
-  }
-
-  async update(payload: UpdateProductDto, id: number): Promise<Product> {
-    const product = await this.productRepository.findOne({
-      where: {
-        id: id,
+      where: condition,
+      relations: {
+        variants: true,
+        category: true,
       },
     });
     if (!product) {
-      throw new ConflictException('Cant find product');
+      throw new NotFoundException('cant find product');
     }
+    return product;
+  }
+
+  async create(payload: CreateProductDto): Promise<Product> {
+    if (!payload.imgs?.length) {
+      throw new BadRequestException('Need minimum 1 image for product');
+    }
+    const category = await this.categoryService.findOne({
+      id: payload.category_id,
+    });
+    const imagePaths = await Promise.all(
+      payload.imgs.map(
+        async (file) => (await this.fileService.uploadProductImg(file)).key,
+      ),
+    );
+
+    const reward: { [key: string]: number } = {
+      lvl1: payload.reward[0],
+      lvl2: payload.reward[1],
+      lvl3: payload.reward[2],
+      lvl4: payload.reward[3],
+      lvl5: payload.reward[4],
+    };
+
     return await this.productRepository.save(
       this.productRepository.create({
-        id,
         ...payload,
+        imgs: imagePaths,
+        category,
+        reward,
       }),
     );
   }
 
-  async softDelete(id: number): Promise<void> {
-    try {
-      await this.productRepository.softDelete(id);
-    } catch (error) {
-      throw new InternalServerErrorException();
+  async update(payload: UpdateProductDto, id: number): Promise<Product> {
+    const product = await this.findOne({
+      id,
+    });
+
+    Object.assign(product, {
+      name: payload.name,
+      sku: payload.sku,
+      description: payload.description,
+      stock: payload.stock,
+      weight: payload.weight,
+      height: payload.height,
+      length: payload.length,
+      is_active: payload.is_active,
+    });
+
+    if (payload.category_id) {
+      product.category = await this.categoryService.findOne({
+        id: payload.category_id,
+      });
     }
+
+    if (payload.reward) {
+      product.reward = {
+        lvl1: payload.reward[0],
+        lvl2: payload.reward[1],
+        lvl3: payload.reward[2],
+        lvl4: payload.reward[3],
+        lvl5: payload.reward[4],
+      };
+    }
+
+    return await product.save();
+  }
+
+  async updateImage(
+    id: number,
+    payload: UpdateProductImgDto,
+  ): Promise<Product> {
+    const product = await this.findOne({ id });
+
+    if (!product) throw new BadRequestException('invalid product');
+
+    const imgs = product.imgs;
+
+    if (payload.action == 'create') {
+      if (!payload.img) throw new BadRequestException('img is required');
+      const upload = await this.fileService.uploadProductImg(payload.img);
+      imgs.push(upload.key);
+    }
+
+    if (payload.action == 'update') {
+      if (!payload.img) throw new BadRequestException('img is required');
+      if (!payload.index) throw new BadRequestException('index is required');
+
+      const upload = await this.fileService.uploadProductImg(payload.img);
+      if (payload.index >= 0 && payload.index < imgs.length) {
+        imgs[payload.index] = upload.key;
+      }
+    }
+
+    if (payload.action == 'delete') {
+      if (!payload.index) throw new BadRequestException('index is required');
+      imgs.splice(payload.index, 1);
+    }
+
+    product.imgs = imgs;
+    return await this.productRepository.save(product);
+  }
+
+  async remove(id: number): Promise<void> {
+    const product = await this.findOne({
+      id,
+    });
+    await product.remove();
   }
 }

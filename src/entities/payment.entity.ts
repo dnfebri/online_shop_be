@@ -18,6 +18,9 @@ export class Payment extends EntityHelper {
   @Column('enum', { enum: PaymentGroup })
   group: PaymentGroup;
 
+  @Column({ nullable: true })
+  img: string;
+
   @Expose({ groups: ['admin'] })
   @Column({ nullable: true })
   code: string;
@@ -34,13 +37,16 @@ export class Payment extends EntityHelper {
   @Column({ default: 100000, unsigned: true })
   max_amount: number;
 
+  @Column('json', { nullable: true })
+  how_to_pay: string[];
+
   @Expose({ groups: ['admin'] })
   @Column({
     default: true,
   })
   is_active: boolean;
 
-  @Expose({ groups: ['admin'] })
+  @Expose({ groups: ['admin', 'payment'] })
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
 }

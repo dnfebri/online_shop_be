@@ -2,7 +2,6 @@ import {
   Body,
   Controller,
   DefaultValuePipe,
-  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -17,12 +16,11 @@ import {
 import { OrdersService } from './orders.service';
 import { Order } from 'src/entities/order.entity';
 import { NullableType } from 'src/shared/types/nullable.type';
-import { UpdateOrderDto } from './dto/update-orders.dot';
-import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
-import { CreateOrderDto } from './dto/create-orders.dto';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
+import { OrderStatus } from 'src/enums';
 
 @ApiTags('Orders')
 @ApiBearerAuth()
@@ -31,26 +29,23 @@ import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
   version: '1',
   path: '/backoffice/orders',
 })
+@SerializeOptions({ groups: ['admin'] })
 export class OrdersController {
   constructor(private ordersService: OrdersService) {}
 
-  @SerializeOptions({ groups: ['admin'] })
-  @HttpCode(HttpStatus.CREATED)
-  @Post()
-  async create(@Body() data: CreateOrderDto): Promise<Order> {
-    return await this.ordersService.create(data);
-  }
-
-  @SerializeOptions({
-    groups: ['admin'],
-  })
   @Get()
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'page', required: true, example: 1 })
   @ApiQuery({ name: 'limit', required: true, example: 10 })
+  @ApiQuery({ name: 'user', required: false })
+  @ApiQuery({ name: 'invoice', required: false })
+  @ApiQuery({ name: 'status', required: false })
   async findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
+    @Query('user') user: string,
+    @Query('invoice') invoice: string,
+    @Query('status') status: OrderStatus,
   ): Promise<InfinityPaginationResultType<Order>> {
     if (limit > 50) {
       limit = 50;
@@ -60,31 +55,54 @@ export class OrdersController {
       await this.ordersService.findManyWithPagination({
         page,
         limit,
+        user,
+        invoice,
+        status,
       }),
       { page, limit },
     );
   }
 
-  @SerializeOptions({ groups: ['admin'] })
+  @HttpCode(HttpStatus.OK)
+  @Get('/summary')
+  async summary() {
+    return await this.ordersService.summary();
+  }
+
   @HttpCode(HttpStatus.OK)
   @Get(':id')
-  async finOne(@Param('id') id: string): Promise<NullableType<Order>> {
-    return await this.ordersService.findById({ id });
+  async finOne(@Param('id') id: number): Promise<NullableType<Order>> {
+    return await this.ordersService.findOne({ id });
   }
 
-  @SerializeOptions({ groups: ['admin'] })
   @HttpCode(HttpStatus.OK)
+  @ApiBody({
+    schema: {
+      properties: {
+        status: {
+          type: 'string',
+          example: OrderStatus.PREPARE,
+        },
+      },
+    },
+  })
   @Put(':id')
-  async update(
-    @Body() data: UpdateOrderDto,
-    @Param('id') id: string,
+  async updateStatus(
+    @Body('status') status: OrderStatus,
+    @Param('id') id: number,
   ): Promise<Order> {
-    return await this.ordersService.update(data, id);
+    return await this.ordersService.updateStatus(id, status);
   }
 
-  @HttpCode(HttpStatus.NO_CONTENT)
-  @Delete(':id')
-  async remove(@Param('id') id: number): Promise<void> {
-    return await this.ordersService.softDelete(id);
+  @HttpCode(HttpStatus.OK)
+  @Post(':id/shipper')
+  async createShipperOrder(@Param('id') id: number) {
+    return await this.ordersService.createShipperOrder(id);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Get(':id/shipper')
+  async getShipperOrder(@Param('id') id: number) {
+    return await this.ordersService.getShipperOrder(id);
   }
 }

@@ -1,12 +1,11 @@
 import {
-  ConflictException,
   Injectable,
   InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DeepPartial, Repository } from 'typeorm';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
-import { NullableType } from 'src/shared/types/nullable.type';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { CreateRoleDto } from './dto/create-role.dto';
 import { AdminRole } from 'src/entities/admin-role.entity';
@@ -31,19 +30,14 @@ export class RoleService {
     }
   }
 
-  async findOne(
-    condition: EntityCondition<AdminRole>,
-  ): Promise<NullableType<AdminRole>> {
+  async findOne(condition: EntityCondition<AdminRole>): Promise<AdminRole> {
     const role = await this.roleRepository.findOne({
       where: condition,
     });
     if (!role) {
-      throw new ConflictException('cant find role');
+      throw new NotFoundException('cant find role');
     }
-    return await this.roleRepository.findOne({
-      where: condition,
-      relations: ['admin'],
-    });
+    return role;
   }
 
   async create(data: CreateRoleDto): Promise<AdminRole> {
@@ -55,27 +49,18 @@ export class RoleService {
   }
 
   async update(data: DeepPartial<AdminRole>, id: number): Promise<AdminRole> {
-    const role = await this.roleRepository.findOne({
-      where: {
-        id: id,
-      },
+    const role = await this.findOne({
+      id,
     });
-    if (!role) {
-      throw new ConflictException('cant find role');
-    }
-    return await this.roleRepository.save(
-      this.roleRepository.create({
-        id,
-        ...data,
-      }),
-    );
+    role.name = data.name ?? role.name;
+    role.permissions = data.permissions ?? role.permissions;
+    return await role.save();
   }
 
   async softDelete(id: number): Promise<void> {
-    try {
-      await this.roleRepository.softDelete(id);
-    } catch (error) {
-      throw new InternalServerErrorException();
-    }
+    const role = await this.findOne({
+      id,
+    });
+    await role?.remove();
   }
 }

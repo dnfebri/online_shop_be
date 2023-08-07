@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { Referral } from 'src/entities/referral.entity';
 import { ReferralService } from './referral.service';
+import { User } from 'src/entities/user.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Referral])],
+  imports: [TypeOrmModule.forFeature([User])],
   providers: [ReferralService],
   exports: [ReferralService],
 })

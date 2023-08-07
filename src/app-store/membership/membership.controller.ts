@@ -2,12 +2,14 @@ import {
   Body,
   Controller,
   Get,
+  Patch,
   Post,
+  Query,
   UploadedFiles,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiConsumes, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { User } from 'src/entities/user.entity';
 import { SessionUser } from 'src/shared/decorators/user.decorator';
 import { AuthUserGuard } from 'src/shared/guards/auth.guard';
@@ -15,6 +17,9 @@ import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
 import { MembershipService } from './membership.service';
 import { CreateMembershipDto } from './dto/create-membership.dto';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
+import { Reward } from 'src/entities/reward.entity';
+import { PaginationResultType } from 'src/shared/types/pagination-result.type';
+import { customPagination } from 'src/shared/utils/pagination';
 
 @ApiBearerAuth()
 @UseGuards(AuthUserGuard)
@@ -31,6 +36,11 @@ export class MembershipController {
     return okTransform(
       await this.membershipService.getCurrentMembership(user.id),
     );
+  }
+
+  @Get('eligible')
+  async eligible(@SessionUser() user: User): Promise<OkResponse<any>> {
+    return okTransform(await this.membershipService.eligible(user));
   }
 
   @Post('/')
@@ -56,5 +66,95 @@ export class MembershipController {
       await this.membershipService.create(payload, user),
       'Register Membership successfully',
     );
+  }
+
+  @Patch('/')
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(
+    FileFieldsInterceptor([
+      { name: 'ktp', maxCount: 1 },
+      { name: 'passbook', maxCount: 1 },
+    ]),
+  )
+  async update(
+    @SessionUser() user: User,
+    @UploadedFiles()
+    files: {
+      ktp: Express.Multer.File[];
+      passbook: Express.Multer.File[];
+    },
+    @Body() payload: CreateMembershipDto,
+  ): Promise<OkResponse<any>> {
+    payload.ktp = files.ktp[0];
+    payload.passbook = files.passbook[0];
+    return okTransform(
+      await this.membershipService.update(payload, user),
+      'Register Membership successfully',
+    );
+  }
+
+  @Get('/rewards')
+  @ApiQuery({ name: 'page', required: false })
+  @ApiQuery({ name: 'limit', required: false })
+  async rewards(
+    @SessionUser() user: User,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+  ): Promise<PaginationResultType<Reward>> {
+    page = page ? Number(page) : 1;
+    limit = limit ? Number(limit) : 10;
+
+    const [data, total] = await this.membershipService.rewards(
+      { page, limit },
+      user,
+    );
+
+    return customPagination(data, total, { page, limit });
+  }
+
+  @Get('/items')
+  @ApiQuery({ name: 'page', required: false })
+  @ApiQuery({ name: 'limit', required: false })
+  @ApiQuery({ name: 'ob', example: 'total|count' })
+  async rewardItems(
+    @SessionUser() user: User,
+    @Query('ob') ob: string,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+  ): Promise<PaginationResultType<any>> {
+    page = page ? Number(page) : 1;
+    limit = limit ? Number(limit) : 10;
+    if (!['count', 'total'].includes(ob)) ob = 'total';
+
+    const [data, total] = await this.membershipService.rewardItems(
+      { page, limit, ob },
+      user,
+    );
+
+    return customPagination(data, total, { page, limit });
+  }
+
+  @Get('/summary')
+  async rewardSummary(@SessionUser() user: User): Promise<OkResponse<any>> {
+    return okTransform(await await this.membershipService.rewardSummary(user));
+  }
+
+  @Get('/referrals')
+  @ApiQuery({ name: 'page', required: false })
+  @ApiQuery({ name: 'limit', required: false })
+  async referrals(
+    @SessionUser() user: User,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+  ): Promise<PaginationResultType<any>> {
+    page = page ? Number(page) : 1;
+    limit = limit ? Number(limit) : 10;
+
+    const [data, total] = await this.membershipService.referrals(
+      { page, limit },
+      user,
+    );
+
+    return customPagination(data, total, { page, limit });
   }
 }

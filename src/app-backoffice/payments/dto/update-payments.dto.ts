@@ -1,34 +1,49 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsNotEmpty } from 'class-validator';
-import { PaymentProvider } from 'src/enums';
+import { IsBoolean, IsEnum, IsNotEmpty, IsOptional } from 'class-validator';
+import { PaymentGroup, PaymentProvider } from 'src/enums';
 
 export class UpdatePaymentDto {
-  @ApiProperty({ example: 'Dana' })
+  @ApiProperty({ example: 'OVO' })
   @IsNotEmpty()
   name: string;
 
-  @ApiProperty({ example: 'xendit' })
+  @ApiProperty({
+    type: 'string',
+    format: 'binary',
+    required: false,
+  })
+  @IsOptional()
+  @Type(() => Buffer)
+  img?: Express.Multer.File;
+
+  @ApiProperty({ example: PaymentProvider.XENDIT })
   @IsNotEmpty()
+  @IsEnum(PaymentProvider)
   provider: PaymentProvider;
 
-  @ApiProperty({ example: '6969' })
+  @ApiProperty({ example: PaymentGroup.E_WALLET })
+  @IsNotEmpty()
+  @IsEnum(PaymentGroup)
+  group: PaymentGroup;
+
+  @ApiProperty({ example: 'ID_OVO' })
   @IsNotEmpty()
   code: string;
 
-  @ApiProperty({ example: 6969 })
+  @ApiProperty({ example: 4500 })
   @IsNotEmpty()
-  fee: number;
+  fee_flat: number;
 
-  @ApiProperty({ example: 6969 })
+  @ApiProperty({ example: 0.7 })
   @IsNotEmpty()
   fee_percentage: number;
 
-  @ApiProperty({ example: 6969 })
+  @ApiProperty({ example: 1000 })
   @IsNotEmpty()
   min_amount: number;
 
-  @ApiProperty({ example: 6969 })
+  @ApiProperty({ example: 100000 })
   @IsNotEmpty()
   max_amount: number;
 

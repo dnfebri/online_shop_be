@@ -2,27 +2,27 @@ import {
   Body,
   Controller,
   DefaultValuePipe,
-  Delete,
   Get,
   HttpCode,
   HttpStatus,
   Param,
   ParseIntPipe,
-  Post,
   Put,
   Query,
   SerializeOptions,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { UserService } from './user.service';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { User } from 'src/entities/user.entity';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { NullableType } from 'src/shared/types/nullable.type';
-import { UpdateUserDto } from './dto/update-user-backoffice.dto';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
-import { CreateUserDto } from './dto/create-user-backoffice.dto';
+import { MembershipStatus, UserStatus } from 'src/enums';
+import { UserMembership } from 'src/entities/user-membership.entity';
+import { PaginationResultType } from 'src/shared/types/pagination-result.type';
+import { customPagination } from 'src/shared/utils/pagination';
 
 @ApiBearerAuth()
 @ApiTags('User')
@@ -31,21 +31,12 @@ import { CreateUserDto } from './dto/create-user-backoffice.dto';
   path: '/backoffice/user',
   version: '1',
 })
+@SerializeOptions({
+  groups: ['admin'],
+})
 export class UserController {
-  constructor(private userBackofficeService: UserService) {}
+  constructor(private userService: UserService) {}
 
-  @SerializeOptions({
-    groups: ['admin'],
-  })
-  @Post('/')
-  @HttpCode(HttpStatus.OK)
-  async create(@Body() payload: CreateUserDto): Promise<User> {
-    return await this.userBackofficeService.create(payload);
-  }
-
-  @SerializeOptions({
-    groups: ['admin'],
-  })
   @Get()
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'page', required: true, example: 1 })
@@ -59,7 +50,7 @@ export class UserController {
     }
 
     return infinityPagination(
-      await this.userBackofficeService.findManyWithPagination({
+      await this.userService.findManyWithPagination({
         page,
         limit,
       }),
@@ -67,30 +58,68 @@ export class UserController {
     );
   }
 
-  @SerializeOptions({
-    groups: ['admin'],
-  })
   @Get(':id')
   @HttpCode(HttpStatus.OK)
   async findBy(@Param('id') id: string): Promise<NullableType<User>> {
-    return await this.userBackofficeService.findById({ id: id });
+    return await this.userService.findOne({ id: id });
   }
 
-  @SerializeOptions({
-    groups: ['admin'],
-  })
   @Put(':id')
   @HttpCode(HttpStatus.OK)
-  async update(
-    @Body() updateUserDto: UpdateUserDto,
+  @ApiBody({
+    schema: {
+      properties: {
+        status: {
+          type: 'string',
+          example: UserStatus.INACTIVE,
+        },
+      },
+    },
+  })
+  async updateStatus(
+    @Body('status') status: UserStatus,
     @Param('id') id: string,
   ): Promise<User> {
-    return await this.userBackofficeService.update(updateUserDto, id);
+    return await this.userService.updateStatus(status, id);
   }
 
-  @Delete(':id')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  async remove(@Param('id') id: string): Promise<void> {
-    return await this.userBackofficeService.softDelete(id);
+  @Put(':id/membership')
+  @HttpCode(HttpStatus.OK)
+  @ApiBody({
+    schema: {
+      properties: {
+        status: {
+          type: 'string',
+          example: MembershipStatus.ACTIVE,
+        },
+        note: {
+          type: 'string',
+          example: 'NIK tidak sesuai KTP',
+        },
+      },
+    },
+  })
+  async updateStatusMembership(
+    @Body('status') status: MembershipStatus,
+    @Body('note') note: string,
+    @Param('id') id: string,
+  ): Promise<UserMembership> {
+    return await this.userService.updateMembership(status, note, id);
+  }
+
+  @Get(':id/referrals')
+  @ApiQuery({ name: 'page', required: false })
+  @ApiQuery({ name: 'limit', required: false })
+  async referrals(
+    @Param('id') id: string,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+  ): Promise<PaginationResultType<any>> {
+    page = page ? Number(page) : 1;
+    limit = limit ? Number(limit) : 10;
+
+    const [data, total] = await this.userService.referrals({ page, limit }, id);
+
+    return customPagination(data, total, { page, limit });
   }
 }

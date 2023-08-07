@@ -5,10 +5,12 @@ import { User } from '../../entities/user.entity';
 import { IsExist } from 'src/shared/validators/is-exists.validator';
 import { IsNotExist } from 'src/shared/validators/is-not-exists.validator';
 import { ReferralModule } from '../referral/referral.module';
+import { UserController } from './user.controller';
 
 @Module({
   imports: [TypeOrmModule.forFeature([User]), ReferralModule],
   providers: [IsExist, IsNotExist, UsersService],
   exports: [UsersService],
+  controllers: [UserController],
 })
 export class UsersModule {}

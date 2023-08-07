@@ -8,6 +8,7 @@ import {
 } from 'typeorm';
 import { Order } from './order.entity';
 import { PaymentStatus } from 'src/enums';
+import { Expose } from 'class-transformer';
 
 @Entity()
 export class OrderPayment extends EntityHelper {
@@ -35,9 +36,11 @@ export class OrderPayment extends EntityHelper {
   @Column({ type: 'json', nullable: true })
   action: object;
 
+  @Expose({ groups: ['admin'] })
   @Column({ type: 'json', nullable: true })
   callback: object;
 
+  @Expose({ groups: ['admin'] })
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
 

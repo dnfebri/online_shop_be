@@ -35,10 +35,14 @@ export class FileService {
   }
 
   private isImage(file: Express.Multer.File): boolean {
-    if (!file.originalname.match(/\.(jpg|jpeg|png|gif)$/i)) {
-      return false;
-    }
-    return true;
+    const filetypes = /jpeg|jpg|png|gif|webp/;
+    if (filetypes.test(file.mimetype)) return true;
+    return false;
+
+    // if (!file.originalname.match(/\.(jpg|jpeg|png|gif)$/i)) {
+    //   return false;
+    // }
+    // return true;
   }
 
   private isFileSizeAllowed(
@@ -64,7 +68,8 @@ export class FileService {
       width: number;
       height: number;
     },
-  ): Promise<{ key: string; path: string }> {
+    fileNames?: string,
+  ): Promise<{ key: string; fileName: string }> {
     try {
       if (!this.isImage(file)) {
         throw new UnsupportedMediaTypeException('File is not an image.');
@@ -79,10 +84,12 @@ export class FileService {
       }
 
       const defaultDirectory = 'assets/';
-      const fileName = file.originalname.replace(
-        /(\.[\w\d]+)?$/,
-        `_${Math.random().toString(36).substring(2, 8)}$1`,
-      );
+      const fileName =
+        fileNames ??
+        file.originalname.replace(
+          /(\.[\w\d]+)?$/,
+          `_${Math.random().toString(36).substring(2, 8)}$1`,
+        );
       const key =
         (directory ? defaultDirectory + directory + '/' : defaultDirectory) +
         fileName;
@@ -99,7 +106,7 @@ export class FileService {
 
       return {
         key: key,
-        path: defaultDirectory + fileName,
+        fileName,
       };
     } catch (error) {
       if (error instanceof HttpException) {
@@ -119,5 +126,24 @@ export class FileService {
     },
   ) {
     return await this.uploader(file, directory, resized);
+  }
+
+  async uploadProductImg(file: Express.Multer.File) {
+    const resizeOptions = [
+      { directory: 'products/thumbnail', resized: { width: 100, height: 100 } },
+      { directory: 'products/small', resized: { width: 300, height: 300 } },
+      { directory: 'products/medium', resized: { width: 500, height: 500 } },
+      { directory: 'products/large', resized: { width: 1000, height: 1000 } },
+    ];
+
+    const originalFile = await this.upload(file, 'products');
+
+    await Promise.all(
+      resizeOptions.map(({ directory, resized }) =>
+        this.uploader(file, directory, resized, originalFile.fileName),
+      ),
+    );
+
+    return originalFile;
   }
 }

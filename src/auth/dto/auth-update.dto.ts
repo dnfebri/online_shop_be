@@ -1,20 +1,25 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsOptional, MinLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsOptional } from 'class-validator';
 
 export class AuthUpdateDto {
   @ApiProperty({ example: 'John Doe' })
-  @IsOptional()
-  @IsNotEmpty({ message: 'mustBeNotEmpty' })
   name?: string;
 
-  @ApiProperty()
+  @ApiProperty({
+    type: 'string',
+    format: 'binary',
+    required: false,
+  })
   @IsOptional()
-  @IsNotEmpty()
-  @MinLength(6)
+  @Type(() => Buffer)
+  file?: Express.Multer.File;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
   password?: string;
 
-  @ApiProperty()
+  @ApiProperty({ required: false })
   @IsOptional()
-  @IsNotEmpty({ message: 'mustBeNotEmpty' })
   currentPassword: string;
 }

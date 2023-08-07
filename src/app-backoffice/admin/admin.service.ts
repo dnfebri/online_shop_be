@@ -4,32 +4,35 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DeepPartial, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 import { Admin } from '../../entities/admin.entity';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
-import { NullableType } from 'src/shared/types/nullable.type';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { CreateAdminDto } from './dto/create-admin.dto';
+import { RoleService } from '../role/role.service';
+import { UpdateAdminDto } from './dto/update-admin.dto';
 
 @Injectable()
 export class AdminService {
   constructor(
     @InjectRepository(Admin)
     private adminsRepository: Repository<Admin>,
+    private roleService: RoleService,
   ) {}
 
   async findManyWithPagination(
     paginationOptions: IPaginationOptions,
   ): Promise<Admin[]> {
     return await this.adminsRepository.find({
+      relations: {
+        role: true,
+      },
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
     });
   }
 
-  async findOne(
-    condition: EntityCondition<Admin>,
-  ): Promise<NullableType<Admin>> {
+  async findOne(condition: EntityCondition<Admin>): Promise<Admin> {
     const admin = await this.adminsRepository.findOne({
       relations: {
         role: true,
@@ -39,32 +42,37 @@ export class AdminService {
     if (!admin) {
       throw new NotFoundException('Cant find admin');
     }
-    return await this.adminsRepository.findOne({
-      where: condition,
-      relations: ['role'],
-    });
+    return admin;
   }
 
   async create(data: CreateAdminDto): Promise<Admin> {
-    try {
-      return await this.adminsRepository.save(
-        this.adminsRepository.create(data),
-      );
-    } catch (error) {
-      throw new InternalServerErrorException();
-    }
+    const role = await this.roleService.findOne({ id: data.role_id });
+    return await this.adminsRepository.save(
+      this.adminsRepository.create({
+        ...data,
+        role,
+      }),
+    );
   }
 
-  async update(id: string, payload: DeepPartial<Admin>): Promise<Admin> {
+  async update(id: string, payload: UpdateAdminDto): Promise<Admin> {
     const admin = await this.findOne({
       id,
     });
-    return await this.adminsRepository.save({ id: admin?.id, ...payload });
+    if (payload.role_id) {
+      admin.role = await this.roleService.findOne({
+        id: payload.role_id,
+      });
+    }
+    admin.name = payload.name;
+    admin.email = payload.email;
+    if (payload.password) admin.password = payload.password;
+    return await admin.save();
   }
 
-  async softDelete(id: string): Promise<void> {
+  async delete(id: string): Promise<void> {
     try {
-      await this.adminsRepository.softDelete(id);
+      await this.adminsRepository.delete(id);
     } catch (error) {
       throw new InternalServerErrorException();
     }

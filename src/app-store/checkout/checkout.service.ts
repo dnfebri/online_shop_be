@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 
 import { User } from 'src/entities/user.entity';
-import { Checkout } from './checkout.interface';
+import { Checkout, CourierData } from './checkout.interface';
 import { CartService } from '../cart/cart.service';
 import { DataSource } from 'typeorm';
 import { UsersService } from '../user/users.service';
@@ -28,7 +28,7 @@ import { XenditVirtualAccountPayload } from 'src/vendor/xendit/intefaces';
 import { ShipperService } from 'src/vendor/shipper/shipper.service';
 import { ulid } from 'ulid';
 import { PricingCheckoutDto } from './dto/pricing-checkout.dto';
-import { decrypt, encrypt } from 'src/shared/utils/encryptor';
+// import { encrypt } from 'src/shared/utils/encryptor';
 import { Order } from 'src/entities/order.entity';
 import { OrderItem } from 'src/entities/order-item.entity';
 import { ReferralService } from '../referral/referral.service';
@@ -39,6 +39,8 @@ import { SETTING_SHIPPER } from 'src/shared/constants';
 import { ShipperSetting } from 'src/vendor/shipper/shipper.interface';
 import { Product } from 'src/entities/product.entity';
 import { ProductVariant } from 'src/entities/product-variant.entity';
+import { OrderLog } from 'src/entities/order-log.entity';
+import { ShipperRateType } from 'src/vendor/shipper/shipper.enum';
 import { Cart } from 'src/entities/cart.entity';
 
 @Injectable()
@@ -77,8 +79,11 @@ export class CheckoutService {
     };
   }
 
-  async shippingRates(payload: PricingCheckoutDto, user: User) {
-    const app_key: string = process.env.APP_KEY || '';
+  async shippingRates(
+    payload: PricingCheckoutDto,
+    user: User,
+  ): Promise<CourierData[]> {
+    // const app_key: string = process.env.APP_KEY || '';
 
     const { amount, weight, height, width, length } =
       await this.cartService.getSummarySelected(user);
@@ -92,6 +97,9 @@ export class CheckoutService {
       user: { id: user.id },
     });
     if (!address) throw new BadRequestException('invalid Address');
+
+    const countCart = await this.cartService.count({ user: { id: user.id } });
+    if (!countCart) throw new BadRequestException('Carts is null');
 
     const data = {
       cod: false,
@@ -142,17 +150,9 @@ export class CheckoutService {
       const obj = reslut.pricings;
 
       obj.forEach((obj: string) => {
-        const hash = encrypt(
-          `{
-            "rate_id":${obj['rate']['id']},
-            "total_price": ${obj['total_price']}, 
-            "insurance_fee": ${obj['insurance_fee']},
-            "must_use_insurance": ${obj['must_use_insurance']} 
-          }`,
-          app_key,
-        );
-
-        // console.log(JSON.parse(decrypt(hash, APP_KEY)));
+        const hash = `${payload.expedition_type}:${obj['rate']['id']}${
+          obj['total_price']
+        }${obj['insurance_fee']}${obj['must_use_insurance'] ? 1 : 0}`;
 
         propertiesToDelete.forEach((property: string) => {
           delete obj[property];
@@ -178,18 +178,24 @@ export class CheckoutService {
     const user = await this.userService.findOne({ id: auth.id });
     if (!user) throw new BadRequestException('invalid User');
 
-    let courier: {
-      rate_id: number;
-      total_price: number;
-      insurance_fee: number;
-      must_use_insurance: boolean;
-    };
-    try {
-      courier = JSON.parse(
-        decrypt(payload.courier_hash, process.env.APP_KEY || ''),
-      );
-    } catch (error) {
+    const courierData = await this.shippingRates(
+      {
+        address_id: payload.address_id,
+        expedition_type: payload.courier_hash.split(':')[0] as ShipperRateType,
+      },
+      auth,
+    );
+
+    const courier = courierData.find(
+      (data) => data.courier_hash === payload.courier_hash,
+    );
+
+    if (!courier) {
       throw new BadRequestException('invalid courier hash');
+    }
+
+    if (courier.must_use_insurance == true && payload.use_insurance == false) {
+      throw new BadRequestException('Must use insurance');
     }
 
     const address = await this.addressService.findOne({
@@ -198,15 +204,9 @@ export class CheckoutService {
     });
     if (!address) throw new BadRequestException('invalid Address');
 
-    const countCart = await this.cartService.count({ user: { id: user.id } });
-    if (!countCart) throw new BadRequestException('Carts is null');
-
     const { amount } = await this.cartService.getSummarySelected(user);
 
     let shipping_fee: number;
-
-    if (courier.must_use_insurance) payload.use_insurance = true;
-
     if (payload.use_insurance) {
       shipping_fee = courier.total_price + courier.insurance_fee;
     } else {
@@ -228,9 +228,10 @@ export class CheckoutService {
       );
     }
 
-    const payment_fee = await this.paymentService.getFee(
-      amount + shipping_fee,
-      payment,
+    const payment_fee = Number(
+      (
+        await this.paymentService.getFee(amount + shipping_fee, payment)
+      ).toFixed(),
     );
 
     const total_amount = amount + shipping_fee + payment_fee;
@@ -263,6 +264,15 @@ export class CheckoutService {
           user,
         }),
       );
+
+      await queryRunner.manager.insert(OrderLog, {
+        status: order.status,
+        description:
+          order.status == OrderStatus.NEW
+            ? 'Payment successfully made'
+            : 'Waiting for payment',
+        order,
+      });
       //end create order
 
       carts.forEach(async (cart: CartInterface) => {
@@ -272,9 +282,11 @@ export class CheckoutService {
             ProductVariant,
             {
               where: { id: cart.variant_id },
+              lock: { mode: 'pessimistic_write' },
             },
           );
           variant.stock -= cart.qty;
+          if (variant.stock < 0) throw new Error('out of stock');
           await queryRunner.manager.update(
             ProductVariant,
             { id: variant.id },
@@ -283,8 +295,10 @@ export class CheckoutService {
         } else {
           const product = await queryRunner.manager.findOneOrFail(Product, {
             where: { id: cart.variant_id },
+            lock: { mode: 'pessimistic_write' },
           });
           product.stock -= cart.qty;
+          if (product.stock < 0) throw new Error('out of stock');
           await queryRunner.manager.update(
             Product,
             { id: product.id },
@@ -296,6 +310,7 @@ export class CheckoutService {
         //create order items
         const item = await queryRunner.manager.save(
           queryRunner.manager.create(OrderItem, {
+            img: cart.img,
             name: cart.name,
             price: cart.price,
             qty: cart.qty,
@@ -308,27 +323,26 @@ export class CheckoutService {
             reward: cart.reward,
             order,
             product: { id: cart.product_id },
+            variant: { id: cart.variant_id },
           }),
         );
         //end create order items
 
         //referral depth level, default 5
-        const referral = await this.referralService.rootTree(
-          user.referral_code,
-        );
+        const referral = await this.referralService.rootTree(user.id);
 
         referral.forEach(async (referral) => {
           //create reward
-          if (item.reward['lvl' + referral.level]) {
+          if (item.reward['lvl' + referral.lvl]) {
             const parent_user = await queryRunner.manager.findOne(User, {
               where: {
-                referral_code: referral.code,
+                id: referral.id,
               },
             });
 
             await queryRunner.manager.insert(Reward, {
-              level: referral.level,
-              amount: (item.amount * item.reward['lvl' + referral.level]) / 100,
+              level: referral.lvl,
+              amount: (item.amount * item.reward['lvl' + referral.lvl]) / 100,
               order_item: item,
               status: RewardStatus.NEW,
               user: { id: parent_user?.id },
@@ -341,8 +355,7 @@ export class CheckoutService {
 
       let payment_action: object = {};
       if (payment.provider == PaymentProvider.BALANCE) {
-        const reference =
-          '#PO-' + user.id.split('-')[1].toUpperCase() + '-' + order.id;
+        const reference = '#PO-' + order.id;
         await this.balanceService.mutation(
           {
             reference,
@@ -377,6 +390,7 @@ export class CheckoutService {
             currency: 'IDR',
           });
           payment_action = {
+            id: res?.id,
             type: res?.type,
             channel_code: res?.channel_code,
             qr_string: res?.qr_string,
@@ -405,28 +419,21 @@ export class CheckoutService {
 
       await queryRunner.manager.insert(OrderShipping, {
         is_cod: false,
-        payload: {
-          consignee: {
-            name: address.receiver,
-            phone_number: address.phone,
-          },
-          consigner,
-          courier: {
-            cod: false,
-            rate_id: courier.rate_id,
-            use_insurance: payload.use_insurance,
-          },
-          origin,
-          destination: {
-            address: address.destination.address,
-            area_id: address.destination.area_id,
-            lat: address.destination.lat,
-            lng: address.destination.lng,
-            direction: address.destination.direction,
-          },
-          coverage: 'domestic',
-          external_id: order.invoice,
-          payment_type: 'postpay',
+        consigner,
+        consignee: {
+          name: address.receiver,
+          phone_number: address.phone,
+        },
+        origin,
+        destination: address.destination,
+        courier: {
+          logistic_logo_url: courier.logistic.logo_url,
+          logistic_name: courier.logistic.name,
+          rate_id: courier.rate.id,
+          rate_name: courier.rate.name,
+          rate_type: courier.rate.type,
+          min_day: courier.min_day,
+          max_day: courier.max_day,
         },
         is_insurance: payload.use_insurance,
         fee: courier.total_price,
@@ -443,7 +450,7 @@ export class CheckoutService {
       return { invoice: order.invoice };
     } catch (error) {
       await queryRunner.rollbackTransaction();
-      console.error('checkout transaction:', error);
+      console.error('checkout:', error);
       throw new InternalServerErrorException('checkout transaction error');
     } finally {
       await queryRunner.release();
