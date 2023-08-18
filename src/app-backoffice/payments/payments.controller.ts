@@ -11,6 +11,7 @@ import {
   Post,
   Put,
   Query,
+  Request,
   SerializeOptions,
   UploadedFile,
   UseGuards,
@@ -26,6 +27,7 @@ import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { Payment } from 'src/entities/payment.entity';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { AdminLogService } from '../admin-log/admin-log.service';
 
 @ApiTags('Payments')
 @ApiBearerAuth()
@@ -35,7 +37,10 @@ import { FileInterceptor } from '@nestjs/platform-express';
   path: '/backoffice/payments',
 })
 export class PaymentsController {
-  constructor(private paymentService: PaymentsService) {}
+  constructor(
+    private paymentService: PaymentsService,
+    private adminLogService: AdminLogService,
+  ) {}
 
   @SerializeOptions({ groups: ['admin'] })
   @HttpCode(HttpStatus.CREATED)
@@ -45,9 +50,18 @@ export class PaymentsController {
   async create(
     @UploadedFile() file: Express.Multer.File,
     @Body() data: CreatePaymentDto,
+    @Request() req: any,
   ): Promise<Payment> {
     data.img = file;
-    return await this.paymentService.create(data);
+    const res = await this.paymentService.create(data);
+    if (res)
+      await this.adminLogService.createLog({
+        name: req.user.name,
+        role: req.user.role.name,
+        action_type: 'create',
+        action: `create -> payment method -> ${data.name}`,
+      });
+    return res;
   }
 
   @SerializeOptions({
@@ -90,15 +104,42 @@ export class PaymentsController {
     @UploadedFile() file: Express.Multer.File,
     @Body() data: UpdatePaymentDto,
     @Param('id') id: number,
+    @Request() req: any,
   ): Promise<Payment> {
     data.img = file;
-    return await this.paymentService.update(id, data);
+    const payment = this.paymentService.findOne({
+      id,
+    });
+    const res = await this.paymentService.update(id, data);
+    if (res) {
+      // const { __typename, audit_trail, ...oldPayment } = await payment;
+      delete (await payment).__typename;
+      await this.adminLogService.createLog({
+        name: req.user.name,
+        role: req.user.role.name,
+        action_type: 'update',
+        action: `update -> payment method -> ${(await payment).name}`,
+        old: payment,
+        new: {
+          ...data,
+          img: data.img ? file.originalname : 'Tidak merubah gambar',
+        },
+      });
+    }
+    return res;
   }
 
   @SerializeOptions({ groups: ['admin'] })
   @HttpCode(HttpStatus.NO_CONTENT)
   @Delete(':id')
-  async remove(@Param('id') id: number): Promise<void> {
+  async remove(@Param('id') id: number, @Request() req: any): Promise<void> {
+    const payment = this.paymentService.findOne({ id });
+    await this.adminLogService.createLog({
+      name: req.user.name,
+      role: req.user.role.name,
+      action_type: 'delete',
+      action: `delete -> payment method -> ${(await payment).name}`,
+    });
     return await this.paymentService.remove(id);
   }
 }

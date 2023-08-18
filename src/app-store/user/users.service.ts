@@ -65,6 +65,26 @@ export class UsersService {
     });
   }
 
+  async createIpAddres(ip_address: string, id: string) {
+    let ip: string[] = [];
+    const test = await this.findOne({
+      id,
+    });
+    if (test?.ip_address) {
+      ip = test?.ip_address;
+    }
+    if (ip.length > 0) {
+      const checkIpExist = ip.filter((data) => data == ip_address);
+      if (checkIpExist.length === 0) {
+        ip.push(ip_address);
+      }
+    } else ip.push(ip_address);
+    return this.usersRepository.save({
+      id,
+      ip_address: ip,
+    });
+  }
+
   findOne(fields: EntityCondition<User>): Promise<NullableType<User>> {
     return this.usersRepository.findOne({
       where: fields,

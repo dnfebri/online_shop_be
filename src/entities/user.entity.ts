@@ -109,6 +109,9 @@ export class User extends EntityHelper {
   @Column(() => OTPEntity, { prefix: false })
   otp: OTPEntity;
 
+  @Column({ type: 'json', nullable: true })
+  ip_address: string[];
+
   @Column({ nullable: true })
   activated_at: Date;
 

@@ -88,6 +88,7 @@ export class ProductService {
       description: payload.description,
       stock: payload.stock,
       weight: payload.weight,
+      price: payload.price,
       height: payload.height,
       length: payload.length,
       is_active: payload.is_active,

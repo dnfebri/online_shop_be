@@ -13,6 +13,7 @@ import { UserBackofficeModule } from './user/user.module';
 import { BalanceModule } from './balance/balance.module';
 import { RewardModule } from './reward/reward.module';
 import { WithdrawModule } from './withdraw/withdraw.module';
+import { AdminLogModule } from './admin-log/admin-log.module';
 
 export const BackofficeModules = [
   AuthAdminModule,
@@ -31,4 +32,5 @@ export const BackofficeModules = [
   BalanceModule,
   RewardModule,
   WithdrawModule,
+  AdminLogModule,
 ];

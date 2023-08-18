@@ -101,6 +101,7 @@ export class ProductVariantsService {
       name: payload.name,
       sku: payload.sku,
       stock: payload.stock,
+      price: payload.price,
       weight: payload.weight,
       height: payload.height,
       length: payload.length,

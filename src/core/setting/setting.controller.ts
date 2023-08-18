@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Param,
   Post,
+  Request,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
@@ -20,6 +21,7 @@ import { SettingEasywaDto } from './dto/setting-easywa.dto';
 import { SettingXenditDto } from './dto/setting-xendit.dto';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { SettingShipperDto } from './dto/setting-shipper.dto';
+import { AdminLogService } from 'src/app-backoffice/admin-log/admin-log.service';
 
 @ApiTags('Setting')
 @ApiBearerAuth()
@@ -29,7 +31,10 @@ import { SettingShipperDto } from './dto/setting-shipper.dto';
   version: '1',
 })
 export class SettingController {
-  constructor(private readonly settingService: SettingService) {}
+  constructor(
+    private readonly settingService: SettingService,
+    private adminLogService: AdminLogService,
+  ) {}
 
   @Get(':key')
   async findByKey(@Param('key') key: string): Promise<OkResponse<void>> {
@@ -58,8 +63,10 @@ export class SettingController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async saveEasywa(
     @Body() payload: SettingEasywaDto,
+    @Request() req: any,
   ): Promise<OkResponse<void>> {
-    return okTransform(
+    const easywa: any = await this.settingService.findByKey(SETTING_EASYWA);
+    const res = okTransform(
       await this.settingService.save({
         key: SETTING_EASYWA,
         value: JSON.stringify(payload),
@@ -67,14 +74,32 @@ export class SettingController {
       undefined,
       HttpStatus.NO_CONTENT,
     );
+    if (res)
+      await this.adminLogService.createLog({
+        name: req.user.name,
+        role: req.user.role.name,
+        action_type: 'update',
+        action: `update -> setting -> easywa`,
+        old: easywa
+          ? {
+              email: easywa.email,
+              'secret-key': easywa['secret-key'],
+            }
+          : '',
+        new: payload,
+      });
+
+    return res;
   }
 
   @Post('/xendit')
   @HttpCode(HttpStatus.NO_CONTENT)
   async saveXendit(
     @Body() payload: SettingXenditDto,
+    @Request() req: any,
   ): Promise<OkResponse<void>> {
-    return okTransform(
+    const xendit: any = await this.settingService.findByKey(SETTING_XENDIT);
+    const res = okTransform(
       await this.settingService.save({
         key: SETTING_XENDIT,
         value: JSON.stringify(payload),
@@ -82,14 +107,33 @@ export class SettingController {
       undefined,
       HttpStatus.NO_CONTENT,
     );
+
+    if (res)
+      await this.adminLogService.createLog({
+        name: req.user.name,
+        role: req.user.role.name,
+        action_type: 'update',
+        action: `update -> setting -> xendit`,
+        old: xendit
+          ? {
+              apiKey: xendit.apiKey,
+              callbackToken: xendit.callbackToken,
+            }
+          : '',
+        new: payload,
+      });
+
+    return res;
   }
 
   @Post('/shipper')
   @HttpCode(HttpStatus.NO_CONTENT)
   async saveShipper(
     @Body() payload: SettingShipperDto,
+    @Request() req: any,
   ): Promise<OkResponse<void>> {
-    return okTransform(
+    const shipper: any = await this.settingService.findByKey(SETTING_SHIPPER);
+    const res = okTransform(
       await this.settingService.save({
         key: SETTING_SHIPPER,
         value: JSON.stringify(payload),
@@ -97,5 +141,24 @@ export class SettingController {
       undefined,
       HttpStatus.NO_CONTENT,
     );
+
+    if (res)
+      await this.adminLogService.createLog({
+        name: req.user.name,
+        role: req.user.role.name,
+        action_type: 'update',
+        action: `update -> setting -> shipper`,
+        old: shipper
+          ? {
+              'x-api-key': shipper['x-api-key'],
+              expeditions: shipper.expeditions,
+              consigner: shipper.consigner,
+              origin: shipper.origin,
+            }
+          : '',
+        new: payload,
+      });
+
+    return res;
   }
 }

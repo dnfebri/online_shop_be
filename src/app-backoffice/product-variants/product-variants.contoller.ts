@@ -11,6 +11,7 @@ import {
   Post,
   Put,
   Query,
+  Request,
   SerializeOptions,
   UploadedFile,
   UseGuards,
@@ -26,6 +27,7 @@ import { CreateProductVariantDto } from './dto/create-product-variants.dto';
 import { ProductVariant } from 'src/entities/product-variant.entity';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { AdminLogService } from '../admin-log/admin-log.service';
 
 @ApiTags('Product Variants')
 @ApiBearerAuth()
@@ -35,7 +37,10 @@ import { FileInterceptor } from '@nestjs/platform-express';
   path: '/backoffice/products/:product_id/variants',
 })
 export class ProductVariantsController {
-  constructor(private productVariantService: ProductVariantsService) {}
+  constructor(
+    private productVariantService: ProductVariantsService,
+    private adminLogService: AdminLogService,
+  ) {}
 
   @SerializeOptions({
     groups: ['admin'],
@@ -48,10 +53,19 @@ export class ProductVariantsController {
     @Param('product_id') product_id: number,
     @UploadedFile() file: Express.Multer.File,
     @Body() data: CreateProductVariantDto,
+    @Request() req: any,
   ): Promise<ProductVariant> {
     data.product_id = product_id;
     data.img = file;
-    return await this.productVariantService.create(data);
+    const res = await this.productVariantService.create(data);
+    if (res)
+      await this.adminLogService.createLog({
+        name: req.user.name,
+        role: req.user.role.name,
+        action_type: 'create',
+        action: `create -> product variant -> ${data.name}`,
+      });
+    return res;
   }
 
   @SerializeOptions({
@@ -108,10 +122,36 @@ export class ProductVariantsController {
     @UploadedFile() file: Express.Multer.File,
     @Body() data: UpdateProductVariantDto,
     @Param('id') id: number,
+    @Request() req: any,
   ): Promise<ProductVariant> {
     data.img = file;
     data.product_id = product_id;
-    return await this.productVariantService.update(data, id);
+    const variant = this.productVariantService.findOne({ id });
+    const res = await this.productVariantService.update(data, id);
+    if (res)
+      await this.adminLogService.createLog({
+        name: req.user.name,
+        role: req.user.role.name,
+        action_type: 'update',
+        action: `update -> product variant -> ${data.name}`,
+        old: {
+          sku: (await variant).sku,
+          name: (await variant).name,
+          img: (await variant).img,
+          stock: (await variant).stock,
+          price: (await variant).price,
+          weight: (await variant).weight,
+          height: (await variant).height,
+          length: (await variant).length,
+          width: (await variant).width,
+          reward: (await variant).reward,
+        },
+        new: {
+          ...data,
+          img: data.img ? file.originalname : 'tidak merubah foto',
+        },
+      });
+    return res;
   }
 
   @Delete(':id')
@@ -119,7 +159,15 @@ export class ProductVariantsController {
   async remove(
     @Param('product_id') product_id: number,
     @Param('id') id: number,
+    @Request() req: any,
   ): Promise<void> {
+    const variant = this.productVariantService.findOne({ id });
+    await this.adminLogService.createLog({
+      name: req.user.name,
+      role: req.user.role.name,
+      action_type: 'delete',
+      action: `delete -> product variant -> ${(await variant).name}`,
+    });
     return await this.productVariantService.remove(id);
   }
 }
