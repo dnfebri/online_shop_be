@@ -30,6 +30,7 @@ import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { UpdateProductImgDto } from './dto/update-product-img.dto';
 import { AdminLogService } from '../admin-log/admin-log.service';
+import { UpdateProductStatusDto } from './dto/update-product-status.dto';
 
 @ApiTags('Products')
 @ApiBearerAuth()
@@ -138,6 +139,30 @@ export class ProductsController {
       },
     });
     return await this.productService.update(data, id);
+  }
+
+  @SerializeOptions({
+    groups: ['admin'],
+  })
+  @HttpCode(HttpStatus.OK)
+  @Put('/status/:id')
+  async updateStatus(
+    @Param('id') id: number,
+    @Body() data: UpdateProductStatusDto,
+    @Request() req: any,
+  ): Promise<Product> {
+    const product: any = this.productService.findOne({ id });
+    await this.adminLogService.createLog({
+      name: req.user.name,
+      role: req.user.role.name,
+      action_type: 'update',
+      action: `update -> product status -> ${product.name}`,
+      new: { is_active: data.is_active },
+      old: {
+        is_active: product.is_active,
+      },
+    });
+    return await this.productService.updateStatus(data, id);
   }
 
   @SerializeOptions({

@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsOptional } from 'class-validator';
+import { IsNotEmpty } from 'class-validator';
 
 export class UpdateCategoryDto {
   @ApiProperty({
@@ -7,10 +7,4 @@ export class UpdateCategoryDto {
   })
   @IsNotEmpty()
   name: string;
-
-  @ApiProperty({
-    example: 1,
-  })
-  @IsOptional()
-  parent_id: number;
 }

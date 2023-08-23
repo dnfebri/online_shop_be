@@ -84,6 +84,15 @@ export class CategoriesController {
   @SerializeOptions({
     groups: ['admin', 'category'],
   })
+  @Get('/all')
+  @HttpCode(HttpStatus.OK)
+  async getAll(): Promise<Category[]> {
+    return await this.categoryService.findAll();
+  }
+
+  @SerializeOptions({
+    groups: ['admin', 'category'],
+  })
   @Get('/last')
   @HttpCode(HttpStatus.OK)
   async getLastNestedCategory(): Promise<Category[]> {
@@ -117,7 +126,6 @@ export class CategoriesController {
       action: `update -> category -> ${(await category).name}`,
       old: {
         name: (await category).name,
-        parent_id: (await category).parent?.id,
       },
       new: updateCategoryDto,
     });

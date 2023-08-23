@@ -15,6 +15,8 @@ import { OrderItem } from './order-item.entity';
 import { Category } from './category.entity';
 import { Expose } from 'class-transformer';
 import slugify from 'slugify';
+import { SubCategory } from './sub-category.entity';
+import { SubSubCategory } from './sub-sub-category.entity';
 
 @Entity()
 export class Product extends EntityHelper {
@@ -71,6 +73,20 @@ export class Product extends EntityHelper {
     nullable: false,
   })
   category: Category;
+
+  @ManyToOne(() => SubCategory, (sub_category) => sub_category.products, {
+    nullable: false,
+  })
+  sub_category: SubCategory;
+
+  @ManyToOne(
+    () => SubSubCategory,
+    (sub_sub_category) => sub_sub_category.products,
+    {
+      nullable: false,
+    },
+  )
+  sub_sub_category: SubSubCategory;
 
   @OneToMany(() => Cart, (cart) => cart.product)
   carts: Product[];

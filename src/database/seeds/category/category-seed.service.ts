@@ -22,13 +22,11 @@ export class CategorySeedService {
           },
           {
             id: 2,
-            name: 'Perawatan',
-            parent: { id: 1 },
+            name: 'Kecantikan',
           },
           {
             id: 3,
-            name: 'Aksessoris',
-            parent: { id: 1 },
+            name: 'Rumah',
           },
         ]),
       );
