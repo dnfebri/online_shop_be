@@ -111,12 +111,13 @@ export class OrderService {
         invoice: invoice,
         user: { id: auth.id },
       },
-      relations: {
-        order_items: true,
-        order_logs: true,
-        payment: true,
-        shipping: true,
-      },
+      relations: [
+        'order_items',
+        'order_logs',
+        'payment',
+        'payment.payment',
+        'shipping',
+      ],
     });
   }
 
