@@ -138,6 +138,10 @@ export class OrderService {
       if ([OrderStatus.SHIPPING, OrderStatus.RECIEVED].includes(order.status)) {
         return await this.updateStatus(order.id, status);
       }
+    } else if (status == OrderStatus.COMPLETED) {
+      if ([OrderStatus.RECIEVED].includes(order.status)) {
+        return await this.updateStatus(order.id, status);
+      }
     }
 
     throw new BadRequestException('invalid status');

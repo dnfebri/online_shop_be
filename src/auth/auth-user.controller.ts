@@ -8,9 +8,11 @@ import {
   Patch,
   SerializeOptions,
   Body,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
 import { AuthUserService } from './auth-user.service';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { AuthForgotPasswordDto } from './dto/auth-forgot-password.dto';
 import { AuthResetPasswordDto } from './dto/auth-reset-password.dto';
 import { AuthUpdateDto } from './dto/auth-update.dto';
@@ -23,6 +25,7 @@ import { OtpDto } from './dto/otp.dto';
 import { AuthUserGuard } from 'src/shared/guards/auth.guard';
 import { AuthUserLoginDto } from './dto/auth-user-login.dto';
 import { HashDTO } from './dto/hash.dto';
+import { FileInterceptor } from '@nestjs/platform-express';
 
 @ApiTags('Auth User')
 @Controller({
@@ -143,10 +146,14 @@ export class AuthUserController {
   @Patch('/me')
   @UseGuards(AuthUserGuard)
   @HttpCode(HttpStatus.OK)
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('file'))
   async update(
     @SessionUser() user: User,
+    @UploadedFile() file: Express.Multer.File,
     @Body() userDto: AuthUpdateDto,
   ): Promise<OkResponse<NullableType<User>>> {
+    userDto.file = file;
     return okTransform(await this.service.update(user, userDto));
   }
 
