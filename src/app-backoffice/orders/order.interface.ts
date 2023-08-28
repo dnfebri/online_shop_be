@@ -5,4 +5,5 @@ export interface OrderFilter extends IPaginationOptions {
   user?: string;
   invoice?: string;
   status?: OrderStatus;
+  created_at?: Date[];
 }

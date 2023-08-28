@@ -38,6 +38,8 @@ export class ProductSeedService {
             length: 5,
             reward: reward,
             category: { id: 2 },
+            sub_category: { id: 1 },
+            sub_sub_category: { id: 1 },
           },
           {
             imgs: imgs,
@@ -54,6 +56,8 @@ export class ProductSeedService {
             length: 5,
             reward: reward,
             category: { id: 2 },
+            sub_category: { id: 1 },
+            sub_sub_category: { id: 1 },
           },
           {
             imgs: imgs,
@@ -70,6 +74,8 @@ export class ProductSeedService {
             length: 5,
             reward: reward,
             category: { id: 2 },
+            sub_category: { id: 1 },
+            sub_sub_category: { id: 1 },
           },
           {
             imgs: imgs,
@@ -86,6 +92,8 @@ export class ProductSeedService {
             length: 5,
             reward: reward,
             category: { id: 2 },
+            sub_category: { id: 1 },
+            sub_sub_category: { id: 1 },
           },
           {
             imgs: imgs,
@@ -102,6 +110,8 @@ export class ProductSeedService {
             width: 5,
             length: 5,
             category: { id: 2 },
+            sub_category: { id: 1 },
+            sub_sub_category: { id: 1 },
           },
           {
             imgs: imgs,
@@ -118,6 +128,8 @@ export class ProductSeedService {
             width: 5,
             length: 5,
             category: { id: 2 },
+            sub_category: { id: 1 },
+            sub_sub_category: { id: 1 },
           },
           {
             imgs: imgs,
@@ -134,6 +146,8 @@ export class ProductSeedService {
             width: 5,
             length: 5,
             category: { id: 2 },
+            sub_category: { id: 1 },
+            sub_sub_category: { id: 1 },
           },
         ]),
       );

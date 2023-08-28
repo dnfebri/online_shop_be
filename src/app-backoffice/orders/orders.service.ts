@@ -6,7 +6,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Order } from 'src/entities/order.entity';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
-import { DataSource, Repository } from 'typeorm';
+import { Between, DataSource, Repository } from 'typeorm';
 import { OrderFilter } from './order.interface';
 import {
   BalanceType,
@@ -37,6 +37,38 @@ export class OrdersService {
   ) {}
 
   async findManyWithPagination(filter: OrderFilter): Promise<Order[]> {
+    let startDate;
+    let endDate;
+    if (filter.created_at) {
+      const parts = filter.created_at[0].toString().split(/[/\s:]+/);
+      const parts2 = filter.created_at[1].toString().split(/[/\s:]+/);
+
+      const formattedDate =
+        parts[2] +
+        '-' +
+        parts[1] +
+        '-' +
+        parts[0] +
+        ' ' +
+        parts[3] +
+        ':' +
+        parts[4];
+
+      const formattedDate2 =
+        parts2[2] +
+        '-' +
+        parts2[1] +
+        '-' +
+        parts2[0] +
+        ' ' +
+        parts2[3] +
+        ':' +
+        parts2[4];
+
+      startDate = formattedDate + ':00.000000';
+      endDate = formattedDate2 + ':00.000000';
+    }
+
     try {
       return await this.ordersRepository.find({
         skip: (filter.page - 1) * filter.limit,
@@ -61,6 +93,9 @@ export class OrdersService {
           user: { id: filter.user },
           invoice: filter.invoice,
           status: filter.status,
+          audit_trail: {
+            created_at: filter.created_at && Between(startDate, endDate),
+          },
         },
       });
     } catch (error) {

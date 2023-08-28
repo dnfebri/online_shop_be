@@ -26,6 +26,8 @@ export class ProductService {
       .createQueryBuilder('product')
       .leftJoinAndSelect('product.variants', 'variants')
       .leftJoinAndSelect('product.category', 'category')
+      .leftJoinAndSelect('product.sub_category', 'sub_category')
+      .leftJoinAndSelect('product.sub_sub_category', 'sub_sub_category')
       .where('product.slug = :slug', { slug: slug })
       .getOne();
 
@@ -33,9 +35,9 @@ export class ProductService {
       throw new BadRequestException('Product not found');
     }
 
-    const categories = await this.categoryService.rootTree(product.category.id);
+    // const categories = await this.categoryService.rootTree(product.category.id);
 
-    Object.assign(product, { categories });
+    // Object.assign(product, { categories });
 
     return product;
   }
@@ -76,12 +78,30 @@ export class ProductService {
       }
     }
 
-    if (filter.ct) {
-      const categoryIds = (
-        await this.categoryService.nestedTree(filter.ct)
-      ).map((res) => res.id);
-      product.andWhere('product.category_id IN (:...categoryIds)', {
-        categoryIds: categoryIds,
+    // if (filter.category_id) {
+    //   const categoryIds = (
+    //     await this.categoryService.nestedTree(filter.category_id)
+    //   ).map((res) => res.id);
+    //   product.andWhere('product.category_id IN (:...categoryIds)', {
+    //     categoryIds: categoryIds,
+    //   });
+    // }
+
+    if (filter.category_id) {
+      product.andWhere('product.category_id = :category_id', {
+        category_id: filter.category_id,
+      });
+    }
+
+    if (filter.sub_category_id) {
+      product.andWhere('product.sub_category_id = :sub_category_id', {
+        sub_category_id: filter.sub_category_id,
+      });
+    }
+
+    if (filter.sub_sub_category_id) {
+      product.andWhere('product.sub_sub_category_id = :sub_sub_category_id', {
+        sub_sub_category_id: filter.sub_sub_category_id,
       });
     }
 

@@ -13,6 +13,11 @@ import { UserBackofficeModule } from './user/user.module';
 import { BalanceModule } from './balance/balance.module';
 import { RewardModule } from './reward/reward.module';
 import { WithdrawModule } from './withdraw/withdraw.module';
+import { AdminLogModule } from './admin-log/admin-log.module';
+import { SubCategoryModule } from './sub-category/sub-category.module';
+import { SubSubCategoryModule } from './sub-sub-category/sub-sub-category.module';
+import { PusherModule } from './pusher/pusher.module';
+import { DashboardModule } from './dashboard/dashboard.module';
 
 export const BackofficeModules = [
   AuthAdminModule,
@@ -31,4 +36,9 @@ export const BackofficeModules = [
   BalanceModule,
   RewardModule,
   WithdrawModule,
+  AdminLogModule,
+  SubCategoryModule,
+  SubSubCategoryModule,
+  PusherModule,
+  DashboardModule,
 ];

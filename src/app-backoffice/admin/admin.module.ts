@@ -4,9 +4,10 @@ import { AdminService } from './admin.service';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Admin } from '../../entities/admin.entity';
 import { RoleModule } from '../role/role.module';
+import { AdminLogModule } from '../admin-log/admin-log.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Admin]), RoleModule],
+  imports: [TypeOrmModule.forFeature([Admin]), RoleModule, AdminLogModule],
   controllers: [AdminController],
   providers: [AdminService],
   exports: [AdminService],
