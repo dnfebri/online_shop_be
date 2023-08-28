@@ -17,6 +17,8 @@ import { NotificationTemplateSeedModule } from './notification-template/notifica
 import { PaymentSeedModule } from './payment/payment-seed.module';
 import { SubCategorySeedModule } from './sub-category/sub-category-seed.module';
 import { SubSubCategorySeedModule } from './sub-sub-category/sub-sub-category-seed.module';
+import { AddressSeedModule } from './address/address-seed.module';
+import { OrderSeedModule } from './order/order-seed.module';
 
 @Module({
   imports: [
@@ -28,7 +30,9 @@ import { SubSubCategorySeedModule } from './sub-sub-category/sub-sub-category-se
     SubCategorySeedModule,
     SubSubCategorySeedModule,
     ProductSeedModule,
+    AddressSeedModule,
     ProductVariantSeedModule,
+    OrderSeedModule,
     ConfigModule.forRoot({
       isGlobal: true,
       load: [databaseConfig, appConfig],

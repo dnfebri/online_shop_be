@@ -20,6 +20,7 @@ import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import { Reward } from 'src/entities/reward.entity';
 import { PaginationResultType } from 'src/shared/types/pagination-result.type';
 import { customPagination } from 'src/shared/utils/pagination';
+import { RewardService } from 'src/app-backoffice/reward/reward.service';
 
 @ApiBearerAuth()
 @UseGuards(AuthUserGuard)
@@ -29,7 +30,10 @@ import { customPagination } from 'src/shared/utils/pagination';
   version: '1',
 })
 export class MembershipController {
-  constructor(private readonly membershipService: MembershipService) {}
+  constructor(
+    private readonly membershipService: MembershipService,
+    private rewardService: RewardService,
+  ) {}
 
   @Get('/')
   async getMembership(@SessionUser() user: User): Promise<OkResponse<any>> {
@@ -41,6 +45,11 @@ export class MembershipController {
   @Get('eligible')
   async eligible(@SessionUser() user: User): Promise<OkResponse<any>> {
     return okTransform(await this.membershipService.eligible(user));
+  }
+
+  @Get('top-membership')
+  async topMembership() {
+    return okTransform(await this.rewardService.getTopAffiliat());
   }
 
   @Post('/')
