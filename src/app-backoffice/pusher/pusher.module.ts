@@ -4,6 +4,6 @@ import { PusherService } from './pusher.service';
 
 @Module({
   controllers: [PusherController],
-  providers: [PusherService]
+  providers: [PusherService],
 })
 export class PusherModule {}

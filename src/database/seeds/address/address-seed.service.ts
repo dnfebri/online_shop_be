@@ -18,7 +18,7 @@ export class AddressSeedService {
       where: { email: `user.a@example.com` },
     });
     const countAddress = await this.repository.count();
-    let payload: any[] = [];
+    const payload: any[] = [];
     for (let i = 1; i <= 3; i++) {
       payload.push({
         id: i,

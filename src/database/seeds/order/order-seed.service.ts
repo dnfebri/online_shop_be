@@ -21,7 +21,7 @@ export class OrderSeedService {
     const users = await this.userRepository.find();
     console.log(users[0]);
 
-    let payload: any[] = [];
+    const payload: any[] = [];
 
     for (let i = 0; i < users.length; i++) {
       console.log('user', users[i]);

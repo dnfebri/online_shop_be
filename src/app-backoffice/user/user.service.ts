@@ -6,7 +6,6 @@ import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { Repository } from 'typeorm';
 import { MembershipStatus, UserStatus } from 'src/enums';
 import { UserMembership } from 'src/entities/user-membership.entity';
-import { Order } from 'src/entities/order.entity';
 
 @Injectable()
 export class UserService {
