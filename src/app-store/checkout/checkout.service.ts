@@ -329,7 +329,10 @@ export class CheckoutService {
         //end create order items
 
         //referral depth level, default 5
+        console.log('here');
         const referral = await this.referralService.rootTree(user.id);
+
+        console.log('ggwp');
 
         referral.forEach(async (referral) => {
           //create reward

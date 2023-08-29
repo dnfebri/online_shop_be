@@ -3,6 +3,9 @@ import { PaymentSeedService } from './payment/payment-seed.service';
 import { AdminSeedService } from './admin/admin-seed.service';
 import { SeedModule } from './seed.module';
 import { NotificationTemplateUserSeedService } from './notification-template/notification-template-user-seed.service';
+import { CategorySeedService } from './category/category-seed.service';
+import { SubCategorySeedService } from './sub-category/sub-category-seed.service';
+import { SubSubCategorySeedService } from './sub-sub-category/sub-sub-category-seed.service';
 
 const runSeed = async () => {
   const app = await NestFactory.create(SeedModule);
@@ -14,9 +17,9 @@ const runSeed = async () => {
   await app.get(NotificationTemplateUserSeedService).run();
   await app.get(PaymentSeedService).run();
 
-  // await app.get(CategorySeedService).run();
-  // await app.get(SubCategorySeedService).run();
-  // await app.get(SubSubCategorySeedService).run();
+  await app.get(CategorySeedService).run();
+  await app.get(SubCategorySeedService).run();
+  await app.get(SubSubCategorySeedService).run();
   // await app.get(ProductSeedService).run();
   // await app.get(ProductVariantSeedService).run();
 
