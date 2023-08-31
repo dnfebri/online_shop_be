@@ -5,6 +5,7 @@ import {
   Inject,
   Injectable,
   UnauthorizedException,
+  NotAcceptableException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { User } from '../entities/user.entity';
@@ -191,6 +192,47 @@ export class AuthUserService {
     return user.hash;
   }
 
+  async reconfirmation(phone: string): Promise<string> {
+    const user = await this.usersService.findOne({
+      phone,
+    });
+
+    if (!user) {
+      throw new ErrorException(
+        {
+          phone: 'phoneNotExists',
+        },
+        HttpStatus.UNPROCESSABLE_ENTITY,
+      );
+    }
+
+    const secret = generateSecret();
+    user.hash = generateHash();
+    user.otp.otp_counter = Number(user.otp.otp_counter) + 1;
+    user.otp.otp_secret = secret;
+    await user.save();
+    const passcode = Hotp.generatePasscode(
+      {
+        counter: user.otp.otp_counter,
+        secret,
+      },
+      this.OTPConfig,
+    );
+
+    await this.cacheService.set(
+      this.getOTPCacheKey(user.hash),
+      1,
+      this.config.otpExpires,
+    );
+
+    this.eventEmitter.emit(
+      AUTH_EVENT.AUTH_REGISTERED,
+      new UserResetPasswordEvent(user, passcode),
+    );
+
+    return user.hash;
+  }
+
   async validateLogin(
     loginDto: AuthUserLoginDto,
   ): Promise<LoginResponseType<User>> {
@@ -230,9 +272,7 @@ export class AuthUserService {
     switch (user.status) {
       case UserStatus.NEW:
         await user.save();
-        throw new ForbiddenException(
-          `User is not active yet, forgot password to activated`,
-        );
+        throw new NotAcceptableException(`User is not active yet`);
       case UserStatus.INACTIVE:
         throw new ForbiddenException(
           `User is inactive, please contact administrator for activation`,
