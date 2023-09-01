@@ -23,6 +23,9 @@ const runSeed = async () => {
   // await app.get(ProductSeedService).run();
   // await app.get(ProductVariantSeedService).run();
 
+  await app.get(NotificationTemplateUserSeedService).run();
+
+  await app.get(PaymentSeedService).run();
   // await app.get(AddressSeedService).run();
   // await app.get(OrderSeedService).run();
 
