@@ -72,9 +72,14 @@ export class OrdersController {
   }
 
   @HttpCode(HttpStatus.OK)
+  @ApiQuery({ name: 'condition', required: false, example: 'today' })
+  @ApiQuery({ name: 'date', required: false })
   @Get('/summary')
-  async summary() {
-    return await this.ordersService.summary();
+  async summary(
+    @Query('condition') condition: string,
+    @Query('date') date?: Date[],
+  ) {
+    return await this.ordersService.summary(condition, date);
   }
 
   @HttpCode(HttpStatus.OK)

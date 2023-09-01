@@ -6,6 +6,7 @@ import { User } from 'src/entities/user.entity';
 
 @Injectable()
 export class ReferralService {
+  private db = process.env.DB_PREFIX;
   constructor(
     @InjectRepository(User)
     private userRepository: Repository<User>,
@@ -45,16 +46,16 @@ export class ReferralService {
 
   async rootTree(id: string, level = 5): Promise<rootTreeInterface[]> {
     return await this.userRepository.query(`WITH RECURSIVE tree AS (
-      SELECT id, parent_id, 0 AS lvl
-      FROM user
-      WHERE id = '${id}'
-    
-      UNION ALL
-    
-      SELECT t1.id, t1.parent_id, t2.lvl + 1
-      FROM user t1
-      JOIN tree t2 ON t2.parent_id = t1.id 
-      WHERE t2.lvl < ${level}
-  ) SELECT * from tree WHERE id != '${id}'`);
+        SELECT id, parent_id, 0 AS lvl
+        FROM ${this.db}.user
+        WHERE id = '${id}'
+
+        UNION ALL
+
+        SELECT t1.id, t1.parent_id, t2.lvl + 1
+        FROM ${this.db}.user t1
+        JOIN tree t2 ON t2.parent_id = t1.id
+        WHERE t2.lvl < ${level}
+    ) SELECT * from tree WHERE id != '${id}'`);
   }
 }
