@@ -16,6 +16,7 @@ export class ProductSeedService {
     const reward = { lvl1: 5, lvl2: 8, lvl3: 6, lvl4: 4, lvl5: 2 };
 
     if (!countProduct) {
+      for (let i = 1; i <= 10; i++) {}
       await this.repository.save(
         this.repository.create([
           {
