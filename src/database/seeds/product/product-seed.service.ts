@@ -20,7 +20,10 @@ export class ProductSeedService {
       await this.repository.save(
         this.repository.create([
           {
-            imgs: '["assets/products/Aditif Oil product_5skms4.webp", "assets/products/SHOW Aditif Oil_0x5rv7.webp"]',
+            imgs: [
+              'assets/products/Aditif Oil product_5skms4.webp',
+              'assets/products/SHOW Aditif Oil_0x5rv7.webp',
+            ],
             slug: 'additive-oil',
             sku: 'MGR001',
             name: 'Additive Oil',
@@ -39,7 +42,10 @@ export class ProductSeedService {
             sub_sub_category: { id: 1 },
           },
           {
-            imgs: '["assets/products/Belt Dressing Product_75wui2.webp", "assets/products/SHOW Belt Dressing_cca2un.webp"]',
+            imgs: [
+              'assets/products/Belt Dressing Product_75wui2.webp',
+              'assets/products/SHOW Belt Dressing_cca2un.webp',
+            ],
             slug: 'belt-dressing',
             sku: 'MGR002',
             name: 'Belt Dressing',
@@ -58,7 +64,10 @@ export class ProductSeedService {
             sub_sub_category: { id: 1 },
           },
           {
-            imgs: '["assets/products/Black Restorer Product_4pmdu7.webp", "assets/products/SHOW Black Restorer_hg5g79.webp"]',
+            imgs: [
+              'assets/products/Black Restorer Product_4pmdu7.webp',
+              'assets/products/SHOW Black Restorer_hg5g79.webp',
+            ],
             slug: 'black-restore-trim',
             sku: 'MGR003',
             name: 'Black Restore Trim',
@@ -77,7 +86,11 @@ export class ProductSeedService {
             sub_sub_category: { id: 1 },
           },
           {
-            imgs: '["assets/products/Bug and Tar Remover Product_wgg8lt.webp", "assets/products/Bug and Tar Remover Product_xcpe88.webp", "assets/products/SHOW Bug and Tar Remover_eodsux.webp"]',
+            imgs: [
+              'assets/products/Bug and Tar Remover Product_wgg8lt.webp',
+              'assets/products/Bug and Tar Remover Product_xcpe88.webp',
+              'assets/products/SHOW Bug and Tar Remover_eodsux.webp',
+            ],
             slug: 'bug-and-tar-remover',
             sku: 'MGR005',
             name: 'Bug And Tar Remover',
@@ -96,7 +109,11 @@ export class ProductSeedService {
             sub_sub_category: { id: 1 },
           },
           {
-            imgs: '["assets/products/Chain Wax Product 100ml_17m7ph.webp", "assets/products/Chain Wax Product 100ml_dv8wca.webp", "assets/products/SHOW Chain Wax 100_nnnxbu.webp"]',
+            imgs: [
+              'assets/products/Chain Wax Product 100ml_17m7ph.webp',
+              'assets/products/Chain Wax Product 100ml_dv8wca.webp',
+              'assets/products/SHOW Chain Wax 100_nnnxbu.webp',
+            ],
             slug: 'chain-wax',
             sku: 'MGR006',
             name: 'Chain Wax',
@@ -115,7 +132,10 @@ export class ProductSeedService {
             sub_sub_category: { id: 1 },
           },
           {
-            imgs: '["assets/products/Coolant Booster Product_tt2t73.webp", "assets/products/SHOW Coolant Booster_la6rzy.webp"]',
+            imgs: [
+              'assets/products/Coolant Booster Product_tt2t73.webp',
+              'assets/products/SHOW Coolant Booster_la6rzy.webp',
+            ],
             slug: 'coolant-booster',
             sku: 'MGR007',
             name: 'Coolant Booster',
@@ -134,7 +154,10 @@ export class ProductSeedService {
             sub_sub_category: { id: 1 },
           },
           {
-            imgs: '["assets/products/Diesel Purge Product_0mxpes.webp", "assets/products/SHOW Diesel Purge LABEL_3kv87p.webp"]',
+            imgs: [
+              'assets/products/Diesel Purge Product_0mxpes.webp',
+              'assets/products/SHOW Diesel Purge LABEL_3kv87p.webp',
+            ],
             slug: 'diesel-purge-additive-oil',
             sku: 'MGR008',
             name: 'Diesel Purge Additive Oil',
@@ -153,7 +176,11 @@ export class ProductSeedService {
             sub_sub_category: { id: 1 },
           },
           {
-            imgs: '["assets/products/Engine Degreser Product_1e8rng.webp", "assets/products/Engine Degreser Product_gvw7nj.webp", "assets/products/SHOW Engine Degreaser_hctk7l.webp"]',
+            imgs: [
+              'assets/products/Engine Degreser Product_1e8rng.webp',
+              'assets/products/Engine Degreser Product_gvw7nj.webp',
+              'assets/products/SHOW Engine Degreaser_hctk7l.webp',
+            ],
             slug: 'engine-degreaser',
             sku: 'MGR009',
             name: 'Engine Degreaser',
@@ -172,7 +199,11 @@ export class ProductSeedService {
             sub_sub_category: { id: 1 },
           },
           {
-            imgs: '["assets/products/Fog Protection Product_0hf5wy.webp", "assets/products/Fog Protection Product_sq9r5c.webp", "assets/products/SHOW Fog Protection_brt17i.webp"]',
+            imgs: [
+              'assets/products/Fog Protection Product_0hf5wy.webp',
+              'assets/products/Fog Protection Product_sq9r5c.webp',
+              'assets/products/SHOW Fog Protection_brt17i.webp',
+            ],
             slug: 'fog-protection',
             sku: 'MGR010',
             name: 'Fog Protection',
