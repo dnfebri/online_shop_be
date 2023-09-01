@@ -42,6 +42,9 @@ import { ProductVariant } from 'src/entities/product-variant.entity';
 import { OrderLog } from 'src/entities/order-log.entity';
 import { ShipperRateType } from 'src/vendor/shipper/shipper.enum';
 import { Cart } from 'src/entities/cart.entity';
+import { OrderService } from '../order/order.service';
+import { NewCustomer } from 'src/entities/new-customer.entity';
+import { NewOrderNotification } from 'src/entities/new-order-notification.entity';
 
 @Injectable()
 export class CheckoutService {
@@ -55,6 +58,7 @@ export class CheckoutService {
     private readonly xenditService: XenditService,
     private readonly shipperService: ShipperService,
     private readonly referralService: ReferralService,
+    private readonly orderService: OrderService,
     private datasource: DataSource,
   ) {}
 
@@ -329,10 +333,7 @@ export class CheckoutService {
         //end create order items
 
         //referral depth level, default 5
-        console.log('here');
         const referral = await this.referralService.rootTree(user.id);
-
-        console.log('ggwp');
 
         referral.forEach(async (referral) => {
           //create reward
@@ -444,6 +445,22 @@ export class CheckoutService {
         order,
       });
       //end create shipping info
+
+      //Create New Customer
+      const checkOrder = await this.orderService.checkNewOrder(auth);
+      if (checkOrder[0].order_total == 0) {
+        console.log('here');
+        console.log(user);
+        await queryRunner.manager.insert(NewCustomer, {
+          name: `${user.name}`,
+        });
+      }
+
+      //create new order notification
+      await queryRunner.manager.insert(NewOrderNotification, {
+        is_read: false,
+        order: order,
+      });
 
       //delete all cart
       await queryRunner.manager.delete(Cart, { user: { id: user.id } });

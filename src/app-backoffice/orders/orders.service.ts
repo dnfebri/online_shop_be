@@ -26,6 +26,7 @@ import { Reward } from 'src/entities/reward.entity';
 
 @Injectable()
 export class OrdersService {
+  private db = process.env.DB_PREFIX;
   constructor(
     @InjectRepository(Order)
     private ordersRepository: Repository<Order>,
@@ -251,14 +252,122 @@ export class OrdersService {
     }
   }
 
-  async summary() {
-    const order = await this.ordersRepository
-      .createQueryBuilder('order')
-      .select('order.status', 'status')
-      .addSelect('COUNT(order.status)', 'count')
-      .addSelect('SUM(order.total_amount)', 'sum_total_amount')
-      .groupBy('order.status')
-      .getRawMany();
+  private getSummary(status: string, condition = '', date: Date[] = []) {
+    let day_condition = 'AND DATE(updated_at) = CURDATE()';
+    let date_condition = '';
+
+    let startDate;
+    let endDate;
+    if (date) day_condition = '';
+
+    console.log('length', date.length);
+    console.log(date);
+
+    if (date.length > 0) {
+      const parts = date[0].toString().split(/[/\s:]+/);
+      const parts2 = date[1].toString().split(/[/\s:]+/);
+
+      const formattedDate =
+        parts[2] +
+        '-' +
+        parts[1] +
+        '-' +
+        parts[0] +
+        ' ' +
+        parts[3] +
+        ':' +
+        parts[4];
+
+      const formattedDate2 =
+        parts2[2] +
+        '-' +
+        parts2[1] +
+        '-' +
+        parts2[0] +
+        ' ' +
+        parts2[3] +
+        ':' +
+        parts2[4];
+
+      startDate = formattedDate + ':00.000000';
+      endDate = formattedDate2 + ':00.000000';
+      date_condition = `AND DATE(updated_at) >= '${startDate}' AND DATE(updated_at) <= '${endDate}'`;
+      day_condition = '';
+    }
+
+    if (condition != '') {
+      if (condition === 'today')
+        day_condition = 'AND DATE(updated_at) = CURDATE()';
+      if (condition === 'yesterday')
+        day_condition =
+          'AND DATE(updated_at) = DATE_SUB(CURDATE(), INTERVAL 1 DAY)';
+      if (condition === 'week')
+        day_condition = 'AND YEARWEEK(updated_at, 1) = YEARWEEK(CURDATE(), 1)';
+    }
+
+    const query = `
+     SELECT IFNULL(SUM(order.amount), 0) AS sum_total_amount,
+             COUNT(order.id) AS count
+      FROM ${this.db}.order
+      WHERE status = '${status}'
+      ${day_condition}
+      ${date_condition};
+    `;
+    return this.ordersRepository.query(query);
+  }
+
+  async summary(condition: string, date: Date[] = []) {
+    const completed = await this.getSummary('completed', condition, date);
+    const pending = await this.getSummary('pending', condition, date);
+    const newOrder = await this.getSummary('new', condition, date);
+    const prepare = await this.getSummary('prepare', condition, date);
+    const shipping = await this.getSummary('shipping', condition, date);
+    const received = await this.getSummary('received', condition, date);
+    const complaint = await this.getSummary('complaint', condition, date);
+    const canceled = await this.getSummary('canceled', condition, date);
+
+    const order = [
+      {
+        status: 'completed',
+        count: completed[0].count,
+        sum_total_amount: completed[0].sum_total_amount,
+      },
+      {
+        status: 'new',
+        count: newOrder[0].count,
+        sum_total_amount: newOrder[0].sum_total_amount,
+      },
+      {
+        status: 'pending',
+        count: pending[0].count,
+        sum_total_amount: pending[0].sum_total_amount,
+      },
+      {
+        status: 'prepare',
+        count: prepare[0].count,
+        sum_total_amount: prepare[0].sum_total_amount,
+      },
+      {
+        status: 'shipping',
+        count: shipping[0].count,
+        sum_total_amount: shipping[0].sum_total_amount,
+      },
+      {
+        status: 'recieved',
+        count: received[0].count,
+        sum_total_amount: received[0].sum_total_amount,
+      },
+      {
+        status: 'complaint',
+        count: complaint[0].count,
+        sum_total_amount: complaint[0].sum_total_amount,
+      },
+      {
+        status: 'canceled',
+        count: canceled[0].count,
+        sum_total_amount: canceled[0].sum_total_amount,
+      },
+    ];
 
     return order;
   }

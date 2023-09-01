@@ -3,10 +3,11 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Query,
   SerializeOptions,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { DashboardService } from './dashboard.service';
 
@@ -23,63 +24,14 @@ export class DashboardController {
   @SerializeOptions({
     groups: ['admin'],
   })
-  @Get('total-sale')
+  @Get()
   @HttpCode(HttpStatus.OK)
-  async getTotalSale() {
-    return this.dashboardService.getTotalSale();
-  }
-
-  @SerializeOptions({
-    groups: ['admin'],
-  })
-  @Get('total-complete-order')
-  @HttpCode(HttpStatus.OK)
-  async getCompleteOrder() {
-    return this.dashboardService.getTotalCompleteOrder();
-  }
-
-  @SerializeOptions({
-    groups: ['admin'],
-  })
-  @Get('total-pending-order')
-  @HttpCode(HttpStatus.OK)
-  async getTotalPendingOrder() {
-    return this.dashboardService.getTotalPendingOrder();
-  }
-
-  @SerializeOptions({
-    groups: ['admin'],
-  })
-  @Get('today-revenue')
-  @HttpCode(HttpStatus.OK)
-  async getTodayRevenue() {
-    return this.dashboardService.getTodayrevenue();
-  }
-
-  @SerializeOptions({
-    groups: ['admin'],
-  })
-  @Get('active-customer')
-  @HttpCode(HttpStatus.OK)
-  async getActiveCustomer() {
-    return this.dashboardService.getActiveCustomer();
-  }
-
-  @SerializeOptions({
-    groups: ['admin'],
-  })
-  @Get('total-product')
-  @HttpCode(HttpStatus.OK)
-  async getTotalProduct() {
-    return this.dashboardService.getTotalProduct();
-  }
-
-  @SerializeOptions({
-    groups: ['admin'],
-  })
-  @Get('active-product')
-  @HttpCode(HttpStatus.OK)
-  async getActiveProduct() {
-    return this.dashboardService.getActiveProduct();
+  @ApiQuery({ name: 'condition', required: false })
+  @ApiQuery({ name: 'date', required: false })
+  async getDashboard(
+    @Query('condition') condition: string,
+    @Query('date') date?: Date[],
+  ) {
+    return await this.dashboardService.getDashboard(condition, date);
   }
 }

@@ -1,9 +1,10 @@
 import { Expose } from 'class-transformer';
-import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, Unique } from 'typeorm';
 import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
 import { PaymentGroup, PaymentProvider } from 'src/enums';
 
 @Entity()
+@Unique(['code'])
 export class Payment extends EntityHelper {
   @PrimaryGeneratedColumn()
   id: number;
@@ -22,7 +23,7 @@ export class Payment extends EntityHelper {
   img: string;
 
   @Expose({ groups: ['admin'] })
-  @Column({ nullable: true })
+  @Column()
   code: string;
 
   @Column({ unsigned: true })

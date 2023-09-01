@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { UserMembership } from 'src/entities/user-membership.entity';
-import { In, MoreThan, Not, Repository } from 'typeorm';
+import { In, MoreThanOrEqual, Not, Repository } from 'typeorm';
 import { User } from 'src/entities/user.entity';
 import { CreateMembershipDto } from './dto/create-membership.dto';
 import { MembershipStatus, OrderStatus, RewardStatus } from 'src/enums';
@@ -31,7 +31,7 @@ export class MembershipService {
   async eligible(auth: User): Promise<boolean> {
     const order = await this.orderRepository.findOne({
       where: {
-        amount: MoreThan(100000),
+        amount: MoreThanOrEqual(100000),
         status: OrderStatus.COMPLETED,
         user: { id: auth.id },
       },
@@ -192,6 +192,12 @@ export class MembershipService {
     const user = await this.userService.findOne({ id: auth.id });
 
     if (!user) throw new BadRequestException('invalid user');
+
+    const trx = await this.orderItemRepository
+      .createQueryBuilder('order_item')
+      .innerJoin('order_item.order', 'order')
+      .getRawMany();
+    console.log(trx);
 
     const { total, count } = await this.orderItemRepository
       .createQueryBuilder('order_item')
