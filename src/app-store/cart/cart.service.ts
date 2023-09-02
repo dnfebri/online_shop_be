@@ -132,7 +132,9 @@ export class CartService {
     const cart = await this.findOne(findOptions);
     if (cart) {
       if (cart.qty > stock) {
-        throw new BadRequestException('Stock not available');
+        throw new BadRequestException(
+          `Barang sudah ada di keranjang ${cart.qty} item`,
+        );
       }
       Object.assign(createCartDto, { qty: cart.qty + createCartDto.qty });
       Object.assign(cart, createCartDto);
