@@ -290,10 +290,12 @@ export class CheckoutService {
             },
           );
           variant.stock -= cart.qty;
-          if (variant.stock < 0)
+          if (variant.stock < 0) {
+            await queryRunner.rollbackTransaction();
             throw new ErrorException({
               message: 'out of stock',
             });
+          }
           await queryRunner.manager.update(
             ProductVariant,
             { id: variant.id },
@@ -306,10 +308,12 @@ export class CheckoutService {
           });
           console.log(product);
           product.stock -= cart.qty;
-          if (product.stock < 0)
+          if (product.stock < 0) {
+            await queryRunner.rollbackTransaction();
             throw new ErrorException({
               message: 'out of stock',
             });
+          }
           await queryRunner.manager.update(
             Product,
             { id: product.id },
