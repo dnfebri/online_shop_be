@@ -131,14 +131,17 @@ export class CartService {
 
     const cart = await this.findOne(findOptions);
     if (cart) {
+      if (cart.qty >= stock) {
+        throw new BadRequestException(
+          `Kamu telah memasukkan ${cart.qty} barang ke dalam keranjang. Kamu tidak bisa menambah jumlah barang di keranjang karena telah melebihi batas pembelian.`,
+        );
+      }
       Object.assign(createCartDto, { qty: cart.qty + createCartDto.qty });
       Object.assign(cart, createCartDto);
     }
 
     if (stock < createCartDto.qty)
-      throw new BadRequestException(
-        `Kamu telah memasukkan ${cart?.qty} barang ke dalam keranjang. Kamu tidak bisa menambah jumlah barang di keranjang karena telah melebihi batas pembelian.`,
-      );
+      throw new BadRequestException(`Stock not available`);
 
     return this.cartRepository.save(cart ?? createCartDto);
   }
