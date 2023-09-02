@@ -19,23 +19,67 @@ export class AddressSeedService {
     });
     const countAddress = await this.repository.count();
     const payload: any[] = [];
-    for (let i = 1; i <= 3; i++) {
-      payload.push({
-        id: i,
-        user: user,
-        is_default: i == 1 ? true : false,
-        name: `Rumah${i}`,
-        receiver: `Jhon${i}`,
-        phone: `08122121${i}`,
-        // area_id: 471 + i,
-        address: `Jalan Kenangan no. ${i}`,
-        direction: `Dekat Pijat ++`,
-        lat: `-6.219568${i}`,
-        lng: `106.832587${i}`,
-      });
-    }
+    payload.push({
+      user: user,
+      is_default: true,
+      name: `Ruma`,
+      receiver: `Jho`,
+      phone: `081233838383`,
+      destination: {
+        lat: '-7.2772555',
+        lng: '112.8090616',
+        address:
+          'Taman Mutiara Pakuwon City, Jalan Kejawanputih Mutiara Tengah, Kejawaan Putih Tamba, Surabaya, Jawa Timur',
+        area_id: 30170,
+        city_id: 142,
+        postcode: '60112',
+        area_name: 'Kejawen Putih Tambak',
+        city_name: 'Surabaya',
+        direction: 'asadf',
+        suburb_id: 2585,
+        country_id: 228,
+        province_id: 11,
+        suburb_name: 'Mulyorejo',
+        country_name: 'INDONESIA',
+        province_name: 'Jawa Timur',
+      },
+    });
+
+    const userb = await this.userRepository.findOne({
+      where: { email: `user.b@example.com` },
+    });
+    const countAddressb = await this.repository.count();
+    const payloadb: any[] = [];
+    payloadb.push({
+      user: userb,
+      is_default: true,
+      name: `Rumah`,
+      receiver: `Jhon`,
+      phone: `081330129266`,
+      destination: {
+        lat: '-7.3346174',
+        lng: '112.7479862',
+        address: 'Kutisari Utara II A, Kutisari, Surabaya, Jawa Timur',
+        area_id: 30029,
+        city_id: 142,
+        postcode: '60291',
+        area_name: 'Kutisari',
+        city_name: 'Surabaya',
+        direction: 'qwe',
+        suburb_id: 2555,
+        country_id: 228,
+        province_id: 11,
+        suburb_name: 'Tenggilis Mejoyo',
+        country_name: 'INDONESIA',
+        province_name: 'Jawa Timur',
+      },
+    });
+
     if (!countAddress) {
       await this.repository.save(this.repository.create(payload));
+    }
+    if (!countAddressb) {
+      await this.repository.save(this.repository.create(payloadb));
     }
   }
 }
