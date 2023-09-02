@@ -45,6 +45,7 @@ import { Cart } from 'src/entities/cart.entity';
 import { OrderService } from '../order/order.service';
 import { NewCustomer } from 'src/entities/new-customer.entity';
 import { NewOrderNotification } from 'src/entities/new-order-notification.entity';
+import { ErrorException } from 'src/shared/exceptions/error.exception';
 
 @Injectable()
 export class CheckoutService {
@@ -278,7 +279,6 @@ export class CheckoutService {
         order,
       });
       //end create order
-
       carts.forEach(async (cart: CartInterface) => {
         //reduce product stock
         if (cart.variant_id) {
@@ -290,7 +290,12 @@ export class CheckoutService {
             },
           );
           variant.stock -= cart.qty;
-          if (variant.stock < 0) throw new Error('out of stock');
+          if (variant.stock < 0) {
+            await queryRunner.rollbackTransaction();
+            throw new ErrorException({
+              message: 'out of stock',
+            });
+          }
           await queryRunner.manager.update(
             ProductVariant,
             { id: variant.id },
@@ -298,11 +303,17 @@ export class CheckoutService {
           );
         } else {
           const product = await queryRunner.manager.findOneOrFail(Product, {
-            where: { id: cart.variant_id },
+            where: { id: cart.product_id },
             lock: { mode: 'pessimistic_write' },
           });
+          console.log(product);
           product.stock -= cart.qty;
-          if (product.stock < 0) throw new Error('out of stock');
+          if (product.stock < 0) {
+            await queryRunner.rollbackTransaction();
+            throw new ErrorException({
+              message: 'out of stock',
+            });
+          }
           await queryRunner.manager.update(
             Product,
             { id: product.id },
@@ -457,10 +468,12 @@ export class CheckoutService {
       }
 
       //create new order notification
-      await queryRunner.manager.insert(NewOrderNotification, {
-        is_read: false,
-        order: order,
-      });
+      if (payment.code == 'BALANCE') {
+        await queryRunner.manager.insert(NewOrderNotification, {
+          is_read: false,
+          order: order,
+        });
+      }
 
       //delete all cart
       await queryRunner.manager.delete(Cart, { user: { id: user.id } });

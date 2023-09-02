@@ -3,6 +3,8 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Param,
+  Put,
   SerializeOptions,
   UseGuards,
 } from '@nestjs/common';
@@ -28,5 +30,11 @@ export class NewOrderNotificationController {
   @HttpCode(HttpStatus.OK)
   async getNewOrderNotification() {
     return await this.newOrderNotificationService.getNewOrderNotification();
+  }
+
+  @Put('/read/:id')
+  @HttpCode(HttpStatus.OK)
+  async readNotification(@Param('id') id: number) {
+    return await this.newOrderNotificationService.readNotification(id);
   }
 }

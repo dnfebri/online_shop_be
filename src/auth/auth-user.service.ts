@@ -69,8 +69,24 @@ export class AuthUserService {
         phone: 'Phone is not registered in whatsapp',
       });
     }
+
+    // const userExistNew = await this.usersService.findOne({ phone: dto.phone });
+    // if (userExistNew) {
+    //   if (userExistNew.status == 'new') {
+    //     throw new ErrorException({
+    //       msg: 'masuk ke otp',
+    //     });
+    //   }
+    //   if (userExistNew.status == 'active') {
+    //     throw new ErrorException({
+    //       msg: 'masuk ke login',
+    //     });
+    //   }
+    // }
+
     const user = await this.usersService.create({
       ...dto,
+      email: null,
       status: UserStatus.NEW,
     });
 

@@ -141,7 +141,9 @@ export class CartService {
     }
 
     if (stock < createCartDto.qty)
-      throw new BadRequestException('Stock not available');
+      throw new BadRequestException(
+        `Kamu telah memasukkan ${cart?.qty} barang ke dalam keranjang. Kamu tidak bisa menambah jumlah barang di keranjang karena telah melebihi batas pembelian.`,
+      );
 
     return this.cartRepository.save(cart ?? createCartDto);
   }

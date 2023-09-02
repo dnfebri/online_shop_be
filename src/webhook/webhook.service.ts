@@ -4,6 +4,7 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { NewOrderNotification } from 'src/entities/new-order-notification.entity';
 import { OrderLog } from 'src/entities/order-log.entity';
 import { OrderPayment } from 'src/entities/order-payment.entity';
 import { OrderShipping } from 'src/entities/order-shipping.entity';
@@ -157,6 +158,11 @@ export class WebhookService {
         status: order.status,
         description: 'Payment successfully made',
         order,
+      });
+
+      await queryRunner.manager.insert(NewOrderNotification, {
+        is_read: false,
+        order: order,
       });
 
       await queryRunner.commitTransaction();
