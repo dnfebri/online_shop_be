@@ -45,6 +45,7 @@ import { Cart } from 'src/entities/cart.entity';
 import { OrderService } from '../order/order.service';
 import { NewCustomer } from 'src/entities/new-customer.entity';
 import { NewOrderNotification } from 'src/entities/new-order-notification.entity';
+import { ErrorException } from 'src/shared/exceptions/error.exception';
 
 @Injectable()
 export class CheckoutService {
@@ -289,7 +290,10 @@ export class CheckoutService {
             },
           );
           variant.stock -= cart.qty;
-          if (variant.stock <= 0) throw new Error('out of stock');
+          if (variant.stock < 0)
+            throw new ErrorException({
+              message: 'out of stock',
+            });
           await queryRunner.manager.update(
             ProductVariant,
             { id: variant.id },
@@ -302,7 +306,10 @@ export class CheckoutService {
           });
           console.log(product);
           product.stock -= cart.qty;
-          if (product.stock <= 0) throw new Error('out of stock');
+          if (product.stock < 0)
+            throw new ErrorException({
+              message: 'out of stock',
+            });
           await queryRunner.manager.update(
             Product,
             { id: product.id },
