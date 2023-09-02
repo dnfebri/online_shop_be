@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { NewOrderNotification } from 'src/entities/new-order-notification.entity';
 import { Repository } from 'typeorm';
@@ -19,5 +19,16 @@ export class NewOrderNotificationService {
         order: true,
       },
     });
+  }
+
+  async readNotification(id: number): Promise<NewOrderNotification> {
+    const notification = await this.newOrderNotification.findOne({
+      where: { id: id },
+    });
+    if (!notification) {
+      throw new NotFoundException('Cant find category');
+    }
+    if (notification) notification.is_read = true;
+    return await notification.save();
   }
 }
