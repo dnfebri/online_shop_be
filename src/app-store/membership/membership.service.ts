@@ -193,11 +193,10 @@ export class MembershipService {
 
     if (!user) throw new BadRequestException('invalid user');
 
-    const trx = await this.orderItemRepository
-      .createQueryBuilder('order_item')
-      .innerJoin('order_item.order', 'order')
-      .getRawMany();
-    console.log(trx);
+    // const trx = await this.orderItemRepository
+    //   .createQueryBuilder('order_item')
+    //   .innerJoin('order_item.order', 'order')
+    //   .getRawMany();
 
     const { total, count } = await this.orderItemRepository
       .createQueryBuilder('order_item')

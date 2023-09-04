@@ -11,7 +11,6 @@ export class PusherController {
   constructor(private pusherService: PusherService) {}
   @Post('pesan')
   async pesan(@Body('pesan') pesan: string) {
-    console.log(pesan);
     await this.pusherService.trigger('test', 'pesan', { msg: `${pesan}` });
     return [];
   }

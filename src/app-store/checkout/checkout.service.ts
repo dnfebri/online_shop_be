@@ -306,7 +306,6 @@ export class CheckoutService {
             where: { id: cart.product_id },
             lock: { mode: 'pessimistic_write' },
           });
-          console.log(product);
           product.stock -= cart.qty;
           if (product.stock < 0) {
             await queryRunner.rollbackTransaction();
@@ -460,8 +459,6 @@ export class CheckoutService {
       //Create New Customer
       const checkOrder = await this.orderService.checkNewOrder(auth);
       if (checkOrder[0].order_total == 0) {
-        console.log('here');
-        console.log(user);
         await queryRunner.manager.insert(NewCustomer, {
           name: `${user.name}`,
         });

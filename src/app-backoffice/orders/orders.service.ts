@@ -260,9 +260,6 @@ export class OrdersService {
     let endDate;
     if (date) day_condition = '';
 
-    console.log('length', date.length);
-    console.log(date);
-
     if (date.length > 0) {
       const parts = date[0].toString().split(/[/\s:]+/);
       const parts2 = date[1].toString().split(/[/\s:]+/);

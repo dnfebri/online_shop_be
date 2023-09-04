@@ -80,7 +80,6 @@ export class WithdrawService {
       if (error.code == 'ER_WARN_DATA_OUT_OF_RANGE')
         throw new BadRequestException('insufficient balance');
 
-      console.log(error);
       throw new InternalServerErrorException('withdraw transaction error');
     } finally {
       await queryRunner.release();
