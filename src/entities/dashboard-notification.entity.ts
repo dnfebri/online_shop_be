@@ -6,7 +6,8 @@ import {
   JoinColumn,
 } from 'typeorm';
 import { Order } from './order.entity';
-import { EntityHelper } from 'src/shared/utils/entity-helper';
+import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
+import { Expose } from 'class-transformer';
 
 @Entity()
 export class DashboardNotification extends EntityHelper {
@@ -27,4 +28,8 @@ export class DashboardNotification extends EntityHelper {
   })
   @JoinColumn()
   order: Order;
+
+  @Expose({ groups: ['admin'] })
+  @Column(() => AuditTrail, { prefix: false })
+  audit_trail: AuditTrail;
 }

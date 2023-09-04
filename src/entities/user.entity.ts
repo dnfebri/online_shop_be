@@ -58,6 +58,9 @@ export class User extends EntityHelper {
   @Exclude({ toPlainOnly: true })
   password: string;
 
+  @Column({ default: false })
+  referral_edit: boolean;
+
   @Column({
     type: 'enum',
     enum: UserStatus,
