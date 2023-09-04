@@ -77,7 +77,7 @@ export class AuthUserService {
         case UserStatus.NEW:
           throw new CustomStatusException(`User is not active yet`, 406);
         case UserStatus.ACTIVE:
-          throw new CustomStatusException(`User already exist`, 400);
+          throw new CustomStatusException(`User already exist`, 409);
       }
     }
 
