@@ -10,31 +10,29 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
-import { NewOrderNotificationService } from './new-order-notification.service';
+import { DashboardNotificationService } from './dashboard-notification.service';
 
-@ApiTags('New Order Notification')
+@ApiTags('Dashboard Notification')
 @ApiBearerAuth()
 @UseGuards(AuthAdminGuard)
 @Controller({
-  path: '/backoffice/new-order-notification',
+  path: '/backoffice/dashboard-notification',
   version: '1',
 })
-export class NewOrderNotificationController {
-  constructor(
-    private newOrderNotificationService: NewOrderNotificationService,
-  ) {}
+export class DashboardNotificationController {
+  constructor(private dashboardNotification: DashboardNotificationService) {}
   @SerializeOptions({
     groups: ['admin'],
   })
   @Get()
   @HttpCode(HttpStatus.OK)
   async getNewOrderNotification() {
-    return await this.newOrderNotificationService.getNewOrderNotification();
+    return await this.dashboardNotification.getNewOrderNotification();
   }
 
   @Put('/read/:id')
   @HttpCode(HttpStatus.OK)
   async readNotification(@Param('id') id: number) {
-    return await this.newOrderNotificationService.readNotification(id);
+    return await this.dashboardNotification.readNotification(id);
   }
 }

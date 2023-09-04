@@ -168,6 +168,12 @@ export class AuthUserService {
       access: 'user',
     });
 
+    await this.cacheService.set(
+      formatString(CACHE_KEY_AUTH.SESSION, user.id),
+      true,
+      parseTimeToSeconds(this.config.sessionExpires ?? '1h'),
+    );
+
     this.eventEmitter.emit(
       AUTH_EVENT.AUTH_VERIFIED,
       new UserVerifiedEvent(user, token),
