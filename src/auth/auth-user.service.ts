@@ -37,6 +37,7 @@ import { EasywaService } from 'src/vendor/easywa/easywa.service';
 import { AuthUserLoginDto } from './dto/auth-user-login.dto';
 import { compare } from 'src/shared/utils/hash';
 import { FileService } from 'src/core/file/file.service';
+import { CustomStatusException } from 'src/shared/exceptions/custom.exception';
 
 @Injectable()
 export class AuthUserService {
@@ -70,19 +71,15 @@ export class AuthUserService {
       });
     }
 
-    // const userExistNew = await this.usersService.findOne({ phone: dto.phone });
-    // if (userExistNew) {
-    //   if (userExistNew.status == 'new') {
-    //     throw new ErrorException({
-    //       msg: 'masuk ke otp',
-    //     });
-    //   }
-    //   if (userExistNew.status == 'active') {
-    //     throw new ErrorException({
-    //       msg: 'masuk ke login',
-    //     });
-    //   }
-    // }
+    const userExistNew = await this.usersService.findOne({ phone: dto.phone });
+    if (userExistNew) {
+      switch (userExistNew.status) {
+        case UserStatus.NEW:
+          throw new CustomStatusException(`User is not active yet`, 406);
+        case UserStatus.ACTIVE:
+          throw new CustomStatusException(`User already exist`, 400);
+      }
+    }
 
     const user = await this.usersService.create({
       ...dto,
