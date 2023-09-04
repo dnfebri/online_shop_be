@@ -18,7 +18,7 @@ export class AuthRegisterLoginDto {
   phone: string;
 
   @ApiProperty({ example: 'secret' })
-  @MinLength(6)
+  @MinLength(8)
   password: string;
 
   @ApiProperty({ example: 'John Doe' })
