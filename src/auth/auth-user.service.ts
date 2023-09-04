@@ -530,6 +530,11 @@ export class AuthUserService {
       throw new UnauthorizedException('Data is invalid');
     }
 
+    const isMatchPassword = compare(password, user.password);
+    if (isMatchPassword) {
+      throw new ForbiddenException('Password ini telah digunakan sebelumnya');
+    }
+
     try {
       const isOTPValid = Hotp.validate(
         {
