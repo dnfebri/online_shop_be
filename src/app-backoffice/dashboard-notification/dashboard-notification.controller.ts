@@ -8,7 +8,7 @@ import {
   SerializeOptions,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiTags } from '@nestjs/swagger';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { DashboardNotificationService } from './dashboard-notification.service';
 
@@ -32,6 +32,14 @@ export class DashboardNotificationController {
 
   @Put('/read')
   @HttpCode(HttpStatus.OK)
+  @ApiBody({
+    schema: {
+      properties: {
+        status: { type: 'string', example: 'new' },
+        type: { type: 'string', example: 'order' },
+      },
+    },
+  })
   async readNotification(
     @Body('status') status: string,
     @Body('type') type: string,
