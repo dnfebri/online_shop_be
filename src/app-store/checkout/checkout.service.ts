@@ -474,6 +474,15 @@ export class CheckoutService {
         });
       }
 
+      if (payment.code != 'BALANCE') {
+        await queryRunner.manager.insert(DashboardNotification, {
+          is_read: false,
+          type: 'order',
+          status: 'pending',
+          order: order,
+        });
+      }
+
       //delete all cart
       await queryRunner.manager.delete(Cart, { user: { id: user.id } });
 

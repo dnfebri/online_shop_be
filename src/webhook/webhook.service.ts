@@ -162,6 +162,8 @@ export class WebhookService {
 
       await queryRunner.manager.insert(DashboardNotification, {
         is_read: false,
+        status: 'new',
+        type: 'order',
         order: order,
       });
 
