@@ -64,8 +64,10 @@ export class AuthUserController {
   }
 
   @Post('/confirm')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  async confirmEmail(@Body() payload: OtpDto): Promise<OkResponse<void>> {
+  @HttpCode(HttpStatus.OK)
+  async confirmEmail(
+    @Body() payload: OtpDto,
+  ): Promise<OkResponse<{ user: User; token: string }>> {
     return okTransform(
       await this.service.confirmation(payload.hash, payload.otp),
     );

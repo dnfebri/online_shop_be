@@ -114,7 +114,10 @@ export class AuthUserService {
     return user.hash;
   }
 
-  async confirmation(hash: string, passcode: string): Promise<void> {
+  async confirmation(
+    hash: string,
+    passcode: string,
+  ): Promise<{ user: User; token: string }> {
     const isSessionValid = await this.cacheService.get(
       this.getOTPCacheKey(hash),
     );
@@ -159,10 +162,23 @@ export class AuthUserService {
     // Remove OTP session
     await this.cacheService.remove(this.getOTPCacheKey(hash));
     // Notify user has been activate account
+
+    const token = this.jwtService.sign({
+      id: user.id,
+      access: 'user',
+    });
+
+    console.log('ggwp', token);
+
     this.eventEmitter.emit(
       AUTH_EVENT.AUTH_VERIFIED,
-      new UserVerifiedEvent(user),
+      new UserVerifiedEvent(user, token),
     );
+    console.log('firsgt', user);
+    return {
+      token: token,
+      user: user,
+    };
   }
 
   async confirmationResendOTP(hash: string) {
