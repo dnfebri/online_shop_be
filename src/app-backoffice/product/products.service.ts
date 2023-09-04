@@ -97,7 +97,6 @@ export class ProductService {
     id: number,
   ): Promise<Product> {
     const product = await this.findOne({ id });
-    console.log(data.is_active);
     Object.assign(product, { is_active: data.is_active });
     return await this.productRepository.save(product);
   }

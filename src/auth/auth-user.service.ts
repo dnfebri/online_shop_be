@@ -168,13 +168,10 @@ export class AuthUserService {
       access: 'user',
     });
 
-    console.log('ggwp', token);
-
     this.eventEmitter.emit(
       AUTH_EVENT.AUTH_VERIFIED,
       new UserVerifiedEvent(user, token),
     );
-    console.log('firsgt', user);
     return {
       token: token,
     };

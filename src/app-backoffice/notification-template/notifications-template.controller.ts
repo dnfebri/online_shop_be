@@ -100,8 +100,6 @@ export class NotificationTemplateController {
   ): Promise<NotificationTemplate> {
     const notification = await this.notificationTemplateService.findBy({ id });
     const res = await this.notificationTemplateService.update(data, id);
-    // console.log('data', data);
-    // console.log(notification);
     if (res)
       await this.adminLogService.createLog({
         name: req.user.name,

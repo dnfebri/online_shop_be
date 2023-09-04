@@ -19,12 +19,10 @@ export class OrderSeedService {
   async run() {
     const countOrder = await this.repository.count();
     const users = await this.userRepository.find();
-    console.log(users[0]);
 
     const payload: any[] = [];
 
     for (let i = 0; i < users.length; i++) {
-      console.log('user', users[i]);
       for (let y = 1; y <= 100; y++) {
         const paymentFee = Number(`${y}000`);
         const shippingFee = Number(`${y}0000`);

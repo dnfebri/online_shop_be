@@ -81,7 +81,6 @@ export class AdminController {
     @Body() createAdminDto: CreateAdminDto,
     @Request() req: any,
   ): Promise<Admin> {
-    console.log(req.user);
     const res = await this.adminService.create(createAdminDto);
     if (res) {
       await this.adminLogService.createLog({

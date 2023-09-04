@@ -73,13 +73,12 @@ export class UserService {
 
     if (!user) throw new BadRequestException('invalid user');
 
-    if (user) {
-      const totalOrderAmount = user.orders.reduce(
-        (sum, order) => sum + order.amount,
-        0,
-      );
-      console.log(`Total order amount for user: ${totalOrderAmount}`);
-    }
+    // if (user) {
+    //   const totalOrderAmount = user.orders.reduce(
+    //     (sum, order) => sum + order.amount,
+    //     0,
+    //   );
+    // }
 
     return user;
   }
@@ -166,17 +165,5 @@ export class UserService {
       ) SELECT COUNT(*) as count from tree WHERE id != '${id}'`);
 
     return Number(data[0].count) ?? 0;
-  }
-
-  private async countOrderUser(id: string) {
-    const data = await this.userRepository.findOne({
-      where: {
-        id: id,
-      },
-      relations: {
-        orders: true,
-      },
-    });
-    console.log(data);
   }
 }
