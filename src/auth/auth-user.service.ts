@@ -117,7 +117,7 @@ export class AuthUserService {
   async confirmation(
     hash: string,
     passcode: string,
-  ): Promise<{ user: User; token: string }> {
+  ): Promise<{ token: string }> {
     const isSessionValid = await this.cacheService.get(
       this.getOTPCacheKey(hash),
     );
@@ -177,7 +177,6 @@ export class AuthUserService {
     console.log('firsgt', user);
     return {
       token: token,
-      user: user,
     };
   }
 
