@@ -1,17 +1,18 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DashboardNotification } from 'src/entities/dashboard-notification.entity';
 import { Repository } from 'typeorm';
 
 @Injectable()
 export class DashboardNotificationService {
+  private db = process.env.DB_PREFIX;
   constructor(
     @InjectRepository(DashboardNotification)
-    private newOrderNotification: Repository<DashboardNotification>,
+    private dashboardNotificationRepository: Repository<DashboardNotification>,
   ) {}
 
-  async getNewOrderNotification() {
-    return await this.newOrderNotification.find({
+  async getAllDashboardNotification() {
+    return await this.dashboardNotificationRepository.find({
       where: {
         is_read: false,
       },
@@ -21,14 +22,17 @@ export class DashboardNotificationService {
     });
   }
 
-  async readNotification(id: number): Promise<DashboardNotification> {
-    const notification = await this.newOrderNotification.findOne({
-      where: { id: id },
-    });
-    if (!notification) {
-      throw new NotFoundException('Cant find category');
-    }
-    if (notification) notification.is_read = true;
-    return await notification.save();
+  async readNotification(
+    status: string,
+    type: string,
+  ): Promise<DashboardNotification> {
+    const query = `
+      UPDATE ${this.db}.dashboard_notification
+      SET is_read = true
+      WHERE status = '${status}'
+      AND type = '${type}'
+    `;
+
+    return await this.dashboardNotificationRepository.query(query);
   }
 }
