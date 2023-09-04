@@ -1,9 +1,9 @@
 import {
+  Body,
   Controller,
   Get,
   HttpCode,
   HttpStatus,
-  Param,
   Put,
   SerializeOptions,
   UseGuards,
@@ -27,12 +27,15 @@ export class DashboardNotificationController {
   @Get()
   @HttpCode(HttpStatus.OK)
   async getNewOrderNotification() {
-    return await this.dashboardNotification.getNewOrderNotification();
+    return await this.dashboardNotification.getAllDashboardNotification();
   }
 
-  @Put('/read/:id')
+  @Put('/read')
   @HttpCode(HttpStatus.OK)
-  async readNotification(@Param('id') id: number) {
-    return await this.dashboardNotification.readNotification(id);
+  async readNotification(
+    @Body('status') status: string,
+    @Body('type') type: string,
+  ) {
+    return await this.dashboardNotification.readNotification(status, type);
   }
 }
