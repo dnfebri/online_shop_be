@@ -9,14 +9,20 @@ import { Order } from './order.entity';
 import { EntityHelper } from 'src/shared/utils/entity-helper';
 
 @Entity()
-export class NewOrderNotification extends EntityHelper {
+export class DashboardNotification extends EntityHelper {
   @PrimaryGeneratedColumn()
   id: number;
 
   @Column()
   is_read: boolean;
 
-  @OneToOne(() => Order, (order) => order.new_order_notification, {
+  @Column()
+  type: string;
+
+  @Column()
+  status: string;
+
+  @OneToOne(() => Order, (order) => order.dashboard_notification, {
     nullable: true,
   })
   @JoinColumn()

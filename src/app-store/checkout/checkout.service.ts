@@ -44,8 +44,8 @@ import { ShipperRateType } from 'src/vendor/shipper/shipper.enum';
 import { Cart } from 'src/entities/cart.entity';
 import { OrderService } from '../order/order.service';
 import { NewCustomer } from 'src/entities/new-customer.entity';
-import { NewOrderNotification } from 'src/entities/new-order-notification.entity';
 import { ErrorException } from 'src/shared/exceptions/error.exception';
+import { DashboardNotification } from 'src/entities/dashboard-notification.entity';
 
 @Injectable()
 export class CheckoutService {
@@ -466,8 +466,10 @@ export class CheckoutService {
 
       //create new order notification
       if (payment.code == 'BALANCE') {
-        await queryRunner.manager.insert(NewOrderNotification, {
+        await queryRunner.manager.insert(DashboardNotification, {
           is_read: false,
+          type: 'order',
+          status: 'new',
           order: order,
         });
       }

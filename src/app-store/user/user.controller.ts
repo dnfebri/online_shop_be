@@ -2,10 +2,8 @@ import {
   BadRequestException,
   Body,
   Controller,
-  Get,
   Patch,
   Post,
-  Req,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiTags } from '@nestjs/swagger';
@@ -25,13 +23,27 @@ import { AuthUserGuard } from 'src/shared/guards/auth.guard';
 export class UserController {
   constructor(private readonly usersService: UsersService) {}
 
-  @Get('ip')
-  getClientIp2(@Req() request: Request) {
-    const ipAddress = request.headers['x-forwarded-for'];
-    return { ipAddress };
-  }
+  // @Get('ip')
+  // getClientIp2(@Req() request: Request) {
+  //   const ipAddress = request.headers['x-forwarded-for'];
+  //   return { ipAddress };
+  // }
 
   @Post('ip')
+  @ApiBody({
+    schema: {
+      properties: {
+        ip_address: {
+          type: 'string',
+          example: '192.168.1.121',
+        },
+        id: {
+          type: 'string',
+          example: 'user_id-192kj89',
+        },
+      },
+    },
+  })
   async postIpAddress(
     @Body('ip_address') ip_address: string,
     @Body('id') id: string,

@@ -1,13 +1,13 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { NewOrderNotification } from 'src/entities/new-order-notification.entity';
+import { DashboardNotification } from 'src/entities/dashboard-notification.entity';
 import { Repository } from 'typeorm';
 
 @Injectable()
-export class NewOrderNotificationService {
+export class DashboardNotificationService {
   constructor(
-    @InjectRepository(NewOrderNotification)
-    private newOrderNotification: Repository<NewOrderNotification>,
+    @InjectRepository(DashboardNotification)
+    private newOrderNotification: Repository<DashboardNotification>,
   ) {}
 
   async getNewOrderNotification() {
@@ -21,7 +21,7 @@ export class NewOrderNotificationService {
     });
   }
 
-  async readNotification(id: number): Promise<NewOrderNotification> {
+  async readNotification(id: number): Promise<DashboardNotification> {
     const notification = await this.newOrderNotification.findOne({
       where: { id: id },
     });
