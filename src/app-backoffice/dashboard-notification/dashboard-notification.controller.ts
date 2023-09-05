@@ -27,7 +27,6 @@ export class DashboardNotificationController {
   @Get()
   @HttpCode(HttpStatus.OK)
   async getNewOrderNotification() {
-    console.log('first');
     return await this.dashboardNotification.getAllDashboardNotification();
   }
 
