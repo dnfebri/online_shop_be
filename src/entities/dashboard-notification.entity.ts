@@ -2,8 +2,8 @@ import {
   Entity,
   PrimaryGeneratedColumn,
   Column,
-  OneToOne,
   JoinColumn,
+  ManyToOne,
 } from 'typeorm';
 import { Order } from './order.entity';
 import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
@@ -23,7 +23,7 @@ export class DashboardNotification extends EntityHelper {
   @Column()
   status: string;
 
-  @OneToOne(() => Order, (order) => order.dashboard_notification, {
+  @ManyToOne(() => Order, (order) => order.dashboard_notification, {
     nullable: true,
   })
   @JoinColumn()
