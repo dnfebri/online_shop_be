@@ -1,10 +1,4 @@
-import {
-  Entity,
-  PrimaryGeneratedColumn,
-  Column,
-  JoinColumn,
-  ManyToOne,
-} from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne } from 'typeorm';
 import { Order } from './order.entity';
 import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
 import { Expose } from 'class-transformer';
@@ -26,7 +20,6 @@ export class DashboardNotification extends EntityHelper {
   @ManyToOne(() => Order, (order) => order.dashboard_notification, {
     nullable: true,
   })
-  @JoinColumn()
   order: Order;
 
   @Expose({ groups: ['admin'] })
