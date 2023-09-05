@@ -60,12 +60,12 @@ export class Order extends EntityHelper {
   @OneToMany(() => OrderLog, (orderLog) => orderLog.order, { nullable: true })
   order_logs: OrderLog[];
 
-  @OneToOne(
+  @OneToMany(
     () => DashboardNotification,
     (dashBoardNotification) => dashBoardNotification.order,
     {
       nullable: true,
     },
   )
-  dashboard_notification: DashboardNotification;
+  dashboard_notification: DashboardNotification[];
 }
