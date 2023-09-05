@@ -28,17 +28,14 @@ import { ACTION_TYPE } from 'src/enums/log.enum';
 export class AdminLogController {
   constructor(private adminLogService: AdminLogService) {}
 
-  @SerializeOptions({
-    groups: ['admin'],
-  })
   @Get()
   @HttpCode(HttpStatus.OK)
+  @ApiQuery({ name: 'page', required: true, example: 1 })
+  @ApiQuery({ name: 'limit', required: true, example: 10 })
   @ApiQuery({ name: 'action_type', required: false })
   @ApiQuery({ name: 'name', required: false })
   @ApiQuery({ name: 'role', required: false })
   @ApiQuery({ name: 'created_at', required: false })
-  @ApiQuery({ name: 'page', required: true, example: 1 })
-  @ApiQuery({ name: 'limit', required: true, example: 10 })
   async findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,

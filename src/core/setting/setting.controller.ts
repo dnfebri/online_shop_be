@@ -85,7 +85,9 @@ export class SettingController {
               email: easywa.email,
               'secret-key': easywa['secret-key'],
             }
-          : '',
+          : {
+              data: 'empty data',
+            },
         new: payload,
       });
 
