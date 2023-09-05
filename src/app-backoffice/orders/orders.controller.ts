@@ -111,8 +111,8 @@ export class OrdersController {
       role: req.user.role.name,
       action_type: 'update',
       action: `update -> status -> order -> ${(await order).invoice}`,
-      new: status,
-      old: (await order).status,
+      new: { status: status },
+      old: { status: (await order).status },
     });
     return await this.ordersService.updateStatus(id, status);
   }
