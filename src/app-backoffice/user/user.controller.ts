@@ -131,8 +131,8 @@ export class UserController {
       role: req.user.role.name,
       action_type: 'update',
       action: `update -> membership -> status -> ${(await user).name}`,
-      new: status,
-      old: (await user).membership.status,
+      new: { status: status },
+      old: { status: (await user).membership.status },
     });
     return await this.userService.updateMembership(status, note, id);
   }
