@@ -85,7 +85,9 @@ export class SettingController {
               email: easywa.email,
               'secret-key': easywa['secret-key'],
             }
-          : '',
+          : {
+              data: 'empty data',
+            },
         new: payload,
       });
 
@@ -119,7 +121,7 @@ export class SettingController {
               apiKey: xendit.apiKey,
               callbackToken: xendit.callbackToken,
             }
-          : '',
+          : { data: 'empty data' },
         new: payload,
       });
 
@@ -155,7 +157,7 @@ export class SettingController {
               consigner: shipper.consigner,
               origin: shipper.origin,
             }
-          : '',
+          : { data: 'empty data' },
         new: payload,
       });
 

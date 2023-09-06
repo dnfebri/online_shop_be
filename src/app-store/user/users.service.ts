@@ -100,6 +100,7 @@ export class UsersService {
       this.usersRepository.create({
         id,
         ...payload,
+        referral_edit: true,
       }),
     );
   }

@@ -37,6 +37,7 @@ import { EasywaService } from 'src/vendor/easywa/easywa.service';
 import { AuthUserLoginDto } from './dto/auth-user-login.dto';
 import { compare } from 'src/shared/utils/hash';
 import { FileService } from 'src/core/file/file.service';
+import { CustomStatusException } from 'src/shared/exceptions/custom.exception';
 
 @Injectable()
 export class AuthUserService {
@@ -70,19 +71,15 @@ export class AuthUserService {
       });
     }
 
-    // const userExistNew = await this.usersService.findOne({ phone: dto.phone });
-    // if (userExistNew) {
-    //   if (userExistNew.status == 'new') {
-    //     throw new ErrorException({
-    //       msg: 'masuk ke otp',
-    //     });
-    //   }
-    //   if (userExistNew.status == 'active') {
-    //     throw new ErrorException({
-    //       msg: 'masuk ke login',
-    //     });
-    //   }
-    // }
+    const userExistNew = await this.usersService.findOne({ phone: dto.phone });
+    if (userExistNew) {
+      switch (userExistNew.status) {
+        case UserStatus.NEW:
+          throw new CustomStatusException(`User is not active yet`, 406);
+        case UserStatus.ACTIVE:
+          throw new CustomStatusException(`User already exist`, 409);
+      }
+    }
 
     const user = await this.usersService.create({
       ...dto,
@@ -117,7 +114,10 @@ export class AuthUserService {
     return user.hash;
   }
 
-  async confirmation(hash: string, passcode: string): Promise<void> {
+  async confirmation(
+    hash: string,
+    passcode: string,
+  ): Promise<{ token: string }> {
     const isSessionValid = await this.cacheService.get(
       this.getOTPCacheKey(hash),
     );
@@ -162,10 +162,25 @@ export class AuthUserService {
     // Remove OTP session
     await this.cacheService.remove(this.getOTPCacheKey(hash));
     // Notify user has been activate account
+
+    const token = this.jwtService.sign({
+      id: user.id,
+      access: 'user',
+    });
+
+    await this.cacheService.set(
+      formatString(CACHE_KEY_AUTH.SESSION, user.id),
+      true,
+      parseTimeToSeconds(this.config.sessionExpires ?? '1h'),
+    );
+
     this.eventEmitter.emit(
       AUTH_EVENT.AUTH_VERIFIED,
-      new UserVerifiedEvent(user),
+      new UserVerifiedEvent(user, token),
     );
+    return {
+      token: token,
+    };
   }
 
   async confirmationResendOTP(hash: string) {
@@ -515,6 +530,11 @@ export class AuthUserService {
 
     if (!user) {
       throw new UnauthorizedException('Data is invalid');
+    }
+
+    const isMatchPassword = compare(password, user.password);
+    if (isMatchPassword) {
+      throw new ForbiddenException('Password ini telah digunakan sebelumnya');
     }
 
     try {

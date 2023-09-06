@@ -44,8 +44,8 @@ import { ShipperRateType } from 'src/vendor/shipper/shipper.enum';
 import { Cart } from 'src/entities/cart.entity';
 import { OrderService } from '../order/order.service';
 import { NewCustomer } from 'src/entities/new-customer.entity';
-import { NewOrderNotification } from 'src/entities/new-order-notification.entity';
 import { ErrorException } from 'src/shared/exceptions/error.exception';
+import { DashboardNotification } from 'src/entities/dashboard-notification.entity';
 
 @Injectable()
 export class CheckoutService {
@@ -306,7 +306,6 @@ export class CheckoutService {
             where: { id: cart.product_id },
             lock: { mode: 'pessimistic_write' },
           });
-          console.log(product);
           product.stock -= cart.qty;
           if (product.stock < 0) {
             await queryRunner.rollbackTransaction();
@@ -460,8 +459,6 @@ export class CheckoutService {
       //Create New Customer
       const checkOrder = await this.orderService.checkNewOrder(auth);
       if (checkOrder[0].order_total == 0) {
-        console.log('here');
-        console.log(user);
         await queryRunner.manager.insert(NewCustomer, {
           name: `${user.name}`,
         });
@@ -469,8 +466,19 @@ export class CheckoutService {
 
       //create new order notification
       if (payment.code == 'BALANCE') {
-        await queryRunner.manager.insert(NewOrderNotification, {
+        await queryRunner.manager.insert(DashboardNotification, {
           is_read: false,
+          type: 'order',
+          status: 'new',
+          order: order,
+        });
+      }
+
+      if (payment.code != 'BALANCE') {
+        await queryRunner.manager.insert(DashboardNotification, {
+          is_read: false,
+          type: 'order',
+          status: 'pending',
           order: order,
         });
       }
