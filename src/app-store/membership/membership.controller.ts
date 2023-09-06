@@ -121,6 +121,25 @@ export class MembershipController {
     return customPagination(data, total, { page, limit });
   }
 
+  @Get('/rewards/sales')
+  @ApiQuery({ name: 'page', required: false })
+  @ApiQuery({ name: 'limit', required: false })
+  async rewarsdSales(
+    @SessionUser() user: User,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+  ): Promise<PaginationResultType<Reward>> {
+    page = page ? Number(page) : 1;
+    limit = limit ? Number(limit) : 10;
+
+    const [data, total] = await this.membershipService.rewardsSales(
+      { page, limit },
+      user,
+    );
+
+    return customPagination(data, total, { page, limit });
+  }
+
   @Get('/items')
   @ApiQuery({ name: 'page', required: false })
   @ApiQuery({ name: 'limit', required: false })

@@ -148,6 +148,42 @@ export class MembershipService {
     return [data, count];
   }
 
+  async rewardsSales(
+    option: {
+      limit: number;
+      page: number;
+    },
+    auth: User,
+  ): Promise<[Reward[], number]> {
+    const { limit, page } = option;
+
+    const queryBuilder = this.rewardRepository
+      .createQueryBuilder('reward')
+      .where('reward.status NOT IN (:...status)', {
+        status: [RewardStatus.CANCELED, RewardStatus.NEW],
+      })
+      .andWhere('reward.user.id = :userId', { userId: auth.id })
+      .leftJoin('reward.order_item', 'order_item')
+      .leftJoin('order_item.order', 'order')
+      .addSelect([
+        'order_item.img',
+        'order_item.name',
+        'order_item.price',
+        'order_item.qty',
+      ])
+      .addSelect(['order.invoice'])
+      .addSelect(['user_referral.name'])
+      .leftJoin('reward.user_referral', 'user_referral');
+
+    const [data, count] = await queryBuilder
+      .skip((page - 1) * limit)
+      .take(limit)
+      .orderBy('reward.id', 'DESC')
+      .getManyAndCount();
+
+    return [data, count];
+  }
+
   async rewardItems(
     option: {
       limit: number;
