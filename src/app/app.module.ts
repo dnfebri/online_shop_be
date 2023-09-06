@@ -38,6 +38,7 @@ import { RolesGuard } from 'src/shared/guards/role.guard';
 import { BackofficeModules } from 'src/app-backoffice/module';
 import { StoreModules } from 'src/app-store/module';
 import { WebhookModule } from 'src/webhook/webhook.module';
+import { SocketModule } from 'src/socket/socket.module';
 
 @Module({
   imports: [
@@ -120,6 +121,7 @@ import { WebhookModule } from 'src/webhook/webhook.module';
     AppCacheModule,
     FilesModule,
     SettingModule,
+    SocketModule,
   ],
   controllers: [AppController],
   providers: [
