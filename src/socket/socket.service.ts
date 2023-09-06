@@ -8,7 +8,7 @@ import {
 import { Server } from 'socket.io';
 
 @Injectable()
-@WebSocketGateway({ cors: { origin: `*` } })
+@WebSocketGateway(3333, { cors: { origin: `*` } })
 export class SocketService implements OnModuleInit {
   @WebSocketServer()
   server: Server;
