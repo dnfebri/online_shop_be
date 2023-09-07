@@ -101,6 +101,7 @@ export class UserController {
     return okTransform(
       await this.usersService.update(user.id, {
         referral_code,
+        referral_edit: true,
       }),
     );
   }
