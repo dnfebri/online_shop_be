@@ -46,6 +46,7 @@ import { OrderService } from '../order/order.service';
 import { NewCustomer } from 'src/entities/new-customer.entity';
 import { ErrorException } from 'src/shared/exceptions/error.exception';
 import { DashboardNotification } from 'src/entities/dashboard-notification.entity';
+import { SocketService } from 'src/socket/socket.service';
 
 @Injectable()
 export class CheckoutService {
@@ -60,6 +61,7 @@ export class CheckoutService {
     private readonly shipperService: ShipperService,
     private readonly referralService: ReferralService,
     private readonly orderService: OrderService,
+    private readonly notificationGateway: SocketService,
     private datasource: DataSource,
   ) {}
 
@@ -487,6 +489,13 @@ export class CheckoutService {
       await queryRunner.manager.delete(Cart, { user: { id: user.id } });
 
       await queryRunner.commitTransaction();
+
+      if (payment.code == 'BALANCE') {
+        this.notificationGateway.server.emit('OrderNotification', {
+          notification: 'New Order',
+          content: order,
+        });
+      }
 
       return { invoice: order.invoice };
     } catch (error) {
