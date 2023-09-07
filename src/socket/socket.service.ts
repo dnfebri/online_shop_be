@@ -19,7 +19,7 @@ export class SocketService implements OnModuleInit {
       console.log(socket.id);
     });
   }
-  @SubscribeMessage('newNorification')
+  @SubscribeMessage('newNotification')
   onNewNotification(@MessageBody() bodY: any) {
     this.server.emit('onNotification', {
       notification: 'New Notification',

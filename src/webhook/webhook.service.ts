@@ -10,6 +10,7 @@ import { OrderPayment } from 'src/entities/order-payment.entity';
 import { OrderShipping } from 'src/entities/order-shipping.entity';
 import { Order } from 'src/entities/order.entity';
 import { OrderStatus, PaymentStatus } from 'src/enums';
+import { SocketService } from 'src/socket/socket.service';
 import { ShipperCallback } from 'src/vendor/shipper/shipper.interface';
 import { ShipperService } from 'src/vendor/shipper/shipper.service';
 import {
@@ -29,6 +30,7 @@ export class WebhookService {
     private orderPaymentRepository: Repository<OrderPayment>,
     private datasource: DataSource,
     private shipperService: ShipperService,
+    private notificationGateway: SocketService,
   ) {}
 
   async handleXenditQRCode(
@@ -168,6 +170,11 @@ export class WebhookService {
       });
 
       await queryRunner.commitTransaction();
+
+      this.notificationGateway.server.emit('OrderNotification', {
+        notification: 'New Order',
+        content: order,
+      });
     } catch (error) {
       await queryRunner.rollbackTransaction();
       console.log(error);
