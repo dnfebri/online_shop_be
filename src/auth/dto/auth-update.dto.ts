@@ -3,7 +3,8 @@ import { Type } from 'class-transformer';
 import { IsOptional } from 'class-validator';
 
 export class AuthUpdateDto {
-  @ApiProperty({ example: 'John Doe' })
+  @ApiProperty({ example: 'John Doe', required: false })
+  @IsOptional()
   name?: string;
 
   @ApiProperty({
