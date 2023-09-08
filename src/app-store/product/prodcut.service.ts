@@ -63,19 +63,19 @@ export class ProductService {
       .take(limit);
 
     if (filter.search) {
-      const keywords = filter.search.replace(/[^0-9a-zA-Z ]/g, '').split(' ');
+      // const keywords = filter.search.replace(/[^0-9a-zA-Z ]/g, '').split(' ');
 
-      if (keywords.length > 1) {
-        keywords.forEach((keyword: string) => {
-          product.andWhere('product.name REGEXP :keyword', {
-            keyword: `\\b${keyword}\\b`,
-          });
-        });
-      } else {
-        product.andWhere('product.name LIKE :keyword', {
-          keyword: `%${filter.search}%`,
-        });
-      }
+      // if (keywords.length > 1) {
+      //   keywords.forEach((keyword: string) => {
+      //     product.andWhere('product.name REGEXP :keyword', {
+      //       keyword: `\\b${keyword}\\b`,
+      //     });
+      //   });
+      // } else {
+      // }
+      product.andWhere('product.name LIKE :keyword', {
+        keyword: `%${filter.search}%`,
+      });
     }
 
     // if (filter.category_id) {
