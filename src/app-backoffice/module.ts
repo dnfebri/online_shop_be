@@ -19,6 +19,7 @@ import { SubSubCategoryModule } from './sub-sub-category/sub-sub-category.module
 import { PusherModule } from './pusher/pusher.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { DashboardNotificationModule } from './dashboard-notification/dashboard-notification.module';
+import { FlashSaleModule } from './flash-sale/flash-sale.module';
 
 export const BackofficeModules = [
   AuthAdminModule,
@@ -43,4 +44,5 @@ export const BackofficeModules = [
   PusherModule,
   DashboardModule,
   DashboardNotificationModule,
+  FlashSaleModule,
 ];

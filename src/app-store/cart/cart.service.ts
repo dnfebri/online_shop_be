@@ -10,6 +10,7 @@ import { ProductService } from '../product/prodcut.service';
 import { ProductVariantService } from '../product-variant/product-variant.service';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { CartInterface, CartSummaryInterface } from './cart.interface';
+import { FlashSaleService } from '../flash-sale/flash-sale.service';
 
 @Injectable()
 export class CartService {
@@ -18,6 +19,7 @@ export class CartService {
     private cartRepository: Repository<Cart>,
     private productService: ProductService,
     private productVariantService: ProductVariantService,
+    private flashSaleService: FlashSaleService,
   ) {}
 
   count(fields: EntityCondition<Cart>): Promise<NullableType<number>> {
@@ -78,15 +80,18 @@ export class CartService {
       .createQueryBuilder('cart')
       .leftJoin('cart.product', 'product')
       .leftJoin('cart.variant', 'variant')
+      .leftJoin('cart.flash_sale', 'flash_sale')
       .where('cart.user_id = :user and is_checked = true', { user: user.id })
       .select([
-        'CAST(SUM(IF(variant.id, variant.price*cart.qty, product.price*cart.qty)) AS DECIMAL) as amount',
+        'CAST(SUM(IF(variant.id, variant.price * cart.qty, IF(flash_sale.id, flash_sale.discount_price*cart.qty, product.price*qty))) AS DECIMAL) as amount',
         'sum(IF(variant.id, variant.weight/1000*cart.qty, product.weight/1000*cart.qty)) as weight',
         'sum(IF(variant.id, variant.height*cart.qty, product.height*cart.qty)) as height',
         'sum(IF(variant.id, variant.width*cart.qty, product.width*cart.qty)) as width',
         'sum(IF(variant.id, variant.length*cart.qty, product.length*cart.qty)) as length',
       ])
       .getRawOne();
+
+    console.log(result.amount);
 
     result.amount = Number(result.amount);
     result.weight = Number(result.weight);
@@ -104,8 +109,12 @@ export class CartService {
     });
 
     if (!product) throw new BadRequestException('Product not found');
-
-    Object.assign(createCartDto, { user, product });
+    if (createCartDto.flash_sale_id) {
+      const flash_sale = await this.flashSaleService.findOne({
+        id: createCartDto.flash_sale_id,
+      });
+      Object.assign(createCartDto, { user, product, flash_sale });
+    } else Object.assign(createCartDto, { user, product });
     let stock = product.stock;
     const findOptions = { user: { id: user.id }, product: { id: product.id } };
 

@@ -10,6 +10,10 @@ export class CreateCartDto {
   @IsOptional()
   variant_id?: number;
 
+  @ApiProperty({ example: 1 })
+  @IsOptional()
+  flash_sale_id?: number;
+
   @ApiProperty({ example: 2 })
   @IsNotEmpty()
   qty: number;

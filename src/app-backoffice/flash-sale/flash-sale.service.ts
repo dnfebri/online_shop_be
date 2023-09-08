@@ -1,0 +1,74 @@
+import {
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { FlashSale } from 'src/entities/flash-sale.entity';
+import { EntityCondition } from 'src/shared/types/entity-condition.type';
+import { IPaginationOptions } from 'src/shared/types/pagination-options';
+import { Repository } from 'typeorm';
+import { CreateFlashSaleDTO } from './create-flash-sale.dto';
+import { ProductService } from '../product/products.service';
+import { UpdateFlashSaleDTO } from './update-flash-sale.dto';
+
+@Injectable()
+export class FlashSaleService {
+  constructor(
+    @InjectRepository(FlashSale)
+    private flashSaleRepository: Repository<FlashSale>,
+    private productService: ProductService,
+  ) {}
+
+  async findManyWithPagination(
+    paginationOptions: IPaginationOptions,
+  ): Promise<FlashSale[]> {
+    return await this.flashSaleRepository.find({
+      skip: (paginationOptions.page - 1) * paginationOptions.limit,
+      take: paginationOptions.limit,
+    });
+  }
+
+  async findOne(condition: EntityCondition<FlashSale>): Promise<FlashSale> {
+    const admin = await this.flashSaleRepository.findOne({
+      where: condition,
+    });
+    if (!admin) {
+      throw new NotFoundException('Cant find admin');
+    }
+    return admin;
+  }
+
+  async create(data: CreateFlashSaleDTO): Promise<FlashSale> {
+    const product = await this.productService.findOne({
+      id: data.product_id,
+    });
+    return await this.flashSaleRepository.save(
+      this.flashSaleRepository.create({
+        ...data,
+        product,
+      }),
+    );
+  }
+
+  async update(id: number, payload: UpdateFlashSaleDTO): Promise<FlashSale> {
+    const flashSale = await this.findOne({
+      id,
+    });
+    if (payload.product_id) {
+      flashSale.product = await this.productService.findOne({
+        id: payload.product_id,
+      });
+    }
+    Object.assign(flashSale, payload);
+    return await flashSale.save();
+  }
+
+  async delete(id: number): Promise<void> {
+    try {
+      await this.flashSaleRepository.delete(id);
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
+}

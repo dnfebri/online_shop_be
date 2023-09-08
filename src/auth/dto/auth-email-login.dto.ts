@@ -9,7 +9,7 @@ export class AuthEmailLoginDto {
   @IsNotEmpty()
   email: string;
 
-  @ApiProperty()
+  @ApiProperty({ example: 'P@ssw0rd' })
   @IsNotEmpty()
   password: string;
 }

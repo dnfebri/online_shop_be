@@ -18,6 +18,9 @@ export class ProductService {
   findOne(fields: EntityCondition<Product>): Promise<NullableType<Product>> {
     return this.productRepository.findOne({
       where: fields,
+      relations: {
+        flash_sale: true,
+      },
     });
   }
 
@@ -25,6 +28,7 @@ export class ProductService {
     const product = await this.productRepository
       .createQueryBuilder('product')
       .leftJoinAndSelect('product.variants', 'variants')
+      .leftJoinAndSelect('product.flash_sale', 'flash_sale')
       .leftJoinAndSelect('product.category', 'category')
       .leftJoinAndSelect('product.sub_category', 'sub_category')
       .leftJoinAndSelect('product.sub_sub_category', 'sub_sub_category')
@@ -50,6 +54,7 @@ export class ProductService {
 
     const product = this.productRepository
       .createQueryBuilder('product')
+      .leftJoinAndSelect('product.flash_sale', 'flash_sale')
       .where('product.is_active = 1')
       .select([
         'product.id',
@@ -58,6 +63,13 @@ export class ProductService {
         'product.name',
         'product.stock',
         'product.price',
+        'flash_sale.id',
+        'flash_sale.start',
+        'flash_sale.end',
+        'flash_sale.price',
+        'flash_sale.discount_price',
+        'flash_sale.discount',
+        'flash_sale.margin_stock',
       ])
       .skip((page - 1) * limit)
       .take(limit);
