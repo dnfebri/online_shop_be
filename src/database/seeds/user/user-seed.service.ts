@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { UserMembership } from 'src/entities/user-membership.entity';
 import { User } from 'src/entities/user.entity';
-import { UserStatus } from 'src/enums';
+import { MembershipStatus, UserStatus } from 'src/enums';
 import { Repository } from 'typeorm';
 
 @Injectable()
@@ -17,7 +17,7 @@ export class UserSeedService {
   async run() {
     const countUser = await this.userRepository.count();
     if (countUser == 0) {
-      await this.userRepository.save(
+      const usera = await this.userRepository.save(
         this.userRepository.create({
           name: 'USER A',
           email: 'user.a@example.com',
@@ -25,19 +25,19 @@ export class UserSeedService {
           password: 'secret',
           status: UserStatus.ACTIVE,
           referral_code: 'ggwp1234',
-          balance: 1000000000,
+          balance: 10000000,
         }),
       );
-      // await this.userMembershipRepository.insert({
-      //   nik: '520203958240002',
-      //   owner: 'Jasmine Glasfurd',
-      //   bank_name: 'Bank BCA',
-      //   account_number: '347023890',
-      //   ktp: '/asset/img2.jpg',
-      //   passbook: '/asset/img1.jpg',
-      //   status: MembershipStatus.ACTIVE,
-      //   user: usera,
-      // });
+      await this.userMembershipRepository.insert({
+        nik: '520203958240002',
+        owner: usera.name,
+        bank_name: 'Bank BCA',
+        account_number: '347023890',
+        ktp: '/asset/img2.jpg',
+        passbook: '/asset/img1.jpg',
+        status: MembershipStatus.ACTIVE,
+        user: usera,
+      });
 
       await this.userRepository.save(
         this.userRepository.create({
@@ -47,7 +47,8 @@ export class UserSeedService {
           password: 'secret',
           status: UserStatus.ACTIVE,
           referral_code: 'ggwp4321',
-          balance: 1000000000,
+          balance: 10000000,
+          parent: { id: usera.id },
         }),
       );
       // await this.userMembershipRepository.insert({
