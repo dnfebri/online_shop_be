@@ -21,10 +21,10 @@ export class UserSeedService {
         this.userRepository.create({
           name: 'USER A',
           email: 'user.a@example.com',
-          phone: '081233838383',
+          phone: '08111111',
           password: 'secret',
           status: UserStatus.ACTIVE,
-          referral_code: 'ggwp1234',
+          referral_code: 'MEMBERUSERA',
           balance: 10000000,
         }),
       );
@@ -43,10 +43,10 @@ export class UserSeedService {
         this.userRepository.create({
           name: 'USER B',
           email: 'user.b@example.com',
-          phone: '081330129266',
+          phone: '08222222',
           password: 'secret',
           status: UserStatus.ACTIVE,
-          referral_code: 'ggwp4321',
+          referral_code: 'MEMBERUSERB',
           balance: 10000000,
           parent: { id: usera.id },
         }),
