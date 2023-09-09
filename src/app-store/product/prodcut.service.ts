@@ -34,7 +34,7 @@ export class ProductService {
       .leftJoinAndSelect(
         'product.flash_sale',
         'flash_sale',
-        'flash_sale.start < :now AND flash_sale.end > :now',
+        'flash_sale.start < :now AND flash_sale.end > :now AND margin_stock > 0',
         { now: new Date() },
       )
       .where('product.slug = :slug', { slug: slug })
@@ -63,7 +63,7 @@ export class ProductService {
       .leftJoinAndSelect(
         'product.flash_sale',
         'flash_sale',
-        'flash_sale.start < :now AND flash_sale.end > :now',
+        'flash_sale.start < :now AND flash_sale.end > :now AND margin_stock > 0',
         { now: new Date() },
       )
       .select([
