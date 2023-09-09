@@ -26,6 +26,8 @@ export class FlashSaleService {
     return await this.flashSaleRepository.find({
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
+      relations: { product: true },
+      select: { product: { name: true, sku: true, price: true } },
     });
   }
 
