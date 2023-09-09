@@ -28,10 +28,15 @@ export class ProductService {
     const product = await this.productRepository
       .createQueryBuilder('product')
       .leftJoinAndSelect('product.variants', 'variants')
-      .leftJoinAndSelect('product.flash_sale', 'flash_sale')
       .leftJoinAndSelect('product.category', 'category')
       .leftJoinAndSelect('product.sub_category', 'sub_category')
       .leftJoinAndSelect('product.sub_sub_category', 'sub_sub_category')
+      .leftJoinAndSelect(
+        'product.flash_sale',
+        'flash_sale',
+        'flash_sale.start < :now AND flash_sale.end > :now',
+        { now: new Date() },
+      )
       .where('product.slug = :slug', { slug: slug })
       .getOne();
 
@@ -54,8 +59,13 @@ export class ProductService {
 
     const product = this.productRepository
       .createQueryBuilder('product')
-      .leftJoinAndSelect('product.flash_sale', 'flash_sale')
       .where('product.is_active = 1')
+      .leftJoinAndSelect(
+        'product.flash_sale',
+        'flash_sale',
+        'flash_sale.start < :now AND flash_sale.end > :now',
+        { now: new Date() },
+      )
       .select([
         'product.id',
         'product.slug',
