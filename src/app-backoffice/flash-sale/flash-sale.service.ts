@@ -27,7 +27,16 @@ export class FlashSaleService {
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
       relations: { product: true },
-      select: { product: { id: true, name: true, sku: true, price: true } },
+      select: {
+        product: {
+          id: true,
+          name: true,
+          sku: true,
+          price: true,
+          slug: true,
+          imgs: true,
+        },
+      },
     });
   }
 
