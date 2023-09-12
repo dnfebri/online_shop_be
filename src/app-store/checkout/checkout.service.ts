@@ -47,6 +47,7 @@ import { NewCustomer } from 'src/entities/new-customer.entity';
 import { ErrorException } from 'src/shared/exceptions/error.exception';
 import { DashboardNotification } from 'src/entities/dashboard-notification.entity';
 import { SocketService } from 'src/socket/socket.service';
+import { FlashSale } from 'src/entities/flash-sale.entity';
 
 @Injectable()
 export class CheckoutService {
@@ -249,7 +250,6 @@ export class CheckoutService {
     //end validation
 
     const carts = await this.cartService.getAll(user, true, true);
-
     const queryRunner = this.datasource.createQueryRunner();
 
     await queryRunner.connect();
@@ -281,8 +281,9 @@ export class CheckoutService {
         order,
       });
       //end create order
-      carts.forEach(async (cart: CartInterface) => {
+      carts.forEach(async (cart: CartInterface, index: number) => {
         //reduce product stock
+        console.log(`no.${index}`, cart);
         if (cart.variant_id) {
           const variant = await queryRunner.manager.findOneOrFail(
             ProductVariant,
@@ -303,11 +304,52 @@ export class CheckoutService {
             { id: variant.id },
             { stock: variant.stock },
           );
+        } else if (cart.flash_sale != null) {
+          const flash_sale = await queryRunner.manager.findOneOrFail(
+            FlashSale,
+            {
+              where: { id: cart.flash_sale.id },
+            },
+          );
+
+          flash_sale.margin_stock -= cart.qty;
+          if (flash_sale.margin_stock < 0) {
+            await queryRunner.rollbackTransaction();
+            throw new ErrorException({
+              message: 'out of stock',
+            });
+          }
+          await queryRunner.manager.update(
+            FlashSale,
+            { id: flash_sale.id },
+            { margin_stock: flash_sale.margin_stock },
+          );
+
+          const product = await queryRunner.manager.findOneOrFail(Product, {
+            where: { id: cart.product_id },
+            lock: { mode: 'pessimistic_write' },
+            relations: ['flash_sale'],
+          });
+
+          product.stock -= cart.qty;
+          if (product.stock < 0) {
+            await queryRunner.rollbackTransaction();
+            throw new ErrorException({
+              message: 'out of stock',
+            });
+          }
+          await queryRunner.manager.update(
+            Product,
+            { id: product.id },
+            { stock: product.stock },
+          );
         } else {
           const product = await queryRunner.manager.findOneOrFail(Product, {
             where: { id: cart.product_id },
             lock: { mode: 'pessimistic_write' },
+            relations: ['flash_sale'],
           });
+
           product.stock -= cart.qty;
           if (product.stock < 0) {
             await queryRunner.rollbackTransaction();
@@ -487,6 +529,8 @@ export class CheckoutService {
 
       //delete all cart
       await queryRunner.manager.delete(Cart, { user: { id: user.id } });
+      // queryRunner.rollbackTransaction();
+      // throw new InternalServerErrorException('checkout transaction error');
 
       await queryRunner.commitTransaction();
 

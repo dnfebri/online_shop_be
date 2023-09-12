@@ -12,6 +12,7 @@ import { CheckoutModule } from './checkout/checkout.module';
 import { OrderModule } from './order/order.module';
 import { MembershipModule } from './membership/membership.module';
 import { PaymentModule } from './payment/payment.module';
+import { FlashSaleModule } from './flash-sale/flash-sale.module';
 
 export const StoreModules = [
   RegionModule,
@@ -29,4 +30,5 @@ export const StoreModules = [
   ReferralModule,
   UsersModule,
   PaymentModule,
+  FlashSaleModule,
 ];

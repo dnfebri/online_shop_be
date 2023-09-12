@@ -15,8 +15,7 @@ export class SocketService implements OnModuleInit {
 
   onModuleInit() {
     this.server.on('connection', (socket) => {
-      console.log('connected');
-      console.log(socket.id);
+      socket;
     });
   }
   @SubscribeMessage('newNotification')

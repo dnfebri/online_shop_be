@@ -17,6 +17,7 @@ import { Expose } from 'class-transformer';
 import slugify from 'slugify';
 import { SubCategory } from './sub-category.entity';
 import { SubSubCategory } from './sub-sub-category.entity';
+import { FlashSale } from './flash-sale.entity';
 
 @Entity()
 export class Product extends EntityHelper {
@@ -90,6 +91,9 @@ export class Product extends EntityHelper {
 
   @OneToMany(() => Cart, (cart) => cart.product)
   carts: Product[];
+
+  @OneToMany(() => FlashSale, (flashSale) => flashSale.product)
+  flash_sale: FlashSale[];
 
   @OneToMany(() => ProductVariant, (variant) => variant.product)
   variants: ProductVariant[];

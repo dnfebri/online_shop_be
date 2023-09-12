@@ -18,6 +18,9 @@ export class ProductService {
   findOne(fields: EntityCondition<Product>): Promise<NullableType<Product>> {
     return this.productRepository.findOne({
       where: fields,
+      relations: {
+        flash_sale: true,
+      },
     });
   }
 
@@ -28,6 +31,12 @@ export class ProductService {
       .leftJoinAndSelect('product.category', 'category')
       .leftJoinAndSelect('product.sub_category', 'sub_category')
       .leftJoinAndSelect('product.sub_sub_category', 'sub_sub_category')
+      .leftJoinAndSelect(
+        'product.flash_sale',
+        'flash_sale',
+        'flash_sale.start < :now AND flash_sale.end > :now AND margin_stock > 0',
+        { now: new Date() },
+      )
       .where('product.slug = :slug', { slug: slug })
       .getOne();
 
@@ -51,6 +60,12 @@ export class ProductService {
     const product = this.productRepository
       .createQueryBuilder('product')
       .where('product.is_active = 1')
+      .leftJoinAndSelect(
+        'product.flash_sale',
+        'flash_sale',
+        'flash_sale.start < :now AND flash_sale.end > :now AND margin_stock > 0',
+        { now: new Date() },
+      )
       .select([
         'product.id',
         'product.slug',
@@ -58,6 +73,13 @@ export class ProductService {
         'product.name',
         'product.stock',
         'product.price',
+        'flash_sale.id',
+        'flash_sale.start',
+        'flash_sale.end',
+        'flash_sale.price',
+        'flash_sale.discount_price',
+        'flash_sale.discount',
+        'flash_sale.margin_stock',
       ])
       .skip((page - 1) * limit)
       .take(limit);

@@ -1,3 +1,12 @@
+interface IFlashSale {
+  id?: number;
+  start?: string;
+  end?: string;
+  price?: number;
+  discount?: number;
+  margin_stock?: number;
+  discount_price?: number;
+}
 export interface CartInterface {
   id: number;
   img: string;
@@ -9,6 +18,7 @@ export interface CartInterface {
   subtotal: number;
   qty: number;
   note: string;
+  flash_sale?: IFlashSale;
 
   product_id?: number;
   variant_id?: number;
