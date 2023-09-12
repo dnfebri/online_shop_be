@@ -6,17 +6,13 @@ import {
   HttpStatus,
   ParseIntPipe,
   Query,
-  UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { AuthUserGuard } from 'src/shared/guards/auth.guard';
+import { ApiQuery, ApiTags } from '@nestjs/swagger';
 import { FlashSaleService } from './flash-sale.service';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { FlashSale } from 'src/entities/flash-sale.entity';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 
-@ApiBearerAuth()
-@UseGuards(AuthUserGuard)
 @ApiTags('Flash Sale')
 @Controller({
   path: 'flash-sale',

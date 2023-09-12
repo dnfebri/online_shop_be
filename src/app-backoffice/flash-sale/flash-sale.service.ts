@@ -27,18 +27,20 @@ export class FlashSaleService {
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
       relations: { product: true },
-      select: { product: { name: true, sku: true, price: true } },
+      select: { product: { id: true, name: true, sku: true, price: true } },
     });
   }
 
   async findOne(condition: EntityCondition<FlashSale>): Promise<FlashSale> {
-    const admin = await this.flashSaleRepository.findOne({
+    const flashSale = await this.flashSaleRepository.findOne({
       where: condition,
+      relations: { product: true },
+      select: { product: { id: true, name: true, sku: true, price: true } },
     });
-    if (!admin) {
-      throw new NotFoundException('Cant find admin');
+    if (!flashSale) {
+      throw new NotFoundException('Cant find FlashSale');
     }
-    return admin;
+    return flashSale;
   }
 
   async create(data: CreateFlashSaleDTO): Promise<FlashSale> {
