@@ -170,6 +170,7 @@ export class MembershipService {
         'order_item.img',
         'order_item.name',
         'order_item.price',
+        'order_item.amount',
         'order_item.qty',
       ])
       .addSelect(['order.invoice'])
@@ -204,6 +205,7 @@ export class MembershipService {
         'order_item.img',
         'order_item.name',
         'order_item.price',
+        'order_item.amount',
         'order_item.qty',
       ])
       .addSelect(['order.invoice', 'order.status'])
