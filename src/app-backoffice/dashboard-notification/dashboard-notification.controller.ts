@@ -9,12 +9,12 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiTags } from '@nestjs/swagger';
-import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { DashboardNotificationService } from './dashboard-notification.service';
+import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 
-@ApiTags('Dashboard Notification')
 @ApiBearerAuth()
 @UseGuards(AuthAdminGuard)
+@ApiTags('Dashboard Notification')
 @Controller({
   path: '/backoffice/dashboard-notification',
   version: '1',

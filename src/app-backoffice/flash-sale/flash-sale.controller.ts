@@ -11,6 +11,7 @@ import {
   Post,
   Put,
   Query,
+  Request,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
@@ -22,6 +23,8 @@ import { InfinityPaginationResultType } from 'src/shared/types/infinity-paginati
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { UpdateFlashSaleDTO } from './update-flash-sale.dto';
+import { AdminLogService } from '../admin-log/admin-log.service';
+import { ProductService } from '../product/products.service';
 
 @ApiTags('Flash Sale')
 @ApiBearerAuth()
@@ -31,22 +34,27 @@ import { UpdateFlashSaleDTO } from './update-flash-sale.dto';
   version: '1',
 })
 export class FlashSaleController {
-  constructor(private flashSaleService: FlashSaleService) {}
+  constructor(
+    private flashSaleService: FlashSaleService,
+    private adminLogService: AdminLogService,
+    private productService: ProductService,
+  ) {}
   @Post('/')
   @HttpCode(HttpStatus.CREATED)
   async create(
     @Body() data: CreateFlashSaleDTO,
-    // @Request() req: any,
+    @Request() req: any,
   ): Promise<FlashSale> {
     const res = await this.flashSaleService.create(data);
-    // if (res) {
-    //   await this.adminLogService.createLog({
-    //     name: req.user.name,
-    //     role: req.user.role.name,
-    //     action_type: 'create',
-    //     action: `create -> admin -> ${createAdminDto.name}`,
-    //   });
-    // }
+    const product = await this.productService.findOne({ id: data.product_id });
+    if (res) {
+      await this.adminLogService.createLog({
+        name: req.user.name,
+        role: req.user.role.name,
+        action_type: 'create',
+        action: `create -> flash_sale -> ${product.name}`,
+      });
+    }
     return res;
   }
 
@@ -82,43 +90,45 @@ export class FlashSaleController {
   async update(
     @Param('id') id: number,
     @Body() payload: UpdateFlashSaleDTO,
-    // @Request() req: any,
+    @Request() req: any,
   ): Promise<FlashSale> {
     const res = await this.flashSaleService.update(id, payload);
-    // if (res) {
-    //   if (!updateAdminDto.password)
-    //     await this.adminLogService.createLog({
-    //       name: req.user.name,
-    //       role: req.user.role.name,
-    //       action_type: 'update',
-    //       action: `update -> admin -> ${admin.name}`,
-    //       old: { name: admin.name, email: admin.email, role_id: admin.role.id },
-    //       new: { ...updateAdminDto },
-    //     });
-    //   else
-    //     await this.adminLogService.createLog({
-    //       name: req.user.name,
-    //       role: req.user.role.name,
-    //       action_type: 'update',
-    //       action: `update -> admin -> password -> ${admin.name}`,
-    //     });
-    // }
+    const product = await this.productService.findOne({
+      id: payload.product_id,
+    });
+    const flash_sale = await this.flashSaleService.findOne({ id: id });
+    if (res) {
+      await this.adminLogService.createLog({
+        name: req.user.name,
+        role: req.user.role.name,
+        action_type: 'update',
+        action: `update -> flash_sale -> ${product.name}`,
+        old: {
+          start: flash_sale.start,
+          end: flash_sale.end,
+          price: flash_sale.price,
+          discount: flash_sale.discount,
+          margin_stock: flash_sale.margin_stock,
+          discount_price: flash_sale.discount_price,
+          product_id: flash_sale.product.id,
+        },
+        new: { ...payload },
+      });
+    }
     return res;
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async delete(
-    @Param('id') id: number,
-    // @Request() req: any
-  ): Promise<void> {
-    // const admin = await this.findBy(id);
-    // await this.adminLogService.createLog({
-    //   name: req.user.name,
-    //   role: req.user.role.name,
-    //   action_type: 'delete',
-    //   action: `delete -> admin -> ${admin?.name}`,
-    // });
+  async delete(@Param('id') id: number, @Request() req: any): Promise<void> {
+    const flash_sale = await this.flashSaleService.findOne({ id: id });
+    const product = await this.productService.findOne({ id: flash_sale.id });
+    await this.adminLogService.createLog({
+      name: req.user.name,
+      role: req.user.role.name,
+      action_type: 'delete',
+      action: `delete -> flash_sale -> ${product.name}`,
+    });
     return await this.flashSaleService.delete(id);
   }
 }
