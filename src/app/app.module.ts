@@ -38,9 +38,13 @@ import { RolesGuard } from 'src/shared/guards/role.guard';
 import { BackofficeModules } from 'src/app-backoffice/module';
 import { StoreModules } from 'src/app-store/module';
 import { WebhookModule } from 'src/webhook/webhook.module';
+import { ScheduleModule } from '@nestjs/schedule';
+import { TasksModule } from 'src/task/task.module';
 
 @Module({
   imports: [
+    ScheduleModule.forRoot(),
+    TasksModule,
     ConfigModule.forRoot({
       isGlobal: true,
       load: [

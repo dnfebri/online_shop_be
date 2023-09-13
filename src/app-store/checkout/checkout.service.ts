@@ -353,6 +353,11 @@ export class CheckoutService {
         });
       });
 
+      const currentDate = new Date();
+      const expiredDate = new Date(currentDate);
+      expiredDate.setDate(new Date().getDate() + 1);
+      const formattedExpiredDate = expiredDate.toISOString();
+
       let payment_action: object = {};
       if (payment.provider == PaymentProvider.BALANCE) {
         const reference = '#PO-' + order.id;
@@ -377,6 +382,7 @@ export class CheckoutService {
             bank_code: payload.bank_code,
             name: 'Magner Care',
             is_closed: true,
+            expiration_date: formattedExpiredDate,
           });
           payment_action = {
             bank_code: res?.bank_code,
@@ -388,6 +394,7 @@ export class CheckoutService {
             amount: order.total_amount,
             type: 'DYNAMIC',
             currency: 'IDR',
+            expires_at: formattedExpiredDate,
           });
           payment_action = {
             id: res?.id,
@@ -405,6 +412,7 @@ export class CheckoutService {
         code: payment.code,
         fee: payment_fee,
         action: payment_action,
+        expired_at: expiredDate,
         status:
           payment.provider == PaymentProvider.BALANCE
             ? PaymentStatus.PAID
