@@ -46,6 +46,7 @@
     "@nestjs/swagger": "7.0.4",
     "@nestjs/typeorm": "10.0.0",
     "@nestjs/websockets": "^10.2.4",
+    "@types/cron": "^2.4.0",
     "apple-signin-auth": "1.7.5",
     "axios": "^1.4.0",
     "bcrypt": "^5.1.0",

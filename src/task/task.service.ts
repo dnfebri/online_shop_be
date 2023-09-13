@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Interval } from '@nestjs/schedule';
+import { Cron, CronExpression } from '@nestjs/schedule';
 import { BalanceService } from 'src/app-store/balance/balance.service';
 import { OrderItem } from 'src/entities/order-item.entity';
 import { Order } from 'src/entities/order.entity';
@@ -21,7 +21,8 @@ export class TasksService {
   //   this.logger.debug('Called when the second is 45');
   // }
 
-  @Interval(1000 * 59)
+  // @Cron('*/20 * * * * *', { name: 'update-order' })
+  @Cron(CronExpression.EVERY_MINUTE)
   async handleOrderUpdate() {
     this.logger.debug('task: update order status RECEIVED -> COMPLETED');
     const queryRunner = this.datasource.createQueryRunner();
@@ -84,11 +85,12 @@ export class TasksService {
         await queryRunner.release();
       }
     } else {
+      await queryRunner.release();
       this.logger.log('nothing to update');
     }
   }
 
-  @Interval(1000 * 60)
+  @Cron(CronExpression.EVERY_MINUTE, { name: 'disburse-reward' })
   async handleRewardUpdate() {
     this.logger.debug('task: update reward status PENDING -> DISBURSE');
     const queryRunner = this.datasource.createQueryRunner();
@@ -153,6 +155,7 @@ export class TasksService {
         await queryRunner.release();
       }
     } else {
+      await queryRunner.release();
       this.logger.log('nothing to update');
     }
   }
