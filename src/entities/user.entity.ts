@@ -58,6 +58,9 @@ export class User extends EntityHelper {
   @Exclude({ toPlainOnly: true })
   password: string;
 
+  @Column({ default: false })
+  referral_edit: boolean;
+
   @Column({
     type: 'enum',
     enum: UserStatus,
@@ -108,6 +111,9 @@ export class User extends EntityHelper {
   @Exclude({ toPlainOnly: true })
   @Column(() => OTPEntity, { prefix: false })
   otp: OTPEntity;
+
+  @Column({ type: 'json', nullable: true })
+  ip_address: string[];
 
   @Column({ nullable: true })
   activated_at: Date;

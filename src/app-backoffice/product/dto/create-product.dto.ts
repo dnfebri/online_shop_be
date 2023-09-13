@@ -7,6 +7,14 @@ export class CreateProductDto {
   @IsNotEmpty()
   category_id: number;
 
+  @ApiProperty({ example: 1, required: true })
+  @IsNotEmpty()
+  sub_category_id: number;
+
+  @ApiProperty({ example: 1, required: true })
+  @IsNotEmpty()
+  sub_sub_category_id: number;
+
   @ApiProperty({
     type: 'array',
     items: {

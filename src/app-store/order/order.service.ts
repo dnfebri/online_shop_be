@@ -26,6 +26,7 @@ import { Reward } from 'src/entities/reward.entity';
 
 @Injectable()
 export class OrderService {
+  private db = process.env.DB_PREFIX;
   constructor(
     @InjectRepository(Order)
     private orderRepository: Repository<Order>,
@@ -111,13 +112,19 @@ export class OrderService {
         invoice: invoice,
         user: { id: auth.id },
       },
-      relations: {
-        order_items: true,
-        order_logs: true,
-        payment: true,
-        shipping: true,
-      },
+      relations: [
+        'order_items',
+        'order_logs',
+        'payment',
+        'payment.payment',
+        'shipping',
+      ],
     });
+  }
+
+  async checkNewOrder(auth: User) {
+    const query = `SELECT COUNT(*) as order_total FROM ${this.db}.order WHERE order.user_id = '${auth.id}'`;
+    return this.orderRepository.query(query);
   }
 
   async updateStatusByUser(

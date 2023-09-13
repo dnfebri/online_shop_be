@@ -26,6 +26,7 @@ import { AuthUserGuard } from 'src/shared/guards/auth.guard';
 import { AuthUserLoginDto } from './dto/auth-user-login.dto';
 import { HashDTO } from './dto/hash.dto';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { AuthReconfirmDto } from './dto/auth-reconfirm.dto';
 
 @ApiTags('Auth User')
 @Controller({
@@ -63,10 +64,23 @@ export class AuthUserController {
   }
 
   @Post('/confirm')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  async confirmEmail(@Body() payload: OtpDto): Promise<OkResponse<void>> {
+  @HttpCode(HttpStatus.OK)
+  async confirmEmail(
+    @Body() payload: OtpDto,
+  ): Promise<OkResponse<{ token: string }>> {
     return okTransform(
       await this.service.confirmation(payload.hash, payload.otp),
+    );
+  }
+
+  @Post('/confirm/reconfirm')
+  @HttpCode(HttpStatus.OK)
+  async reconfirm(
+    @Body() authReconfirmDto: AuthReconfirmDto,
+  ): Promise<OkResponse<string>> {
+    return okTransform(
+      await this.service.reconfirmation(authReconfirmDto.phone),
+      'We have already send OTP Code',
     );
   }
 

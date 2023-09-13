@@ -8,7 +8,15 @@ export class FilterProductDto {
 
   @ApiProperty({ example: 1, required: false })
   @IsOptional()
-  ct: number;
+  category_id: number;
+
+  @ApiProperty({ example: 1, required: false })
+  @IsOptional()
+  sub_category_id: number;
+
+  @ApiProperty({ example: 1, required: false })
+  @IsOptional()
+  sub_sub_category_id: number;
 
   @ApiProperty({ example: 1, required: false })
   @IsOptional()

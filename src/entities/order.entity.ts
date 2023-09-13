@@ -13,6 +13,7 @@ import { OrderShipping } from './order-shipping.entity';
 import { OrderItem } from './order-item.entity';
 import { OrderLog } from './order-log.entity';
 import { OrderStatus } from 'src/enums';
+import { DashboardNotification } from './dashboard-notification.entity';
 
 @Entity()
 export class Order extends EntityHelper {
@@ -58,4 +59,13 @@ export class Order extends EntityHelper {
 
   @OneToMany(() => OrderLog, (orderLog) => orderLog.order, { nullable: true })
   order_logs: OrderLog[];
+
+  @OneToMany(
+    () => DashboardNotification,
+    (dashBoardNotification) => dashBoardNotification.order,
+    {
+      nullable: true,
+    },
+  )
+  dashboard_notification: DashboardNotification[];
 }

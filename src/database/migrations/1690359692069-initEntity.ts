@@ -32,10 +32,16 @@ export class InitEntity1690359692069 implements MigrationInterface {
       `CREATE TABLE \`product_variant\` (\`id\` int NOT NULL AUTO_INCREMENT, \`img\` varchar(255) NULL, \`sku\` varchar(255) NULL, \`name\` varchar(255) NOT NULL, \`stock\` int UNSIGNED NOT NULL, \`price\` int UNSIGNED NOT NULL, \`weight\` int UNSIGNED NOT NULL, \`height\` int UNSIGNED NOT NULL, \`length\` int UNSIGNED NOT NULL, \`width\` int UNSIGNED NOT NULL, \`reward\` json NULL, \`product_id\` int NOT NULL, \`created_at\` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), \`created_by\` varchar(255) NULL DEFAULT 'System', \`updated_at\` datetime(6) NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6), \`updated_by\` varchar(255) NULL, PRIMARY KEY (\`id\`)) ENGINE=InnoDB`,
     );
     await queryRunner.query(
-      `CREATE TABLE \`category\` (\`id\` int NOT NULL AUTO_INCREMENT, \`name\` varchar(255) NOT NULL, \`parent_id\` int NULL, \`created_at\` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), \`created_by\` varchar(255) NULL DEFAULT 'System', \`updated_at\` datetime(6) NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6), \`updated_by\` varchar(255) NULL, PRIMARY KEY (\`id\`)) ENGINE=InnoDB`,
+      `CREATE TABLE \`sub_sub_category\` (\`id\` int NOT NULL AUTO_INCREMENT, \`name\` varchar(255) NOT NULL, \`sub_category_id\` int NULL, \`created_at\` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), \`created_by\` varchar(255) NULL DEFAULT 'System', \`updated_at\` datetime(6) NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6), \`updated_by\` varchar(255) NULL, PRIMARY KEY (\`id\`)) ENGINE=InnoDB`,
     );
     await queryRunner.query(
-      `CREATE TABLE \`product\` (\`id\` int NOT NULL AUTO_INCREMENT, \`imgs\` json NULL, \`slug\` varchar(255) NOT NULL, \`sku\` varchar(255) NULL, \`name\` varchar(255) NOT NULL, \`stock\` int UNSIGNED NOT NULL, \`price\` int UNSIGNED NOT NULL, \`description\` text NOT NULL, \`is_active\` tinyint NOT NULL DEFAULT 1, \`weight\` int UNSIGNED NOT NULL, \`height\` int UNSIGNED NOT NULL, \`length\` int UNSIGNED NOT NULL, \`width\` int UNSIGNED NOT NULL, \`reward\` json NULL, \`category_id\` int NOT NULL, \`created_at\` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), \`created_by\` varchar(255) NULL DEFAULT 'System', \`updated_at\` datetime(6) NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6), \`updated_by\` varchar(255) NULL, UNIQUE INDEX \`IDX_8cfaf4a1e80806d58e3dbe6922\` (\`slug\`), PRIMARY KEY (\`id\`)) ENGINE=InnoDB`,
+      `CREATE TABLE \`sub_category\` (\`id\` int NOT NULL AUTO_INCREMENT, \`name\` varchar(255) NOT NULL, \`category_id\` int NULL, \`created_at\` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), \`created_by\` varchar(255) NULL DEFAULT 'System', \`updated_at\` datetime(6) NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6), \`updated_by\` varchar(255) NULL, PRIMARY KEY (\`id\`)) ENGINE=InnoDB`,
+    );
+    await queryRunner.query(
+      `CREATE TABLE \`category\` (\`id\` int NOT NULL AUTO_INCREMENT, \`name\` varchar(255) NOT NULL, \`created_at\` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), \`created_by\` varchar(255) NULL DEFAULT 'System', \`updated_at\` datetime(6) NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6), \`updated_by\` varchar(255) NULL, PRIMARY KEY (\`id\`)) ENGINE=InnoDB`,
+    );
+    await queryRunner.query(
+      `CREATE TABLE \`product\` (\`id\` int NOT NULL AUTO_INCREMENT, \`imgs\` json NULL, \`slug\` varchar(255) NOT NULL, \`sku\` varchar(255) NULL, \`name\` varchar(255) NOT NULL, \`stock\` int UNSIGNED NOT NULL, \`price\` int UNSIGNED NOT NULL, \`description\` text NOT NULL, \`is_active\` tinyint NOT NULL DEFAULT 1, \`weight\` int UNSIGNED NOT NULL, \`height\` int UNSIGNED NOT NULL, \`length\` int UNSIGNED NOT NULL, \`width\` int UNSIGNED NOT NULL, \`reward\` json NULL, \`category_id\` int NOT NULL, \`sub_category_id\` int NOT NULL, \`sub_sub_category_id\` int NOT NULL, \`created_at\` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), \`created_by\` varchar(255) NULL DEFAULT 'System', \`updated_at\` datetime(6) NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6), \`updated_by\` varchar(255) NULL, UNIQUE INDEX \`IDX_8cfaf4a1e80806d58e3dbe6922\` (\`slug\`), PRIMARY KEY (\`id\`)) ENGINE=InnoDB`,
     );
     await queryRunner.query(
       `CREATE TABLE \`cart\` (\`id\` int NOT NULL AUTO_INCREMENT, \`qty\` int UNSIGNED NOT NULL, \`note\` varchar(255) NULL, \`is_checked\` tinyint NOT NULL DEFAULT 1, \`user_id\` varchar(36) NOT NULL, \`product_id\` int NOT NULL, \`variant_id\` int NULL, PRIMARY KEY (\`id\`)) ENGINE=InnoDB`,
@@ -44,7 +50,7 @@ export class InitEntity1690359692069 implements MigrationInterface {
       `CREATE TABLE \`user_membership\` (\`id\` int NOT NULL AUTO_INCREMENT, \`nik\` varchar(255) NOT NULL, \`ktp\` varchar(255) NOT NULL, \`bank_name\` varchar(255) NOT NULL, \`owner\` varchar(255) NOT NULL, \`account_number\` varchar(255) NOT NULL, \`passbook\` varchar(255) NOT NULL, \`status\` enum ('review', 'active', 'rejected', 'inactive') NOT NULL, \`note\` varchar(255) NULL, \`user_id\` varchar(36) NOT NULL, \`created_at\` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), \`created_by\` varchar(255) NULL DEFAULT 'System', \`updated_at\` datetime(6) NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6), \`updated_by\` varchar(255) NULL, UNIQUE INDEX \`REL_13c0b9b73e272c78393908bfe3\` (\`user_id\`), PRIMARY KEY (\`id\`)) ENGINE=InnoDB`,
     );
     await queryRunner.query(
-      `CREATE TABLE \`user\` (\`id\` varchar(36) NOT NULL, \`name\` varchar(255) NOT NULL, \`phone\` varchar(255) NOT NULL, \`email\` varchar(255) NULL, \`password\` varchar(255) NULL, \`status\` enum ('new', 'active', 'inactive') NOT NULL DEFAULT 'new', \`balance\` int UNSIGNED NOT NULL DEFAULT '0', \`referral_code\` varchar(255) NOT NULL, \`provider\` varchar(255) NOT NULL DEFAULT 'local', \`social_id\` varchar(255) NULL, \`hash\` varchar(255) NULL, \`activated_at\` datetime NULL, \`parent_id\` varchar(36) NULL, \`otp_secret\` varchar(255) NULL, \`otp_counter\` int NULL DEFAULT '1', \`created_at\` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), \`created_by\` varchar(255) NULL DEFAULT 'System', \`updated_at\` datetime(6) NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6), \`updated_by\` varchar(255) NULL, \`deleted_at\` datetime(6) NULL, \`deleted_by\` varchar(255) NULL, INDEX \`IDX_065d4d8f3b5adb4a08841eae3c\` (\`name\`), INDEX \`IDX_0cd76a8cdee62eeff31d384b73\` (\`social_id\`), INDEX \`IDX_e282acb94d2e3aec10f480e4f6\` (\`hash\`), UNIQUE INDEX \`IDX_8e1f623798118e629b46a9e629\` (\`phone\`), UNIQUE INDEX \`IDX_e12875dfb3b1d92d7d7c5377e2\` (\`email\`), UNIQUE INDEX \`IDX_b3a2ab3d9733917ef876376be3\` (\`referral_code\`), PRIMARY KEY (\`id\`)) ENGINE=InnoDB`,
+      `CREATE TABLE \`user\` (\`id\` varchar(36) NOT NULL, \`avatar\` varchar(255) NULL, \`name\` varchar(255) NOT NULL, \`phone\` varchar(255) NOT NULL, \`email\` varchar(255) NULL, \`password\` varchar(255) NULL, \`status\` enum ('new', 'active', 'inactive') NOT NULL DEFAULT 'new', \`balance\` int UNSIGNED NOT NULL DEFAULT '0', \`referral_code\` varchar(255) NOT NULL, \`provider\` varchar(255) NOT NULL DEFAULT 'local', \`social_id\` varchar(255) NULL, \`hash\` varchar(255) NULL, \`ip_address\` json NULL, \`activated_at\` datetime NULL, \`parent_id\` varchar(36) NULL, \`otp_secret\` varchar(255) NULL, \`otp_counter\` int NULL DEFAULT '1', \`created_at\` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), \`created_by\` varchar(255) NULL DEFAULT 'System', \`updated_at\` datetime(6) NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6), \`updated_by\` varchar(255) NULL, \`deleted_at\` datetime(6) NULL, \`deleted_by\` varchar(255) NULL, INDEX \`IDX_065d4d8f3b5adb4a08841eae3c\` (\`name\`), INDEX \`IDX_0cd76a8cdee62eeff31d384b73\` (\`social_id\`), INDEX \`IDX_e282acb94d2e3aec10f480e4f6\` (\`hash\`), UNIQUE INDEX \`IDX_8e1f623798118e629b46a9e629\` (\`phone\`), UNIQUE INDEX \`IDX_e12875dfb3b1d92d7d7c5377e2\` (\`email\`), UNIQUE INDEX \`IDX_b3a2ab3d9733917ef876376be3\` (\`referral_code\`), PRIMARY KEY (\`id\`)) ENGINE=InnoDB`,
     );
     await queryRunner.query(
       `CREATE TABLE \`address\` (\`id\` int NOT NULL AUTO_INCREMENT, \`name\` varchar(255) NOT NULL, \`receiver\` varchar(255) NOT NULL, \`phone\` varchar(255) NOT NULL, \`destination\` json NULL, \`is_default\` tinyint NOT NULL DEFAULT 0, \`user_id\` varchar(36) NOT NULL, \`created_at\` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), \`created_by\` varchar(255) NULL DEFAULT 'System', \`updated_at\` datetime(6) NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6), \`updated_by\` varchar(255) NULL, PRIMARY KEY (\`id\`)) ENGINE=InnoDB`,
@@ -59,7 +65,7 @@ export class InitEntity1690359692069 implements MigrationInterface {
       `CREATE TABLE \`admin_activity\` (\`id\` int NOT NULL AUTO_INCREMENT, \`action\` varchar(255) NOT NULL, \`meta\` json NOT NULL, \`timestamp\` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP, \`admin_id\` varchar(36) NOT NULL, PRIMARY KEY (\`id\`)) ENGINE=InnoDB`,
     );
     await queryRunner.query(
-      `CREATE TABLE \`expedition\` (\`id\` int NOT NULL AUTO_INCREMENT, \`name\` varchar(255) NOT NULL, \`provider\` varchar(255) NOT NULL, \`code\` varchar(255) NOT NULL, \`is_active\` tinyint NOT NULL DEFAULT 1, \`created_at\` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), \`created_by\` varchar(255) NULL DEFAULT 'System', \`updated_at\` datetime(6) NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6), \`updated_by\` varchar(255) NULL, PRIMARY KEY (\`id\`)) ENGINE=InnoDB`,
+      `CREATE TABLE \`admin_log\` (\`id\` int NOT NULL AUTO_INCREMENT, \`name\` varchar(255) NOT NULL, \`role\` varchar(255) NOT NULL, \`action\` varchar(255) NOT NULL, \`old\` json NULL, \`new\` json NULL, \`action_type\` varchar(255) NOT NULL, \`created_at\` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), \`created_by\` varchar(255) NULL DEFAULT 'System', \`updated_at\` datetime(6) NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6), \`updated_by\` varchar(255) NULL, PRIMARY KEY (\`id\`)) ENGINE=InnoDB`,
     );
     await queryRunner.query(
       `CREATE TABLE \`file\` (\`id\` int NOT NULL AUTO_INCREMENT, \`path\` varchar(255) NOT NULL, PRIMARY KEY (\`id\`)) ENGINE=InnoDB`,
@@ -68,7 +74,10 @@ export class InitEntity1690359692069 implements MigrationInterface {
       `CREATE TABLE \`notification_template\` (\`id\` int NOT NULL AUTO_INCREMENT, \`key\` varchar(255) NOT NULL, \`template\` varchar(255) NOT NULL, \`created_at\` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), \`created_by\` varchar(255) NULL DEFAULT 'System', \`updated_at\` datetime(6) NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6), \`updated_by\` varchar(255) NULL, UNIQUE INDEX \`IDX_fffe693f6dd5d87a447f04b903\` (\`key\`), PRIMARY KEY (\`id\`)) ENGINE=InnoDB`,
     );
     await queryRunner.query(
-      `CREATE TABLE \`payment\` (\`id\` int NOT NULL AUTO_INCREMENT, \`name\` varchar(255) NOT NULL, \`provider\` enum ('xendit', 'balance') NOT NULL, \`group\` enum ('wallet', 'va', 'banktransfer', 'cstore', 'ewallet', 'cod', 'paylater', 'qris') NOT NULL, \`img\` varchar(255) NULL, \`code\` varchar(255) NULL, \`fee_flat\` int UNSIGNED NOT NULL, \`fee_percentage\` float UNSIGNED NOT NULL, \`min_amount\` int UNSIGNED NOT NULL DEFAULT '0', \`max_amount\` int UNSIGNED NOT NULL DEFAULT '100000', \`is_active\` tinyint NOT NULL DEFAULT 1, \`created_at\` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), \`created_by\` varchar(255) NULL DEFAULT 'System', \`updated_at\` datetime(6) NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6), \`updated_by\` varchar(255) NULL, PRIMARY KEY (\`id\`)) ENGINE=InnoDB`,
+      `CREATE TABLE \`expedition\` (\`id\` int NOT NULL AUTO_INCREMENT, \`name\` varchar(255) NOT NULL, \`provider\` varchar(255) NOT NULL, \`code\` varchar(255) NOT NULL, \`is_active\` tinyint NOT NULL DEFAULT 1, \`created_at\` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), \`created_by\` varchar(255) NULL DEFAULT 'System', \`updated_at\` datetime(6) NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6), \`updated_by\` varchar(255) NULL, PRIMARY KEY (\`id\`)) ENGINE=InnoDB`,
+    );
+    await queryRunner.query(
+      `CREATE TABLE \`payment\` (\`id\` int NOT NULL AUTO_INCREMENT, \`name\` varchar(255) NOT NULL, \`provider\` enum ('xendit', 'balance') NOT NULL, \`group\` enum ('wallet', 'va', 'banktransfer', 'cstore', 'ewallet', 'cod', 'paylater', 'qris') NOT NULL, \`img\` varchar(255) NULL, \`code\` varchar(255) NULL, \`fee_flat\` int UNSIGNED NOT NULL, \`fee_percentage\` float UNSIGNED NOT NULL, \`min_amount\` int UNSIGNED NOT NULL DEFAULT '0', \`max_amount\` int UNSIGNED NOT NULL DEFAULT '100000', \`how_to_pay\` json NULL, \`is_active\` tinyint NOT NULL DEFAULT 1, \`created_at\` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), \`created_by\` varchar(255) NULL DEFAULT 'System', \`updated_at\` datetime(6) NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6), \`updated_by\` varchar(255) NULL, PRIMARY KEY (\`id\`)) ENGINE=InnoDB`,
     );
     await queryRunner.query(
       `CREATE TABLE \`setting\` (\`id\` int NOT NULL AUTO_INCREMENT, \`key\` varchar(255) NOT NULL, \`value\` longtext NOT NULL, \`created_at\` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), \`created_by\` varchar(255) NULL DEFAULT 'System', \`updated_at\` datetime(6) NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6), \`updated_by\` varchar(255) NULL, UNIQUE INDEX \`IDX_1c4c95d773004250c157a744d6\` (\`key\`), PRIMARY KEY (\`id\`)) ENGINE=InnoDB`,
@@ -119,10 +128,19 @@ export class InitEntity1690359692069 implements MigrationInterface {
       `ALTER TABLE \`product_variant\` ADD CONSTRAINT \`FK_ca67dd080aac5ecf99609960cd2\` FOREIGN KEY (\`product_id\`) REFERENCES \`product\`(\`id\`) ON DELETE CASCADE ON UPDATE NO ACTION`,
     );
     await queryRunner.query(
-      `ALTER TABLE \`category\` ADD CONSTRAINT \`FK_1117b4fcb3cd4abb4383e1c2743\` FOREIGN KEY (\`parent_id\`) REFERENCES \`category\`(\`id\`) ON DELETE NO ACTION ON UPDATE NO ACTION`,
+      `ALTER TABLE \`sub_sub_category\` ADD CONSTRAINT \`FK_1c79fc4e8d97771b4b6f9b7bf2b\` FOREIGN KEY (\`sub_category_id\`) REFERENCES \`sub_category\`(\`id\`) ON DELETE NO ACTION ON UPDATE NO ACTION`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE \`sub_category\` ADD CONSTRAINT \`FK_4ec8c495300259f2322760a39fa\` FOREIGN KEY (\`category_id\`) REFERENCES \`category\`(\`id\`) ON DELETE NO ACTION ON UPDATE NO ACTION`,
     );
     await queryRunner.query(
       `ALTER TABLE \`product\` ADD CONSTRAINT \`FK_0dce9bc93c2d2c399982d04bef1\` FOREIGN KEY (\`category_id\`) REFERENCES \`category\`(\`id\`) ON DELETE NO ACTION ON UPDATE NO ACTION`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE \`product\` ADD CONSTRAINT \`FK_bb5914af2b6f5d4e13115cdc07b\` FOREIGN KEY (\`sub_category_id\`) REFERENCES \`sub_category\`(\`id\`) ON DELETE NO ACTION ON UPDATE NO ACTION`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE \`product\` ADD CONSTRAINT \`FK_ce7d4629d50e5aceb9a46e5393a\` FOREIGN KEY (\`sub_sub_category_id\`) REFERENCES \`sub_sub_category\`(\`id\`) ON DELETE NO ACTION ON UPDATE NO ACTION`,
     );
     await queryRunner.query(
       `ALTER TABLE \`cart\` ADD CONSTRAINT \`FK_f091e86a234693a49084b4c2c86\` FOREIGN KEY (\`user_id\`) REFERENCES \`user\`(\`id\`) ON DELETE CASCADE ON UPDATE NO ACTION`,
@@ -176,10 +194,19 @@ export class InitEntity1690359692069 implements MigrationInterface {
       `ALTER TABLE \`cart\` DROP FOREIGN KEY \`FK_f091e86a234693a49084b4c2c86\``,
     );
     await queryRunner.query(
+      `ALTER TABLE \`product\` DROP FOREIGN KEY \`FK_ce7d4629d50e5aceb9a46e5393a\``,
+    );
+    await queryRunner.query(
+      `ALTER TABLE \`product\` DROP FOREIGN KEY \`FK_bb5914af2b6f5d4e13115cdc07b\``,
+    );
+    await queryRunner.query(
       `ALTER TABLE \`product\` DROP FOREIGN KEY \`FK_0dce9bc93c2d2c399982d04bef1\``,
     );
     await queryRunner.query(
-      `ALTER TABLE \`category\` DROP FOREIGN KEY \`FK_1117b4fcb3cd4abb4383e1c2743\``,
+      `ALTER TABLE \`sub_category\` DROP FOREIGN KEY \`FK_4ec8c495300259f2322760a39fa\``,
+    );
+    await queryRunner.query(
+      `ALTER TABLE \`sub_sub_category\` DROP FOREIGN KEY \`FK_1c79fc4e8d97771b4b6f9b7bf2b\``,
     );
     await queryRunner.query(
       `ALTER TABLE \`product_variant\` DROP FOREIGN KEY \`FK_ca67dd080aac5ecf99609960cd2\``,
@@ -231,12 +258,13 @@ export class InitEntity1690359692069 implements MigrationInterface {
     );
     await queryRunner.query(`DROP TABLE \`setting\``);
     await queryRunner.query(`DROP TABLE \`payment\``);
+    await queryRunner.query(`DROP TABLE \`expedition\``);
     await queryRunner.query(
       `DROP INDEX \`IDX_fffe693f6dd5d87a447f04b903\` ON \`notification_template\``,
     );
     await queryRunner.query(`DROP TABLE \`notification_template\``);
     await queryRunner.query(`DROP TABLE \`file\``);
-    await queryRunner.query(`DROP TABLE \`expedition\``);
+    await queryRunner.query(`DROP TABLE \`admin_log\``);
     await queryRunner.query(`DROP TABLE \`admin_activity\``);
     await queryRunner.query(
       `DROP INDEX \`IDX_de87485f6489f5d0995f584195\` ON \`admin\``,
@@ -273,6 +301,8 @@ export class InitEntity1690359692069 implements MigrationInterface {
     );
     await queryRunner.query(`DROP TABLE \`product\``);
     await queryRunner.query(`DROP TABLE \`category\``);
+    await queryRunner.query(`DROP TABLE \`sub_category\``);
+    await queryRunner.query(`DROP TABLE \`sub_sub_category\``);
     await queryRunner.query(`DROP TABLE \`product_variant\``);
     await queryRunner.query(`DROP TABLE \`order_item\``);
     await queryRunner.query(

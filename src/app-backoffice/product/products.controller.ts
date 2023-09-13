@@ -11,6 +11,7 @@ import {
   Post,
   Put,
   Query,
+  Request,
   SerializeOptions,
   UploadedFile,
   UploadedFiles,
@@ -28,6 +29,8 @@ import { Product } from 'src/entities/product.entity';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { UpdateProductImgDto } from './dto/update-product-img.dto';
+import { AdminLogService } from '../admin-log/admin-log.service';
+import { UpdateProductStatusDto } from './dto/update-product-status.dto';
 
 @ApiTags('Products')
 @ApiBearerAuth()
@@ -37,7 +40,10 @@ import { UpdateProductImgDto } from './dto/update-product-img.dto';
   path: '/backoffice/products',
 })
 export class ProductsController {
-  constructor(private productService: ProductService) {}
+  constructor(
+    private productService: ProductService,
+    private adminLogService: AdminLogService,
+  ) {}
 
   @SerializeOptions({
     groups: ['admin', 'product'],
@@ -82,8 +88,15 @@ export class ProductsController {
   async create(
     @UploadedFiles() files: Express.Multer.File[],
     @Body() data: CreateProductDto,
+    @Request() req: any,
   ): Promise<Product> {
     data.imgs = files;
+    await this.adminLogService.createLog({
+      name: req.user.name,
+      action_type: 'create',
+      role: req.user.role.name,
+      action: `create -> product -> ${data.name}`,
+    });
     return await this.productService.create(data);
   }
 
@@ -95,8 +108,61 @@ export class ProductsController {
   async update(
     @Body() data: UpdateProductDto,
     @Param('id') id: number,
+    @Request() req: any,
   ): Promise<Product> {
+    const product: any = this.productService.findOne({ id });
+    await this.adminLogService.createLog({
+      name: req.user.name,
+      role: req.user.role.name,
+      action_type: 'update',
+      action: `update -> product -> ${data.name}`,
+      new: data,
+      old: {
+        sku: (await product).sku,
+        name: (await product).name,
+        price: (await product).price,
+        stock: (await product).stock,
+        width: (await product).width,
+        height: (await product).height,
+        length: (await product).length,
+        reward: [
+          (await product).reward.lvl1,
+          (await product).reward.lvl2,
+          (await product).reward.lvl3,
+          (await product).reward.lvl4,
+          (await product).reward.lvl5,
+        ],
+        weight: (await product).weight,
+        is_active: (await product).is_active,
+        category_id: (await product).category.id,
+        description: (await product).description,
+      },
+    });
     return await this.productService.update(data, id);
+  }
+
+  @SerializeOptions({
+    groups: ['admin'],
+  })
+  @HttpCode(HttpStatus.OK)
+  @Put('/status/:id')
+  async updateStatus(
+    @Param('id') id: number,
+    @Body() data: UpdateProductStatusDto,
+    @Request() req: any,
+  ): Promise<Product> {
+    const product: any = this.productService.findOne({ id });
+    await this.adminLogService.createLog({
+      name: req.user.name,
+      role: req.user.role.name,
+      action_type: 'update',
+      action: `update -> product status -> ${product.name}`,
+      new: { is_active: data.is_active },
+      old: {
+        is_active: product.is_active,
+      },
+    });
+    return await this.productService.updateStatus(data, id);
   }
 
   @SerializeOptions({
@@ -110,14 +176,29 @@ export class ProductsController {
     @UploadedFile() file: Express.Multer.File,
     @Body() data: UpdateProductImgDto,
     @Param('id') id: number,
+    @Request() req: any,
   ): Promise<Product> {
     data.img = file;
+    const product = this.productService.findOne({ id });
+    await this.adminLogService.createLog({
+      name: req.user.name,
+      action_type: 'update',
+      role: req.user.role.name,
+      action: `update -> image -> product -> ${(await product).name}`,
+    });
     return await this.productService.updateImage(id, data);
   }
 
   @HttpCode(HttpStatus.NO_CONTENT)
   @Delete(':id')
-  async remove(@Param('id') id: number) {
+  async remove(@Param('id') id: number, @Request() req: any) {
+    const product = this.productService.findOne({ id });
+    await this.adminLogService.createLog({
+      name: req.user.name,
+      role: req.user.role.name,
+      action_type: 'delete',
+      action: `delete -> product -> ${(await product).name}`,
+    });
     return await this.productService.remove(id);
   }
 }

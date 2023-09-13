@@ -10,6 +10,7 @@ import { ProductService } from '../product/prodcut.service';
 import { ProductVariantService } from '../product-variant/product-variant.service';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { CartInterface, CartSummaryInterface } from './cart.interface';
+import { FlashSaleService } from '../flash-sale/flash-sale.service';
 
 @Injectable()
 export class CartService {
@@ -18,6 +19,7 @@ export class CartService {
     private cartRepository: Repository<Cart>,
     private productService: ProductService,
     private productVariantService: ProductVariantService,
+    private flashSaleService: FlashSaleService,
   ) {}
 
   count(fields: EntityCondition<Cart>): Promise<NullableType<number>> {
@@ -27,9 +29,37 @@ export class CartService {
   }
 
   findOne(fields: EntityCondition<Cart>): Promise<NullableType<Cart>> {
-    return this.cartRepository.findOne({
-      where: fields,
-    });
+    const queryBuilder = this.cartRepository
+      .createQueryBuilder('cart')
+      .leftJoin('cart.product', 'product')
+      .leftJoin('cart.user', 'user')
+      .leftJoinAndSelect(
+        'cart.flash_sale',
+        'flash_sale',
+        'flash_sale.start < :now AND flash_sale.end > :now AND margin_stock > 0',
+        { now: new Date() },
+      );
+
+    for (const field in fields) {
+      if (fields.hasOwnProperty(field)) {
+        if (field == 'id') {
+          queryBuilder.andWhere(`cart.${field} = :${field}`, {
+            [field]: fields[field],
+          });
+        } else {
+          queryBuilder.andWhere(`${field}.id = :${field}`, {
+            [field]: fields[field].id,
+          });
+        }
+      }
+    }
+
+    const cart = queryBuilder.getOne();
+    return cart;
+
+    // return this.cartRepository.findOne({
+    //   where: fields,
+    // });
   }
 
   async getAll(
@@ -41,6 +71,7 @@ export class CartService {
       .createQueryBuilder('cart')
       .leftJoin('cart.product', 'product')
       .leftJoin('cart.variant', 'variant')
+      .leftJoin('cart.flash_sale', 'flash_sale')
       .where('cart.user_id = :user', { user: user.id });
 
     if (is_selected) carts.andWhere('is_checked = true');
@@ -54,7 +85,7 @@ export class CartService {
       'IF(variant.id, variant.stock, product.stock ) as stock',
       'IF(variant.id, variant.price, product.price ) as price',
       'cart.qty as qty',
-      'IF(variant.id, variant.price*cart.qty, product.price*cart.qty) as subtotal',
+      'IF(variant.id, variant.price*cart.qty,IF(flash_sale.id, flash_sale.discount_price*cart.qty, product.price*cart.qty)) as subtotal',
       'cart.note as note',
     ];
 
@@ -70,6 +101,28 @@ export class CartService {
       ]);
     }
 
+    const flashSaleSubquery = this.cartRepository
+      .createQueryBuilder('cart_sub')
+      .leftJoin('cart_sub.flash_sale', 'flash_sale_sub')
+      .select(
+        'CASE ' +
+          'WHEN flash_sale_sub.id IS NULL THEN NULL ' +
+          'ELSE JSON_OBJECT(' +
+          ' "id", flash_sale_sub.id,' +
+          ' "price", flash_sale_sub.price,' +
+          ' "discount", flash_sale_sub.discount,' +
+          ' "discount_price", flash_sale_sub.discount_price,' +
+          ' "margin_stock", flash_sale_sub.margin_stock,' +
+          ' "start", flash_sale_sub.start,' +
+          ' "end", flash_sale_sub.end' +
+          ')' +
+          'END',
+      )
+      .where('cart_sub.id = cart.id')
+      .getQuery();
+
+    select.push(`(${flashSaleSubquery}) as flash_sale`);
+
     return await carts.select(select).getRawMany();
   }
 
@@ -78,9 +131,10 @@ export class CartService {
       .createQueryBuilder('cart')
       .leftJoin('cart.product', 'product')
       .leftJoin('cart.variant', 'variant')
+      .leftJoin('cart.flash_sale', 'flash_sale')
       .where('cart.user_id = :user and is_checked = true', { user: user.id })
       .select([
-        'CAST(SUM(IF(variant.id, variant.price*cart.qty, product.price*cart.qty)) AS DECIMAL) as amount',
+        'CAST(SUM(IF(variant.id, variant.price * cart.qty, IF(flash_sale.id, flash_sale.discount_price*cart.qty, product.price*qty))) AS DECIMAL) as amount',
         'sum(IF(variant.id, variant.weight/1000*cart.qty, product.weight/1000*cart.qty)) as weight',
         'sum(IF(variant.id, variant.height*cart.qty, product.height*cart.qty)) as height',
         'sum(IF(variant.id, variant.width*cart.qty, product.width*cart.qty)) as width',
@@ -104,8 +158,12 @@ export class CartService {
     });
 
     if (!product) throw new BadRequestException('Product not found');
-
-    Object.assign(createCartDto, { user, product });
+    if (createCartDto.flash_sale_id) {
+      const flash_sale = await this.flashSaleService.findOne({
+        id: createCartDto.flash_sale_id,
+      });
+      Object.assign(createCartDto, { user, product, flash_sale });
+    } else Object.assign(createCartDto, { user, product });
     let stock = product.stock;
     const findOptions = { user: { id: user.id }, product: { id: product.id } };
 
@@ -131,12 +189,23 @@ export class CartService {
 
     const cart = await this.findOne(findOptions);
     if (cart) {
+      if (cart.flash_sale) {
+        if (cart.qty + createCartDto.qty > cart.flash_sale.margin_stock)
+          throw new BadRequestException(
+            `Kamu telah memasukkan ${cart.qty} barang ke dalam keranjang. Kamu tidak bisa menambah jumlah barang di keranjang karena telah melebihi batas pembelian.`,
+          );
+      }
+      if (cart.qty + createCartDto.qty > stock) {
+        throw new BadRequestException(
+          `Kamu telah memasukkan ${cart.qty} barang ke dalam keranjang. Kamu tidak bisa menambah jumlah barang di keranjang karena telah melebihi batas pembelian.`,
+        );
+      }
       Object.assign(createCartDto, { qty: cart.qty + createCartDto.qty });
       Object.assign(cart, createCartDto);
     }
 
     if (stock < createCartDto.qty)
-      throw new BadRequestException('Stock not available');
+      throw new BadRequestException(`Stock not available`);
 
     return this.cartRepository.save(cart ?? createCartDto);
   }

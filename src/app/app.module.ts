@@ -40,6 +40,7 @@ import { StoreModules } from 'src/app-store/module';
 import { WebhookModule } from 'src/webhook/webhook.module';
 import { ScheduleModule } from '@nestjs/schedule';
 import { TasksModule } from 'src/task/task.module';
+import { SocketModule } from 'src/socket/socket.module';
 
 @Module({
   imports: [
@@ -124,6 +125,7 @@ import { TasksModule } from 'src/task/task.module';
     AppCacheModule,
     FilesModule,
     SettingModule,
+    SocketModule,
   ],
   controllers: [AppController],
   providers: [

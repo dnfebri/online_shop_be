@@ -15,6 +15,10 @@ import { ProductVariantSeedModule } from './product-variant/product-variant-seed
 import { NotificationTemplateSeedModule } from './notification-template/notification-template-seed.module';
 
 import { PaymentSeedModule } from './payment/payment-seed.module';
+import { SubCategorySeedModule } from './sub-category/sub-category-seed.module';
+import { SubSubCategorySeedModule } from './sub-sub-category/sub-sub-category-seed.module';
+import { AddressSeedModule } from './address/address-seed.module';
+import { OrderSeedModule } from './order/order-seed.module';
 
 @Module({
   imports: [
@@ -23,8 +27,12 @@ import { PaymentSeedModule } from './payment/payment-seed.module';
     AdminSeedModule,
     UserSeedModule,
     CategorySeedModule,
+    SubCategorySeedModule,
+    SubSubCategorySeedModule,
     ProductSeedModule,
+    AddressSeedModule,
     ProductVariantSeedModule,
+    OrderSeedModule,
     ConfigModule.forRoot({
       isGlobal: true,
       load: [databaseConfig, appConfig],

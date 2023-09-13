@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { UserMembership } from 'src/entities/user-membership.entity';
-import { In, MoreThan, Not, Repository } from 'typeorm';
+import { In, MoreThanOrEqual, Not, Repository } from 'typeorm';
 import { User } from 'src/entities/user.entity';
 import { CreateMembershipDto } from './dto/create-membership.dto';
 import { MembershipStatus, OrderStatus, RewardStatus } from 'src/enums';
@@ -11,6 +11,7 @@ import { OrderItem } from 'src/entities/order-item.entity';
 import { UsersService } from '../user/users.service';
 import { ReferralService } from '../referral/referral.service';
 import { Order } from 'src/entities/order.entity';
+import { IInvoiceFromRewardsOrder } from 'src/shared/types/reward.type';
 
 @Injectable()
 export class MembershipService {
@@ -31,7 +32,7 @@ export class MembershipService {
   async eligible(auth: User): Promise<boolean> {
     const order = await this.orderRepository.findOne({
       where: {
-        amount: MoreThan(100000),
+        amount: MoreThanOrEqual(100000),
         status: OrderStatus.COMPLETED,
         user: { id: auth.id },
       },
@@ -148,6 +149,101 @@ export class MembershipService {
     return [data, count];
   }
 
+  async rewardsSales(
+    option: {
+      limit: number;
+      page: number;
+    },
+    auth: User,
+  ): Promise<[Reward[], number]> {
+    const { limit, page } = option;
+
+    const queryBuilder = this.rewardRepository
+      .createQueryBuilder('reward')
+      .where('reward.status NOT IN (:...status)', {
+        status: [RewardStatus.CANCELED, RewardStatus.NEW],
+      })
+      .andWhere('reward.user.id = :userId', { userId: auth.id })
+      .leftJoin('reward.order_item', 'order_item')
+      .leftJoin('order_item.order', 'order')
+      .addSelect([
+        'order_item.img',
+        'order_item.name',
+        'order_item.price',
+        'order_item.qty',
+      ])
+      .addSelect(['order.invoice'])
+      .addSelect(['user_referral.name'])
+      .leftJoin('reward.user_referral', 'user_referral');
+
+    const [data, count] = await queryBuilder
+      .skip((page - 1) * limit)
+      .take(limit)
+      .orderBy('reward.id', 'DESC')
+      .getManyAndCount();
+
+    return [data, count];
+  }
+
+  async rewardsOrder(
+    option: {
+      limit: number;
+      page: number;
+    },
+    auth: User,
+  ): Promise<[IInvoiceFromRewardsOrder[], number]> {
+    const queryBuilder = this.rewardRepository
+      .createQueryBuilder('reward')
+      .where('reward.status NOT IN (:...status)', {
+        status: [RewardStatus.CANCELED, RewardStatus.NEW],
+      })
+      .andWhere('reward.user.id = :userId', { userId: auth.id })
+      .leftJoin('reward.order_item', 'order_item')
+      .leftJoin('order_item.order', 'order')
+      .addSelect([
+        'order_item.img',
+        'order_item.name',
+        'order_item.price',
+        'order_item.qty',
+      ])
+      .addSelect(['order.invoice', 'order.status'])
+      .addSelect(['user_referral.name'])
+      .leftJoin('reward.user_referral', 'user_referral');
+
+    const [data, count] = await queryBuilder
+      .orderBy('reward.id', 'DESC')
+      .getManyAndCount();
+
+    const groupedData = {};
+    data.map((row) => {
+      const invoice = row.order_item.order.invoice;
+      if (!groupedData[invoice]) {
+        groupedData[invoice] = {
+          invoice: row.order_item.order.invoice,
+          name: row.user_referral.name,
+          level: row.level,
+          qty: row.order_item.qty,
+          price: row.order_item.price,
+          amount: row.amount,
+          status: row.order_item.order.status,
+        };
+      } else {
+        groupedData[invoice].qty += row.order_item.qty;
+        groupedData[invoice].price += row.order_item.price;
+        groupedData[invoice].amount += row.amount;
+      }
+    });
+    const invoiceFromReward: IInvoiceFromRewardsOrder[] =
+      Object.values(groupedData);
+
+    const { limit, page } = option;
+    const startIndex = (page - 1) * limit;
+    const endIndex = startIndex + limit;
+    const pagedData = invoiceFromReward.slice(startIndex, endIndex);
+
+    return [pagedData, count];
+  }
+
   async rewardItems(
     option: {
       limit: number;
@@ -193,6 +289,11 @@ export class MembershipService {
 
     if (!user) throw new BadRequestException('invalid user');
 
+    // const trx = await this.orderItemRepository
+    //   .createQueryBuilder('order_item')
+    //   .innerJoin('order_item.order', 'order')
+    //   .getRawMany();
+
     const { total, count } = await this.orderItemRepository
       .createQueryBuilder('order_item')
       .innerJoin('order_item.rewards', 'reward')
@@ -204,10 +305,53 @@ export class MembershipService {
       .addSelect('SUM(reward.amount) as total')
       .getRawOne();
 
-    const referralCount = await this.referralService.countNestedTree(user.id);
+    const queryBuilder = this.rewardRepository
+      .createQueryBuilder('reward')
+      .where('reward.status NOT IN (:...status)', {
+        status: [RewardStatus.CANCELED, RewardStatus.NEW],
+      })
+      .andWhere('reward.user.id = :userId', { userId: auth.id })
+      .leftJoin('reward.order_item', 'order_item')
+      .leftJoin('order_item.order', 'order')
+      .addSelect([
+        'order_item.img',
+        'order_item.name',
+        'order_item.price',
+        'order_item.qty',
+      ])
+      .addSelect(['order.invoice', 'order.status'])
+      .addSelect(['user_referral.name'])
+      .leftJoin('reward.user_referral', 'user_referral');
+
+    const [data] = await queryBuilder
+      .orderBy('reward.id', 'DESC')
+      .getManyAndCount();
+
+    const groupedData = {};
+    data.map((row) => {
+      const invoice = row.order_item.order.invoice;
+      if (!groupedData[invoice]) {
+        groupedData[invoice] = {
+          invoice: row.order_item.order.invoice,
+          name: row.user_referral.name,
+          level: row.level,
+          qty: row.order_item.qty,
+          price: row.order_item.price,
+          amount: row.amount,
+          status: row.order_item.order.status,
+        };
+      } else {
+        groupedData[invoice].qty += row.order_item.qty;
+        groupedData[invoice].price += row.order_item.price;
+        groupedData[invoice].amount += row.amount;
+      }
+    });
+    const invoiceFromReward: IInvoiceFromRewardsOrder[] =
+      Object.values(groupedData);
+    // const referralCount = await this.referralService.countNestedTree(user.id);
 
     return {
-      referral_count: Number(referralCount),
+      referral_count: Number(invoiceFromReward.length),
       reward_total: Number(count),
       reward_amount: Number(total),
     };

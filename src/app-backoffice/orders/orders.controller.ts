@@ -10,6 +10,7 @@ import {
   Post,
   Put,
   Query,
+  Request,
   SerializeOptions,
   UseGuards,
 } from '@nestjs/common';
@@ -21,6 +22,7 @@ import { InfinityPaginationResultType } from 'src/shared/types/infinity-paginati
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { OrderStatus } from 'src/enums';
+import { AdminLogService } from '../admin-log/admin-log.service';
 
 @ApiTags('Orders')
 @ApiBearerAuth()
@@ -31,7 +33,10 @@ import { OrderStatus } from 'src/enums';
 })
 @SerializeOptions({ groups: ['admin'] })
 export class OrdersController {
-  constructor(private ordersService: OrdersService) {}
+  constructor(
+    private ordersService: OrdersService,
+    private adminLogService: AdminLogService,
+  ) {}
 
   @Get()
   @HttpCode(HttpStatus.OK)
@@ -40,12 +45,14 @@ export class OrdersController {
   @ApiQuery({ name: 'user', required: false })
   @ApiQuery({ name: 'invoice', required: false })
   @ApiQuery({ name: 'status', required: false })
+  @ApiQuery({ name: 'created_at', required: false })
   async findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
     @Query('user') user: string,
     @Query('invoice') invoice: string,
     @Query('status') status: OrderStatus,
+    @Query('created_at') created_at: Date[],
   ): Promise<InfinityPaginationResultType<Order>> {
     if (limit > 50) {
       limit = 50;
@@ -58,15 +65,21 @@ export class OrdersController {
         user,
         invoice,
         status,
+        created_at,
       }),
       { page, limit },
     );
   }
 
   @HttpCode(HttpStatus.OK)
+  @ApiQuery({ name: 'condition', required: false, example: 'today' })
+  @ApiQuery({ name: 'date', required: false })
   @Get('/summary')
-  async summary() {
-    return await this.ordersService.summary();
+  async summary(
+    @Query('condition') condition: string,
+    @Query('date') date?: Date[],
+  ) {
+    return await this.ordersService.summary(condition, date);
   }
 
   @HttpCode(HttpStatus.OK)
@@ -90,13 +103,30 @@ export class OrdersController {
   async updateStatus(
     @Body('status') status: OrderStatus,
     @Param('id') id: number,
+    @Request() req: any,
   ): Promise<Order> {
+    const order = this.ordersService.findOne({ id });
+    await this.adminLogService.createLog({
+      name: req.user.name,
+      role: req.user.role.name,
+      action_type: 'update',
+      action: `update -> status -> order -> ${(await order).invoice}`,
+      new: { status: status },
+      old: { status: (await order).status },
+    });
     return await this.ordersService.updateStatus(id, status);
   }
 
   @HttpCode(HttpStatus.OK)
   @Post(':id/shipper')
-  async createShipperOrder(@Param('id') id: number) {
+  async createShipperOrder(@Param('id') id: number, @Request() req: any) {
+    const order = this.ordersService.findOne({ id });
+    await this.adminLogService.createLog({
+      name: req.user.name,
+      role: req.user.role.name,
+      action_type: 'create',
+      action: `create -> shipper -> order -> ${(await order).invoice}`,
+    });
     return await this.ordersService.createShipperOrder(id);
   }
 
