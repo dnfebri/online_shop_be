@@ -13,36 +13,36 @@ export class ProductVariantSeedService {
   async run() {
     const countProductVariant = await this.repository.count();
 
-    const reward = { lvl1: 5, lvl2: 4, lvl3: 3, lvl4: 2, lvl5: 1 };
+    const reward = { lvl1: 10, lvl2: 5, lvl3: 3, lvl4: 2, lvl5: 1 };
 
     if (!countProductVariant) {
       await this.repository.save(
         this.repository.create([
           {
-            sku: 'MG-P-250ML-001',
-            img: '/asset/250ml.jpg',
-            name: '250 ml',
-            price: 75000,
+            img: 'assets/products/Radiator Coolant product_1fef7n.webp',
+            sku: undefined,
+            name: 'Radiator Coolant 1 Liter',
             stock: 100,
-            weight: 500,
-            height: 7,
-            width: 7,
-            length: 7,
+            price: 55000,
+            weight: 1000,
+            height: 5,
+            width: 5,
+            length: 5,
             reward: reward,
-            product: { id: 1 },
+            product: { id: 21 },
           },
           {
-            img: '/asset/500ml.jpg',
-            sku: 'MG-P-500ML-001',
-            name: '500 ml',
-            price: 15000,
+            img: 'assets/products/Radiator Coolant 5 lt product_quli74.webp',
+            sku: undefined,
+            name: 'Radiator Coolant 5 Liter',
             stock: 100,
-            weight: 500,
-            height: 7,
-            width: 7,
-            length: 7,
+            price: 250000,
+            weight: 1000,
+            height: 10,
+            width: 10,
+            length: 10,
             reward: reward,
-            product: { id: 1 },
+            product: { id: 21 },
           },
         ]),
       );
