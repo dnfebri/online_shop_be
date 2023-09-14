@@ -25,7 +25,7 @@ export class TasksService {
   // }
 
   // @Cron('*/20 * * * * *', { name: 'update-order' })
-  @Cron(CronExpression.EVERY_MINUTE)
+  @Cron(CronExpression.EVERY_10_SECONDS)
   async handleOrderUpdate() {
     this.logger.debug('task: update order status RECEIVED -> COMPLETED');
     const queryRunner = this.datasource.createQueryRunner();
@@ -97,7 +97,7 @@ export class TasksService {
     payload: CreateBalanceDto,
     auth: User,
     queryRunner: QueryRunner,
-    user_balance: { id: number }[],
+    user_balance: { id: string; value: number }[],
   ): Promise<BalanceMutation> {
     //lock balance
     let before;
@@ -107,8 +107,8 @@ export class TasksService {
     });
 
     user_balance.map((user_balance) => {
-      if (auth.id == String(user_balance.id)) {
-        before = user_balance.id;
+      if (auth.id == user_balance.id) {
+        before = user_balance.value;
       }
     });
     let after: number;
@@ -136,7 +136,7 @@ export class TasksService {
     return balance;
   }
 
-  @Cron(CronExpression.EVERY_MINUTE, { name: 'disburse-reward' })
+  @Cron(CronExpression.EVERY_10_SECONDS, { name: 'disburse-reward' })
   async handleRewardUpdate() {
     this.logger.debug('task: update reward status PENDING -> DISBURSE');
     const queryRunner = this.datasource.createQueryRunner();
@@ -171,7 +171,7 @@ export class TasksService {
           lock: { mode: 'pessimistic_write' },
         });
 
-        let balance;
+        let balance: any[] = [];
 
         await Promise.all(
           rewards.map(async (reward: Reward) => {
@@ -179,19 +179,28 @@ export class TasksService {
             reward.status = RewardStatus.DISBURSE;
             await queryRunner.manager.save(reward);
 
-            if (`${reward.user.id}` in balance) {
-              console.log('id', balance.id);
-              console.log('value', balance.value);
-            }
+            const matchingObjects = balance.filter(
+              (obj: any) => obj.id == reward.user.id,
+            );
+            console.log(`${reward.id}`, matchingObjects);
 
-            balance = {
-              ...balance,
-              id: reward.user.id,
-              value:
-                `${reward.user.id}` in balance
-                  ? balance[reward.user.id] + reward.amount
-                  : reward.user.balance,
-            };
+            if (matchingObjects.length > 0) {
+              balance = balance.map((obj) =>
+                obj.id === reward.user.id
+                  ? {
+                      id: reward.user.id,
+                      value: obj.value + obj.amount,
+                      amount: reward.amount,
+                    }
+                  : obj,
+              );
+            } else {
+              balance.push({
+                id: reward.user.id,
+                value: reward.user.balance,
+                amount: reward.amount,
+              });
+            }
 
             const reference = '#RWRD-' + reward.id;
             await this.mutation(
