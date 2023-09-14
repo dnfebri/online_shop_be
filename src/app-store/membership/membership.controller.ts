@@ -50,7 +50,7 @@ export class MembershipController {
 
   @Get('top-membership')
   async topMembership() {
-    return okTransform(await this.rewardService.getTopAffiliat());
+    return okTransform(await this.rewardService.getTopAffiliate());
   }
 
   @Post('/')

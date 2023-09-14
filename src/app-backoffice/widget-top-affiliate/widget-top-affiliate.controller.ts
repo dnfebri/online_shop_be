@@ -8,14 +8,27 @@ import {
   ParseIntPipe,
   Post,
   Query,
+  SerializeOptions,
+  UseGuards,
 } from '@nestjs/common';
 import { WidgetTopAffiliateService } from './widget-top-affiliate.service';
 import { CreateWdigetTopAffiliateDTO } from './create-widget-top-affiliate.dto';
 import { WidgetTopAffiliate } from 'src/entities/widget-top-affiliate.entity';
-import { ApiQuery } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
+import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 
+@ApiBearerAuth()
+@ApiTags('Widget Top Affiliate')
+@UseGuards(AuthAdminGuard)
+@Controller({
+  path: '/backoffice/widget-top-affiliate',
+  version: '1',
+})
+@SerializeOptions({
+  groups: ['admin'],
+})
 @Controller('widget-top-affiliate')
 export class WidgetTopAffiliateController {
   constructor(private widgetTopAffiliateService: WidgetTopAffiliateService) {}

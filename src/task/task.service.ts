@@ -1,10 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { RewardService } from 'src/app-backoffice/reward/reward.service';
 import { BalanceService } from 'src/app-store/balance/balance.service';
 import { OrderItem } from 'src/entities/order-item.entity';
 import { Order } from 'src/entities/order.entity';
 import { Reward } from 'src/entities/reward.entity';
 import { BalanceType, OrderStatus, RewardStatus } from 'src/enums';
+import { SocketService } from 'src/socket/socket.service';
 import { DataSource, LessThan } from 'typeorm';
 
 @Injectable()
@@ -12,6 +14,8 @@ export class TasksService {
   constructor(
     private datasource: DataSource,
     private readonly balanceService: BalanceService,
+    private readonly rewardService: RewardService,
+    private readonly notificationGateway: SocketService,
   ) {}
 
   private readonly logger = new Logger(TasksService.name);
@@ -146,6 +150,10 @@ export class TasksService {
         );
 
         await queryRunner.commitTransaction();
+
+        const top_ten = this.rewardService.getTopAffiliate();
+        console.log(top_ten);
+
         this.logger.log(rewards.length + ' data updated');
       } catch (error) {
         await queryRunner.rollbackTransaction();

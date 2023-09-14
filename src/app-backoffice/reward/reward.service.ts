@@ -56,7 +56,7 @@ export class RewardService {
     });
   }
 
-  async getTopAffiliat() {
+  async getTopAffiliate() {
     return this.rewardRepository
       .createQueryBuilder('reward')
       .select('user.id', 'user_id')

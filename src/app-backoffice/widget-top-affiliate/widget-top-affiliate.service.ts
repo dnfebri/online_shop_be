@@ -1,7 +1,7 @@
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { WidgetTopAffiliate } from 'src/entities/widget-top-affiliate.entity';
-import { Repository } from 'typeorm';
+import { LessThanOrEqual, MoreThan, Repository } from 'typeorm';
 import { CreateWdigetTopAffiliateDTO } from './create-widget-top-affiliate.dto';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
 
@@ -26,6 +26,30 @@ export class WidgetTopAffiliateService {
       return await this.topAffiliateRepository.save(
         this.topAffiliateRepository.create(data),
       );
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
+
+  async findThisPeriode() {
+    try {
+      return await this.topAffiliateRepository.findOne({
+        where: {
+          start: LessThanOrEqual(new Date()),
+          end: MoreThan(new Date()),
+        },
+      });
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
+
+  async updateTopAffiliate(payload: any) {
+    try {
+      const thisPeriode = await this.findThisPeriode();
+      if (!thisPeriode) throw new InternalServerErrorException();
+      thisPeriode.top_ten.push(payload);
+      return thisPeriode.save();
     } catch (error) {
       throw new InternalServerErrorException();
     }
