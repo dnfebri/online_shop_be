@@ -25,7 +25,7 @@ export class TasksService {
   // }
 
   // @Cron('*/20 * * * * *', { name: 'update-order' })
-  @Cron(CronExpression.EVERY_10_SECONDS)
+  @Cron(CronExpression.EVERY_MINUTE)
   async handleOrderUpdate() {
     this.logger.debug('task: update order status RECEIVED -> COMPLETED');
     const queryRunner = this.datasource.createQueryRunner();
@@ -136,7 +136,7 @@ export class TasksService {
     return balance;
   }
 
-  @Cron(CronExpression.EVERY_10_SECONDS, { name: 'disburse-reward' })
+  @Cron(CronExpression.EVERY_MINUTE, { name: 'disburse-reward' })
   async handleRewardUpdate() {
     this.logger.debug('task: update reward status PENDING -> DISBURSE');
     const queryRunner = this.datasource.createQueryRunner();
