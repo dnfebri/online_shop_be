@@ -4,6 +4,7 @@ import { BalanceService } from 'src/app-store/balance/balance.service';
 import { OrderItem } from 'src/entities/order-item.entity';
 import { Order } from 'src/entities/order.entity';
 import { Reward } from 'src/entities/reward.entity';
+import { User } from 'src/entities/user.entity';
 import { BalanceType, OrderStatus, RewardStatus } from 'src/enums';
 import { DataSource, LessThan } from 'typeorm';
 
@@ -142,10 +143,10 @@ export class TasksService {
               reward.user,
               queryRunner,
             );
+            await queryRunner.commitTransaction();
           }),
         );
 
-        await queryRunner.commitTransaction();
         this.logger.log(rewards.length + ' data updated');
       } catch (error) {
         await queryRunner.rollbackTransaction();
