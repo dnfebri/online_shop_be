@@ -143,7 +143,7 @@ export class TasksService {
   async widgetTopAffiliate() {
     const top_ten = await this.rewardService.getTopAffiliate();
 
-    this.widgeTopAffiliateService.updateTopAffiliate(top_ten);
+    await this.widgeTopAffiliateService.updateTopAffiliate(top_ten);
     this.notificationGateway.server.emit('TopAffiliate', {
       data: top_ten,
     });
