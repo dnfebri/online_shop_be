@@ -1,4 +1,8 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import {
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { WidgetTopAffiliate } from 'src/entities/widget-top-affiliate.entity';
 import { LessThanOrEqual, MoreThan, Repository } from 'typeorm';
@@ -27,7 +31,7 @@ export class WidgetTopAffiliateService {
         this.topAffiliateRepository.create(data),
       );
     } catch (error) {
-      throw new InternalServerErrorException();
+      throw new NotFoundException();
     }
   }
 
@@ -40,7 +44,7 @@ export class WidgetTopAffiliateService {
         },
       });
     } catch (error) {
-      throw new InternalServerErrorException();
+      console.log(error);
     }
   }
 
@@ -48,7 +52,7 @@ export class WidgetTopAffiliateService {
     try {
       const thisPeriode = await this.findThisPeriode();
       if (!thisPeriode) throw new InternalServerErrorException();
-      thisPeriode.top_ten.push(payload);
+      thisPeriode.top_ten = payload;
       return thisPeriode.save();
     } catch (error) {
       throw new InternalServerErrorException();
