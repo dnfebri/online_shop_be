@@ -6,11 +6,13 @@ import { OrdersService } from './orders.service';
 import { OrderLog } from 'src/entities/order-log.entity';
 import { BalanceModule } from '../balance/balance.module';
 import { OrderShipping } from 'src/entities/order-shipping.entity';
+import { AdminLogModule } from '../admin-log/admin-log.module';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([Order, OrderLog, OrderShipping]),
     BalanceModule,
+    AdminLogModule,
   ],
   controllers: [OrdersController],
   providers: [OrdersService],

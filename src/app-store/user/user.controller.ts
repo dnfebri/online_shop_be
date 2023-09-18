@@ -23,6 +23,34 @@ import { AuthUserGuard } from 'src/shared/guards/auth.guard';
 export class UserController {
   constructor(private readonly usersService: UsersService) {}
 
+  // @Get('ip')
+  // getClientIp2(@Req() request: Request) {
+  //   const ipAddress = request.headers['x-forwarded-for'];
+  //   return { ipAddress };
+  // }
+
+  @Post('ip')
+  @ApiBody({
+    schema: {
+      properties: {
+        ip_address: {
+          type: 'string',
+          example: '192.168.1.121',
+        },
+        id: {
+          type: 'string',
+          example: 'user_id-192kj89',
+        },
+      },
+    },
+  })
+  async postIpAddress(
+    @Body('ip_address') ip_address: string,
+    @Body('id') id: string,
+  ) {
+    await this.usersService.createIpAddres(ip_address, id);
+  }
+
   @Post('referral/check')
   @ApiBody({
     schema: {
@@ -73,6 +101,7 @@ export class UserController {
     return okTransform(
       await this.usersService.update(user.id, {
         referral_code,
+        referral_edit: true,
       }),
     );
   }

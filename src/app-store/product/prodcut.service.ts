@@ -18,6 +18,9 @@ export class ProductService {
   findOne(fields: EntityCondition<Product>): Promise<NullableType<Product>> {
     return this.productRepository.findOne({
       where: fields,
+      relations: {
+        flash_sale: true,
+      },
     });
   }
 
@@ -26,6 +29,14 @@ export class ProductService {
       .createQueryBuilder('product')
       .leftJoinAndSelect('product.variants', 'variants')
       .leftJoinAndSelect('product.category', 'category')
+      .leftJoinAndSelect('product.sub_category', 'sub_category')
+      .leftJoinAndSelect('product.sub_sub_category', 'sub_sub_category')
+      .leftJoinAndSelect(
+        'product.flash_sale',
+        'flash_sale',
+        'flash_sale.start < :now AND flash_sale.end > :now AND margin_stock > 0',
+        { now: new Date() },
+      )
       .where('product.slug = :slug', { slug: slug })
       .getOne();
 
@@ -33,9 +44,9 @@ export class ProductService {
       throw new BadRequestException('Product not found');
     }
 
-    const categories = await this.categoryService.rootTree(product.category.id);
+    // const categories = await this.categoryService.rootTree(product.category.id);
 
-    Object.assign(product, { categories });
+    // Object.assign(product, { categories });
 
     return product;
   }
@@ -49,6 +60,12 @@ export class ProductService {
     const product = this.productRepository
       .createQueryBuilder('product')
       .where('product.is_active = 1')
+      .leftJoinAndSelect(
+        'product.flash_sale',
+        'flash_sale',
+        'flash_sale.start < :now AND flash_sale.end > :now AND margin_stock > 0',
+        { now: new Date() },
+      )
       .select([
         'product.id',
         'product.slug',
@@ -56,32 +73,57 @@ export class ProductService {
         'product.name',
         'product.stock',
         'product.price',
+        'flash_sale.id',
+        'flash_sale.start',
+        'flash_sale.end',
+        'flash_sale.price',
+        'flash_sale.discount_price',
+        'flash_sale.discount',
+        'flash_sale.margin_stock',
       ])
       .skip((page - 1) * limit)
       .take(limit);
 
     if (filter.search) {
-      const keywords = filter.search.replace(/[^0-9a-zA-Z ]/g, '').split(' ');
+      // const keywords = filter.search.replace(/[^0-9a-zA-Z ]/g, '').split(' ');
 
-      if (keywords.length > 1) {
-        keywords.forEach((keyword: string) => {
-          product.andWhere('product.name REGEXP :keyword', {
-            keyword: `\\b${keyword}\\b`,
-          });
-        });
-      } else {
-        product.andWhere('product.name LIKE :keyword', {
-          keyword: `%${filter.search}%`,
-        });
-      }
+      // if (keywords.length > 1) {
+      //   keywords.forEach((keyword: string) => {
+      //     product.andWhere('product.name REGEXP :keyword', {
+      //       keyword: `\\b${keyword}\\b`,
+      //     });
+      //   });
+      // } else {
+      // }
+      product.andWhere('product.name LIKE :keyword', {
+        keyword: `%${filter.search}%`,
+      });
     }
 
-    if (filter.ct) {
-      const categoryIds = (
-        await this.categoryService.nestedTree(filter.ct)
-      ).map((res) => res.id);
-      product.andWhere('product.category_id IN (:...categoryIds)', {
-        categoryIds: categoryIds,
+    // if (filter.category_id) {
+    //   const categoryIds = (
+    //     await this.categoryService.nestedTree(filter.category_id)
+    //   ).map((res) => res.id);
+    //   product.andWhere('product.category_id IN (:...categoryIds)', {
+    //     categoryIds: categoryIds,
+    //   });
+    // }
+
+    if (filter.category_id) {
+      product.andWhere('product.category_id = :category_id', {
+        category_id: filter.category_id,
+      });
+    }
+
+    if (filter.sub_category_id) {
+      product.andWhere('product.sub_category_id = :sub_category_id', {
+        sub_category_id: filter.sub_category_id,
+      });
+    }
+
+    if (filter.sub_sub_category_id) {
+      product.andWhere('product.sub_sub_category_id = :sub_sub_category_id', {
+        sub_sub_category_id: filter.sub_sub_category_id,
       });
     }
 

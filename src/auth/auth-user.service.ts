@@ -5,6 +5,7 @@ import {
   Inject,
   Injectable,
   UnauthorizedException,
+  NotAcceptableException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { User } from '../entities/user.entity';
@@ -36,6 +37,7 @@ import { EasywaService } from 'src/vendor/easywa/easywa.service';
 import { AuthUserLoginDto } from './dto/auth-user-login.dto';
 import { compare } from 'src/shared/utils/hash';
 import { FileService } from 'src/core/file/file.service';
+import { CustomStatusException } from 'src/shared/exceptions/custom.exception';
 
 @Injectable()
 export class AuthUserService {
@@ -68,8 +70,20 @@ export class AuthUserService {
         phone: 'Phone is not registered in whatsapp',
       });
     }
+
+    const userExistNew = await this.usersService.findOne({ phone: dto.phone });
+    if (userExistNew) {
+      switch (userExistNew.status) {
+        case UserStatus.NEW:
+          throw new CustomStatusException(`User is not active yet`, 406);
+        case UserStatus.ACTIVE:
+          throw new CustomStatusException(`User already exist`, 409);
+      }
+    }
+
     const user = await this.usersService.create({
       ...dto,
+      email: null,
       status: UserStatus.NEW,
     });
 
@@ -100,7 +114,10 @@ export class AuthUserService {
     return user.hash;
   }
 
-  async confirmation(hash: string, passcode: string): Promise<void> {
+  async confirmation(
+    hash: string,
+    passcode: string,
+  ): Promise<{ token: string }> {
     const isSessionValid = await this.cacheService.get(
       this.getOTPCacheKey(hash),
     );
@@ -145,10 +162,25 @@ export class AuthUserService {
     // Remove OTP session
     await this.cacheService.remove(this.getOTPCacheKey(hash));
     // Notify user has been activate account
+
+    const token = this.jwtService.sign({
+      id: user.id,
+      access: 'user',
+    });
+
+    await this.cacheService.set(
+      formatString(CACHE_KEY_AUTH.SESSION, user.id),
+      true,
+      parseTimeToSeconds(this.config.sessionExpires ?? '1h'),
+    );
+
     this.eventEmitter.emit(
       AUTH_EVENT.AUTH_VERIFIED,
-      new UserVerifiedEvent(user),
+      new UserVerifiedEvent(user, token),
     );
+    return {
+      token: token,
+    };
   }
 
   async confirmationResendOTP(hash: string) {
@@ -191,6 +223,47 @@ export class AuthUserService {
     return user.hash;
   }
 
+  async reconfirmation(phone: string): Promise<string> {
+    const user = await this.usersService.findOne({
+      phone,
+    });
+
+    if (!user) {
+      throw new ErrorException(
+        {
+          phone: 'phoneNotExists',
+        },
+        HttpStatus.UNPROCESSABLE_ENTITY,
+      );
+    }
+
+    const secret = generateSecret();
+    user.hash = generateHash();
+    user.otp.otp_counter = Number(user.otp.otp_counter) + 1;
+    user.otp.otp_secret = secret;
+    await user.save();
+    const passcode = Hotp.generatePasscode(
+      {
+        counter: user.otp.otp_counter,
+        secret,
+      },
+      this.OTPConfig,
+    );
+
+    await this.cacheService.set(
+      this.getOTPCacheKey(user.hash),
+      1,
+      this.config.otpExpires,
+    );
+
+    this.eventEmitter.emit(
+      AUTH_EVENT.AUTH_REGISTERED,
+      new UserResetPasswordEvent(user, passcode),
+    );
+
+    return user.hash;
+  }
+
   async validateLogin(
     loginDto: AuthUserLoginDto,
   ): Promise<LoginResponseType<User>> {
@@ -230,9 +303,7 @@ export class AuthUserService {
     switch (user.status) {
       case UserStatus.NEW:
         await user.save();
-        throw new ForbiddenException(
-          `User is not active yet, forgot password to activated`,
-        );
+        throw new NotAcceptableException(`User is not active yet`);
       case UserStatus.INACTIVE:
         throw new ForbiddenException(
           `User is inactive, please contact administrator for activation`,
@@ -459,6 +530,11 @@ export class AuthUserService {
 
     if (!user) {
       throw new UnauthorizedException('Data is invalid');
+    }
+
+    const isMatchPassword = compare(password, user.password);
+    if (isMatchPassword) {
+      throw new ForbiddenException('Password ini telah digunakan sebelumnya');
     }
 
     try {

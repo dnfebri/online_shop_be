@@ -13,6 +13,9 @@ import { Product } from 'src/entities/product.entity';
 import { FileService } from 'src/core/file/file.service';
 import { CategoriesService } from '../categories/categories.service';
 import { UpdateProductImgDto } from './dto/update-product-img.dto';
+import { SubCategoryService } from '../sub-category/sub-category.service';
+import { SubSubCategoryService } from '../sub-sub-category/sub-sub-category.service';
+import { UpdateProductStatusDto } from './dto/update-product-status.dto';
 
 @Injectable()
 export class ProductService {
@@ -21,6 +24,8 @@ export class ProductService {
     private productRepository: Repository<Product>,
     private fileService: FileService,
     private categoryService: CategoriesService,
+    private subCategoryService: SubCategoryService,
+    private subSubCategoryService: SubSubCategoryService,
   ) {}
 
   async findManyWithPagination(
@@ -38,6 +43,8 @@ export class ProductService {
       relations: {
         variants: true,
         category: true,
+        sub_category: true,
+        sub_sub_category: true,
       },
     });
     if (!product) {
@@ -52,6 +59,12 @@ export class ProductService {
     }
     const category = await this.categoryService.findOne({
       id: payload.category_id,
+    });
+    const sub_category = await this.subCategoryService.findOne({
+      id: payload.sub_category_id,
+    });
+    const sub_sub_category = await this.subSubCategoryService.findOne({
+      id: payload.sub_sub_category_id,
     });
     const imagePaths = await Promise.all(
       payload.imgs.map(
@@ -72,9 +85,20 @@ export class ProductService {
         ...payload,
         imgs: imagePaths,
         category,
+        sub_category,
+        sub_sub_category,
         reward,
       }),
     );
+  }
+
+  async updateStatus(
+    data: UpdateProductStatusDto,
+    id: number,
+  ): Promise<Product> {
+    const product = await this.findOne({ id });
+    Object.assign(product, { is_active: data.is_active });
+    return await this.productRepository.save(product);
   }
 
   async update(payload: UpdateProductDto, id: number): Promise<Product> {
@@ -88,6 +112,7 @@ export class ProductService {
       description: payload.description,
       stock: payload.stock,
       weight: payload.weight,
+      price: payload.price,
       height: payload.height,
       length: payload.length,
       is_active: payload.is_active,
@@ -96,6 +121,16 @@ export class ProductService {
     if (payload.category_id) {
       product.category = await this.categoryService.findOne({
         id: payload.category_id,
+      });
+    }
+    if (payload.sub_category_id) {
+      product.sub_category = await this.subCategoryService.findOne({
+        id: payload.sub_category_id,
+      });
+    }
+    if (payload.sub_sub_category_id) {
+      product.sub_sub_category = await this.subSubCategoryService.findOne({
+        id: payload.sub_sub_category_id,
       });
     }
 

@@ -8,6 +8,8 @@ import { BalanceModule } from '../balance/balance.module';
 import { AddressModule } from '../address/address.module';
 import { PaymentModule } from '../payment/payment.module';
 import { ReferralModule } from '../referral/referral.module';
+import { OrderModule } from '../order/order.module';
+import { SocketModule } from 'src/socket/socket.module';
 
 @Module({
   imports: [
@@ -18,6 +20,8 @@ import { ReferralModule } from '../referral/referral.module';
     AddressModule,
     PaymentModule,
     ReferralModule,
+    OrderModule,
+    SocketModule,
   ],
   controllers: [CheckoutController],
   providers: [CheckoutService],

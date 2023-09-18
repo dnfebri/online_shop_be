@@ -1,5 +1,4 @@
 import {
-  ConflictException,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
@@ -20,11 +19,11 @@ export class CategoriesService {
   ) {}
 
   async create(data: CreateCategoryDto): Promise<Category> {
-    if (data.parent_id) {
-      data.parent = await this.findOne({
-        id: data.parent_id,
-      });
-    }
+    // if (data.parent_id) {
+    //   data.parent = await this.findOne({
+    //     id: data.parent_id,
+    //   });
+    // }
     return await this.categoriesRepository.save(
       this.categoriesRepository.create(data),
     );
@@ -39,15 +38,23 @@ export class CategoriesService {
       .getMany();
   }
 
+  async findAll() {
+    try {
+      return await this.categoriesRepository.find();
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
+
   async findManyWithPagination(
     paginationOptions: IPaginationOptions,
   ): Promise<Category[]> {
     try {
       return await this.categoriesRepository.find({
-        relations: {
-          parent: true,
-        },
-        select: { parent: { id: true, name: true } },
+        // relations: {
+        //   parent: true,
+        // },
+        // select: { parent: { id: true, name: true } },
         skip: (paginationOptions.page - 1) * paginationOptions.limit,
         take: paginationOptions.limit,
       });
@@ -59,10 +66,10 @@ export class CategoriesService {
   async findOne(condition: EntityCondition<Category>): Promise<Category> {
     const category = await this.categoriesRepository.findOne({
       where: condition,
-      select: { parent: { id: true, name: true } },
-      relations: {
-        parent: true,
-      },
+      // select: { parent: { id: true, name: true } },
+      // relations: {
+      //   parent: true,
+      // },
     });
     if (!category) {
       throw new NotFoundException('Cant find category');
@@ -75,14 +82,14 @@ export class CategoriesService {
       id,
     });
     category.name = data.name;
-    if (data.parent_id) {
-      if (data.parent_id === category.id) {
-        throw new ConflictException('Category have same id');
-      }
-      category.parent = await this.findOne({
-        id: data.parent_id,
-      });
-    }
+    // if (data.parent_id) {
+    //   if (data.parent_id === category.id) {
+    //     throw new ConflictException('Category have same id');
+    //   }
+    //   category.parent = await this.findOne({
+    //     id: data.parent_id,
+    //   });
+    // }
     return await category.save();
   }
 

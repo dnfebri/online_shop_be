@@ -53,6 +53,7 @@ export class AuthAdminService {
 
     const token = this.jwtService.sign({
       id: user.id,
+      name: user.name,
       email: user.email,
       access: 'admin',
       role: {

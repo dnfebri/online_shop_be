@@ -3,12 +3,14 @@ import {
   Column,
   Entity,
   JoinColumn,
+  ManyToOne,
   OneToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
 import { Order } from './order.entity';
 import { PaymentStatus } from 'src/enums';
 import { Expose } from 'class-transformer';
+import { Payment } from './payment.entity';
 
 @Entity()
 export class OrderPayment extends EntityHelper {
@@ -47,4 +49,8 @@ export class OrderPayment extends EntityHelper {
   @OneToOne(() => Order, (order) => order.payment, { nullable: false })
   @JoinColumn()
   order: Order;
+
+  @ManyToOne(() => Payment)
+  @JoinColumn({ name: 'code', referencedColumnName: 'code' })
+  payment: Payment;
 }
