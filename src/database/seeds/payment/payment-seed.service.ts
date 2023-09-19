@@ -724,7 +724,7 @@ export class PaymentSeedService {
                       'Pilih Nomor Rekening BSI Anda',
                       'Pilih menu "Institusi"',
                       'Masukkan nama institusi Xendit (kode 9347)',
-                      'Masukkan Nomor Virtual Account [ACOOUNT_NUMBER]',
+                      'Masukkan Nomor Virtual Account [ACCOUNT_NUMBER]',
                       'Konfirmasi detail transaksi anda',
                       'Masukkan otentikasi transaksi/token',
                     ],
