@@ -23,9 +23,9 @@ export class AdminSeedService {
       });
       await this.repository.save(
         this.repository.create({
-          name: 'Admin',
-          email: 'admin@admin.com',
-          password: 'P@ssw0rd',
+          name: 'Super Admin',
+          email: 'super@magnercare.com',
+          password: '8J5DFAuFP89H0MAuF1GGWP',
           role,
         }),
       );

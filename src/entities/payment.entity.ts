@@ -39,7 +39,7 @@ export class Payment extends EntityHelper {
   max_amount: number;
 
   @Column('json', { nullable: true })
-  how_to_pay: string[];
+  how_to_pay: any[];
 
   @Expose({ groups: ['admin'] })
   @Column({
