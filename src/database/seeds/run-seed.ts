@@ -15,8 +15,6 @@ const runSeed = async () => {
   // await app.get(UserSeedService).run();
 
   await app.get(AdminSeedService).run();
-  await app.get(NotificationTemplateUserSeedService).run();
-  await app.get(PaymentSeedService).run();
 
   await app.get(CategorySeedService).run();
   await app.get(SubCategorySeedService).run();

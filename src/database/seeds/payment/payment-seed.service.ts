@@ -364,6 +364,99 @@ export class PaymentSeedService {
             group: PaymentGroup.VIRTUAL_ACCOUNT,
             name: 'Bank Negara Indonesia',
             code: 'BNI',
+            how_to_pay: [
+              {
+                name: 'ATM',
+                header: [
+                  {
+                    name: 'Temukan ATM Terdekat',
+                    content: [
+                      'Masukkan kartu ATM anda',
+                      'Pilih bahasa',
+                      'Masukkan PIN ATM anda',
+                    ],
+                  },
+                  {
+                    name: 'Detail Pembayaran',
+                    content: [
+                      'Pilih "Menu Lainnya"',
+                      'Pilih "Transfer"',
+                      'Pilih jenis rekening yang akan anda gunakan (contoh: "Dari Rekening Tabungan")',
+                      'Pilih "Virtual Account Billing""',
+                      'Masukkan Nomor Virtual Account anda [ACCOUNT_NUMBER]',
+                      'Tagihan yang harus dibayarkan akan muncul pada layar konfirmasi',
+                      'Konfirmasi, apabila telah sesuai, lanjutkan transaksi',
+                    ],
+                  },
+                  {
+                    name: 'Transaksi Berhasil',
+                    content: [
+                      'Transaksi Anda telah selesai',
+                      'Setelah transaksi anda selesai, invoice ini akan diupdate secara otomatis. Proses ini mungkin memakan waktu hingga 5 menit',
+                    ],
+                  },
+                ],
+              },
+              {
+                name: 'IBANKING',
+                header: [
+                  {
+                    name: 'Masuk Ke Akun Anda',
+                    content: [
+                      'Buka situs https://ibank.bni.co.id',
+                      'Masukkan User ID dan Password',
+                    ],
+                  },
+                  {
+                    name: 'Detail Pembayaran',
+                    content: [
+                      'Pilih menu "Transfer"',
+                      'Pilih menu "Virtual Account Billing"',
+                      'Masukkan Nomor Virtual Account [ACCOUNT_NUMBER]',
+                      'Lalu pilih rekening debet yang akan digunakan. Kemudian tekan "Lanjut"',
+                      'Tagihan yang harus dibayarkan akan muncul pada layar konfirmasi',
+                      'Masukkan Kode Otentikasi Token',
+                    ],
+                  },
+                  {
+                    name: 'Transaksi Berhasil',
+                    content: [
+                      'Transaksi Anda telah selesai',
+                      'Setelah transaksi anda selesai, invoice ini akan diupdate secara otomatis. Proses ini mungkin memakan waktu hingga 5 menit',
+                    ],
+                  },
+                ],
+              },
+              {
+                name: 'MBANKING',
+                header: [
+                  {
+                    name: 'Masuk Ke Akun Anda',
+                    content: [
+                      'Akses BNI Mobile Banking melalui handphone',
+                      'Masukkan User ID dan Password',
+                      'Pilih menu "Transfer"',
+                    ],
+                  },
+                  {
+                    name: 'Detail Pembayaran',
+                    content: [
+                      'Pilih menu "Virtual Account Billing", lalu pilih rekening debet',
+                      'Masukkan Nomor Virtual Account anda [ACCOUNT_NUMBER] pada menu "Input Baru"',
+                      'Tagihan yang harus dibayarkan akan muncul pada layar konfirmasi',
+                      'Konfirmasi transaksi dan masukkan Password Transaksi',
+                    ],
+                  },
+                  {
+                    name: 'Transaksi Berhasil',
+                    content: [
+                      'Transaksi Anda telah selesai',
+                      'Setelah transaksi anda selesai, invoice ini akan diupdate secara otomatis. Proses ini mungkin memakan waktu hingga 5 menit',
+                    ],
+                  },
+                ],
+              },
+            ],
             fee_flat: 4500,
             fee_percentage: 0,
             min_amount: 10000,
@@ -374,6 +467,92 @@ export class PaymentSeedService {
             group: PaymentGroup.VIRTUAL_ACCOUNT,
             name: 'Bank CIMB',
             code: 'CIMB',
+            how_to_pay: [
+              {
+                name: 'ATM',
+                header: [
+                  {
+                    name: 'Temukan ATM Terdekat',
+                    content: [
+                      'Masukkan kartu ATM anda',
+                      'Pilih bahasa',
+                      'Masukkan PIN ATM anda',
+                    ],
+                  },
+                  {
+                    name: 'Detail Pembayaran',
+                    content: [
+                      'Pilih menu "Transfer" dan lalu pilih "Other CIMB Niaga"',
+                      'Masukkan Nomor Virtual Account [ACCOUNT_NUMBER] pada menu "Input New"',
+                      'Masukkan nominal yang harus dibayarkan',
+                      'Konfirmasi transaksi dan masukkan Password Transaksi',
+                    ],
+                  },
+                  {
+                    name: 'Transaksi Berhasil',
+                    content: [
+                      'Transaksi Anda telah selesai',
+                      'Setelah transaksi anda selesai, invoice ini akan diupdate secara otomatis. Proses ini mungkin memakan waktu hingga 5 menit',
+                    ],
+                  },
+                ],
+              },
+              {
+                name: 'IBANKING',
+                header: [
+                  {
+                    name: 'Masuk Ke Akun Anda',
+                    content: [
+                      'Buka situs https://www.octoclicks.co.id/login',
+                      'Masukkan User ID dan Password',
+                    ],
+                  },
+                  {
+                    name: 'Detail Pembayaran',
+                    content: [
+                      'Pilih menu "Transfer" dan lalu pilih "Other CIMB Niaga"',
+                      'Masukkan Nomor Virtual Account [ACCOUNT_NUMBER] pada menu "Input New"',
+                      'Masukkan nominal yang harus dibayarkan',
+                      'Konfirmasi transaksi dan masukkan Password Transaksi',
+                    ],
+                  },
+                  {
+                    name: 'Transaksi Berhasil',
+                    content: [
+                      'Transaksi Anda telah selesai',
+                      'Setelah transaksi anda selesai, invoice ini akan diupdate secara otomatis. Proses ini mungkin memakan waktu hingga 5 menit',
+                    ],
+                  },
+                ],
+              },
+              {
+                name: 'MBANKING',
+                header: [
+                  {
+                    name: 'Masuk Ke Akun Anda',
+                    content: [
+                      'Akses Octo Mobile melalui handphone dan masukkan User ID dan Password',
+                    ],
+                  },
+                  {
+                    name: 'Detail Pembayaran',
+                    content: [
+                      'Pilih menu "Transfer" dan lalu pilih "Other CIMB Niaga"',
+                      'Masukkan Nomor Virtual Account [ACCOUNT_NUMBER] pada menu "Input Baru"',
+                      'Masukkan nominal yang harus dibayarkan',
+                      'Konfirmasi transaksi dan masukkan Password Transaksi',
+                    ],
+                  },
+                  {
+                    name: 'Transaksi Berhasil',
+                    content: [
+                      'Transaksi Anda telah selesai',
+                      'Setelah transaksi anda selesai, invoice ini akan diupdate secara otomatis. Proses ini mungkin memakan waktu hingga 5 menit',
+                    ],
+                  },
+                ],
+              },
+            ],
             fee_flat: 4500,
             fee_percentage: 0,
             min_amount: 10000,
@@ -490,6 +669,137 @@ export class PaymentSeedService {
             group: PaymentGroup.VIRTUAL_ACCOUNT,
             name: 'Bank Neo Commerce',
             code: 'BNC',
+            fee_flat: 4500,
+            fee_percentage: 0,
+            min_amount: 10000,
+            max_amount: 100000000,
+            is_active: false,
+          },
+          {
+            provider: PaymentProvider.XENDIT,
+            group: PaymentGroup.VIRTUAL_ACCOUNT,
+            name: 'Bank Syariah Indonesia',
+            code: 'BSI',
+            how_to_pay: [
+              {
+                name: 'ATM',
+                header: [
+                  {
+                    name: 'Temukan ATM Terdekat',
+                    content: ['Masukkan kartu ATM BSI anda', 'Masukkan PIN'],
+                  },
+                  {
+                    name: 'Detail Pembayaran',
+                    content: [
+                      'Pilih menu "Pembayaran/Pembelian"',
+                      'Pilih menu "Institusi"',
+                      'Masukkan kode BSI VA Nomor Virtual Account [ACCOUNT_NUMBER]',
+                      'Detail yang ditampilkan: NIM, Nama, dan Total Tagihan',
+                      'Konfirmasi detail transaksi anda',
+                    ],
+                  },
+                  {
+                    name: 'Transaksi Berhasil',
+                    content: [
+                      'Transaksi Anda telah selesai',
+                      'Setelah transaksi anda selesai, invoice ini akan diupdate secara otomatis. Proses ini mungkin memakan waktu hingga 5 menit',
+                    ],
+                  },
+                ],
+              },
+              {
+                name: 'IBANKING',
+                header: [
+                  {
+                    name: 'Masuk Ke Akun Anda',
+                    content: [
+                      'Buka situs https://bsinet.bankbsi.co.id',
+                      'Masukkan User ID dan Password',
+                    ],
+                  },
+                  {
+                    name: 'Detail Pembayaran',
+                    content: [
+                      'Pilih Menu "Pembayaran"',
+                      'Pilih Nomor Rekening BSI Anda',
+                      'Pilih menu "Institusi"',
+                      'Masukkan nama institusi Xendit (kode 9347)',
+                      'Masukkan Nomor Virtual Account [ACOOUNT_NUMBER]',
+                      'Konfirmasi detail transaksi anda',
+                      'Masukkan otentikasi transaksi/token',
+                    ],
+                  },
+                  {
+                    name: 'Transaksi Berhasil',
+                    content: [
+                      'Transaksi Anda telah selesai',
+                      'Setelah transaksi anda selesai, invoice ini akan diupdate secara otomatis. Proses ini mungkin memakan waktu hingga 5 menit',
+                    ],
+                  },
+                ],
+              },
+              {
+                name: 'MBANKING',
+                header: [
+                  {
+                    name: 'Masuk Ke Akun Anda',
+                    content: [
+                      'Buka aplikasi BSI Mobile',
+                      'Masukkan User ID dan Password',
+                    ],
+                  },
+                  {
+                    name: 'Detail Pembayaran',
+                    content: [
+                      'Pilih Menu "Pembayaran"',
+                      'Pilih Nomor Rekening BSI Anda',
+                      'Pilih menu "Institusi"',
+                      'Masukkan nama institusi Xendit (kode 9347)',
+                      'Masukkan Nomor Virtual Account [ACCOUNT_NUMBER]',
+                      'Konfirmasi detail transaksi anda',
+                      'Masukkan otentikasi transaksi/token',
+                    ],
+                  },
+                  {
+                    name: 'Transaksi Berhasil',
+                    content: [
+                      'Transaksi Anda telah selesai',
+                      'Setelah transaksi anda selesai, invoice ini akan diupdate secara otomatis. Proses ini mungkin memakan waktu hingga 5 menit',
+                    ],
+                  },
+                ],
+              },
+              {
+                name: 'INTERBANK',
+                header: [
+                  {
+                    name: 'Masuk Ke Akun Anda',
+                    content: [
+                      'Buka aplikasi Mobile bank Anda',
+                      'Masukkan User ID dan Password',
+                    ],
+                  },
+                  {
+                    name: 'Detail Pembayaran',
+                    content: [
+                      'Pilih Menu "Transfer"',
+                      'Pilih Menu "Antar Bank"',
+                      'Masukkan BSI VA Code "900" + Nomor Virtual Account [ACCOUNT_NUMBER] Catatan: Untuk transfer antar bank via ATM, Anda harus memasukkan Kode Bank BSI "451" sebelum Kode BSI VA "900"',
+                      'Masukkan nominal yang ingin dibayarkan',
+                      'Pilih tipe rekening',
+                      'Konfirmasi detail transaksi Anda',
+                    ],
+                  },
+                  {
+                    name: 'Transaksi Berhasil',
+                    content: [
+                      'Transaksi Anda telah selesai',
+                      'Setelah transaksi anda selesai, invoice ini akan diupdate secara otomatis. Proses ini mungkin memakan waktu hingga 5 menit',
+                    ],
+                  },
+                ],
+              },
+            ],
             fee_flat: 4500,
             fee_percentage: 0,
             min_amount: 10000,
