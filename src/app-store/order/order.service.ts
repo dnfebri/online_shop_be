@@ -23,6 +23,7 @@ import { BalanceService } from '../balance/balance.service';
 import { OrderPayment } from 'src/entities/order-payment.entity';
 import { CacheService } from 'src/core/cache/cache.service';
 import { Reward } from 'src/entities/reward.entity';
+import { WidgetTopAffiliateService } from 'src/app-backoffice/widget-top-affiliate/widget-top-affiliate.service';
 
 @Injectable()
 export class OrderService {
@@ -35,6 +36,7 @@ export class OrderService {
     private readonly balanceService: BalanceService,
     private cacheService: CacheService,
     private datasource: DataSource,
+    private widgeTopAffiliateService: WidgetTopAffiliateService,
   ) {}
 
   async findAll(
@@ -146,6 +148,7 @@ export class OrderService {
       }
     } else if (status == OrderStatus.COMPLETED) {
       if ([OrderStatus.RECIEVED].includes(order.status)) {
+        await this.widgeTopAffiliateService.updateSocketAffiliateData();
         return await this.updateStatus(order.id, status);
       }
     }
@@ -276,6 +279,7 @@ export class OrderService {
       const update = await queryRunner.manager.save(order);
 
       await queryRunner.commitTransaction();
+      await this.widgeTopAffiliateService.updateSocketAffiliateData();
 
       return update;
     } catch (error) {

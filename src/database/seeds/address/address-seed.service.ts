@@ -75,6 +75,74 @@ export class AddressSeedService {
       },
     });
 
+    const jhona = await this.userRepository.findOne({
+      where: { email: `jhon.a@example.com` },
+    });
+    const countAddressc = await this.repository.count();
+    const payloadc: any[] = [];
+    payloadb.push({
+      user: jhona,
+      is_default: true,
+      name: `Rumah`,
+      receiver: `Jhon`,
+      phone: `081330129266`,
+      destination: {
+        lat: '-7.3346174',
+        lng: '112.7479862',
+        address: 'Kutisari Utara II A, Kutisari, Surabaya, Jawa Timur',
+        area_id: 30029,
+        city_id: 142,
+        postcode: '60291',
+        area_name: 'Kutisari',
+        city_name: 'Surabaya',
+        direction: 'qwe',
+        suburb_id: 2555,
+        country_id: 228,
+        province_id: 11,
+        suburb_name: 'Tenggilis Mejoyo',
+        country_name: 'INDONESIA',
+        province_name: 'Jawa Timur',
+      },
+    });
+
+    const jhonb = await this.userRepository.findOne({
+      where: { email: `jhonb.b@example.com` },
+    });
+    const countAddressd = await this.repository.count();
+    const payloadd: any[] = [];
+    payloadb.push({
+      user: jhonb,
+      is_default: true,
+      name: `Rumah`,
+      receiver: `Jhon`,
+      phone: `081330129266`,
+      destination: {
+        lat: '-7.3346174',
+        lng: '112.7479862',
+        address: 'Kutisari Utara II A, Kutisari, Surabaya, Jawa Timur',
+        area_id: 30029,
+        city_id: 142,
+        postcode: '60291',
+        area_name: 'Kutisari',
+        city_name: 'Surabaya',
+        direction: 'qwe',
+        suburb_id: 2555,
+        country_id: 228,
+        province_id: 11,
+        suburb_name: 'Tenggilis Mejoyo',
+        country_name: 'INDONESIA',
+        province_name: 'Jawa Timur',
+      },
+    });
+
+    if (!countAddressd) {
+      await this.repository.save(this.repository.create(payloadd));
+    }
+
+    if (!countAddressc) {
+      await this.repository.save(this.repository.create(payloadc));
+    }
+
     if (!countAddress) {
       await this.repository.save(this.repository.create(payload));
     }

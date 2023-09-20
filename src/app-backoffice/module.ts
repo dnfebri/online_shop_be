@@ -20,6 +20,7 @@ import { PusherModule } from './pusher/pusher.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { DashboardNotificationModule } from './dashboard-notification/dashboard-notification.module';
 import { FlashSaleModule } from './flash-sale/flash-sale.module';
+import { WidgetTopAffiliateModule } from './widget-top-affiliate/widget-top-affiliate.module';
 
 export const BackofficeModules = [
   AuthAdminModule,
@@ -45,4 +46,5 @@ export const BackofficeModules = [
   DashboardModule,
   DashboardNotificationModule,
   FlashSaleModule,
+  WidgetTopAffiliateModule,
 ];

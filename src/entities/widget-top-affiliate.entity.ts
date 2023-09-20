@@ -1,0 +1,20 @@
+import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
+import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
+
+@Entity()
+export class WidgetTopAffiliate extends EntityHelper {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column({ type: 'datetime', precision: 6 })
+  start: Date;
+
+  @Column({ type: 'datetime', precision: 6 })
+  end: Date;
+
+  @Column('json', { nullable: true })
+  top_ten: string[];
+
+  @Column(() => AuditTrail, { prefix: false })
+  audit_trail: AuditTrail;
+}
