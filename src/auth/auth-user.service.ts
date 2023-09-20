@@ -312,6 +312,7 @@ export class AuthUserService {
 
     const token = this.jwtService.sign({
       id: user.id,
+      name: user.name,
       access: 'user',
     });
 

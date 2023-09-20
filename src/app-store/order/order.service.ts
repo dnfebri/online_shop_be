@@ -148,7 +148,12 @@ export class OrderService {
       }
     } else if (status == OrderStatus.COMPLETED) {
       if ([OrderStatus.RECIEVED].includes(order.status)) {
-        await this.widgeTopAffiliateService.updateSocketAffiliateData();
+        const thisPeriode =
+          await this.widgeTopAffiliateService.findThisPeriode();
+        if (thisPeriode != null)
+          await this.widgeTopAffiliateService.updateSocketAffiliateData(
+            thisPeriode,
+          );
         return await this.updateStatus(order.id, status);
       }
     }
@@ -279,7 +284,11 @@ export class OrderService {
       const update = await queryRunner.manager.save(order);
 
       await queryRunner.commitTransaction();
-      await this.widgeTopAffiliateService.updateSocketAffiliateData();
+      const thisPeriode = await this.widgeTopAffiliateService.findThisPeriode();
+      if (thisPeriode != null)
+        await this.widgeTopAffiliateService.updateSocketAffiliateData(
+          thisPeriode,
+        );
 
       return update;
     } catch (error) {

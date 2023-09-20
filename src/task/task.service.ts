@@ -74,8 +74,6 @@ export class TasksService {
 
         await queryRunner.commitTransaction();
 
-        await this.widgeTopAffiliateService.updateSocketAffiliateData();
-
         this.logger.log(orders.length + ' data updated');
       } catch (error) {
         await queryRunner.rollbackTransaction();
