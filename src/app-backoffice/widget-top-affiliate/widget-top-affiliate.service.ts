@@ -15,6 +15,7 @@ import {
 import { CreateWdigetTopAffiliateDTO } from './create-widget-top-affiliate.dto';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { SocketService } from 'src/socket/socket.service';
+import { User } from 'src/entities/user.entity';
 
 @Injectable()
 export class WidgetTopAffiliateService {
@@ -58,18 +59,16 @@ export class WidgetTopAffiliateService {
     }
   }
 
-  async updateTopAffiliate(payload: any) {
+  async updateTopAffiliate(payload: any, thisPeriode: any) {
     try {
-      const thisPeriode = await this.findThisPeriode();
-      if (!thisPeriode) throw new NotFoundException();
       thisPeriode.top_ten = payload;
-      return thisPeriode.save();
+      return await thisPeriode.save();
     } catch (error) {
       throw new InternalServerErrorException();
     }
   }
 
-  async getRankAffiliate() {
+  async sumRankAffiliate() {
     const data = await this.entityManager.query(`
         SELECT
           u.id AS id,
@@ -109,37 +108,45 @@ export class WidgetTopAffiliateService {
     return data;
   }
 
-  async getTopTenAffiliate() {
+  async getMyRank(user: User, affiliate_rank: any) {
+    const myRankData = await affiliate_rank.find((z) => z.id == user.id);
+    const myRank = await affiliate_rank.findIndex((u) => u.id == user.id);
+    return Object.assign(
+      { name: user.name, omset: myRankData != null ? myRankData.omset : '0' },
+      { rank: myRankData != null ? String(myRank + 1) : 'unranked' },
+    );
+  }
+
+  async getRankAffiliate() {
+    const data = await this.topAffiliateRepository.findOne({
+      select: { top_ten: true },
+      where: {
+        start: LessThanOrEqual(new Date()),
+        end: MoreThanOrEqual(new Date()),
+      },
+    });
+
+    if (!data) throw new NotFoundException();
+
+    return data.top_ten;
+  }
+
+  async getTopTenAffiliate(affiliateRank: any) {
     try {
-      const thisPeriode = await this.findThisPeriode();
-      if (!thisPeriode) throw new NotFoundException();
-
-      const data = await this.topAffiliateRepository.findOne({
-        select: { top_ten: true },
-        where: {
-          start: LessThanOrEqual(new Date()),
-          end: MoreThanOrEqual(new Date()),
-        },
-      });
-
-      if (!data) throw new NotFoundException();
       const limit = 10;
 
-      const limitedData = data.top_ten.slice(0, limit);
+      const limitedData = affiliateRank.slice(0, limit);
 
-      return limitedData;
+      return await limitedData;
     } catch (error) {}
   }
 
-  async updateSocketAffiliateData() {
-    const thisPeriode = await this.findThisPeriode();
-    if (!thisPeriode) throw new NotFoundException();
-
-    const rank_affiliate = await this.getRankAffiliate();
-    await this.updateTopAffiliate(rank_affiliate);
-    const top_ten_affiliate = await this.getTopTenAffiliate();
-    this.socketGateway.server.emit('NewTopAffiliate', {
-      data: top_ten_affiliate,
-    });
+  async updateSocketAffiliateData(thisPeriode: any) {
+    const rank_affiliate = await this.sumRankAffiliate();
+    await this.updateTopAffiliate(rank_affiliate, thisPeriode);
+    // const top_ten = await this.getTopTenAffiliate(rank_affiliate);
+    // this.socketGateway.server.emit('NewTopAffiliate', {
+    //   data: top_ten,
+    // });
   }
 }

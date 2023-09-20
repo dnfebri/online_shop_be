@@ -38,6 +38,7 @@ export class MembershipController {
 
   @Get('/')
   async getMembership(@SessionUser() user: User): Promise<OkResponse<any>> {
+    console.log(user);
     return okTransform(
       await this.membershipService.getCurrentMembership(user.id),
     );
@@ -49,10 +50,25 @@ export class MembershipController {
   }
 
   @Get('top-membership')
-  async topMembership() {
-    return okTransform(
-      await this.widgetTopAffiliateService.getTopTenAffiliate(),
+  async topMembership(@SessionUser() user: User) {
+    const affiliate_rank =
+      await this.widgetTopAffiliateService.getRankAffiliate();
+    const top_ten = await this.widgetTopAffiliateService.getTopTenAffiliate(
+      affiliate_rank,
     );
+    const my_rank = await this.widgetTopAffiliateService.getMyRank(
+      user,
+      affiliate_rank,
+    );
+    const data = {
+      top_ten: top_ten,
+      my_rank: {
+        rank: my_rank.rank,
+        omset: my_rank.omset,
+        name: my_rank.name,
+      },
+    };
+    return okTransform(data);
   }
 
   @Post('/')
