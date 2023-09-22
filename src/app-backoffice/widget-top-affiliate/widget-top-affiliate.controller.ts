@@ -2,22 +2,31 @@ import {
   Body,
   Controller,
   DefaultValuePipe,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
+  Param,
   ParseIntPipe,
   Post,
+  Put,
   Query,
+  Request,
   SerializeOptions,
+  UploadedFiles,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { WidgetTopAffiliateService } from './widget-top-affiliate.service';
 import { CreateWdigetTopAffiliateDTO } from './create-widget-top-affiliate.dto';
 import { WidgetTopAffiliate } from 'src/entities/widget-top-affiliate.entity';
-import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiConsumes, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
+import { UpdateWidgetTopAffiliateDTO } from './update-widget-top-affiliate.dto';
+import { AdminLogService } from '../admin-log/admin-log.service';
+import { FilesInterceptor } from '@nestjs/platform-express';
 
 @ApiBearerAuth()
 @ApiTags('Widget Top Affiliate')
@@ -31,7 +40,10 @@ import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 })
 @Controller('widget-top-affiliate')
 export class WidgetTopAffiliateController {
-  constructor(private widgetTopAffiliateService: WidgetTopAffiliateService) {}
+  constructor(
+    private widgetTopAffiliateService: WidgetTopAffiliateService,
+    private adminLogService: AdminLogService,
+  ) {}
 
   @Get()
   @HttpCode(HttpStatus.OK)
@@ -54,21 +66,46 @@ export class WidgetTopAffiliateController {
     );
   }
 
+  @Get(':id')
+  @HttpCode(HttpStatus.OK)
+  async findOne(@Param('id') id: number) {
+    return await this.widgetTopAffiliateService.findOne({ id: id });
+  }
+
+  @Put(':id')
+  @HttpCode(HttpStatus.OK)
+  async update(
+    @Param('id') id: number,
+    @Body() data: UpdateWidgetTopAffiliateDTO,
+  ) {
+    return this.widgetTopAffiliateService.update(data, id);
+  }
+
   @Post('/')
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FilesInterceptor('imgs'))
   @HttpCode(HttpStatus.CREATED)
   async create(
     @Body() data: CreateWdigetTopAffiliateDTO,
-    // @Request() req: any,
+    @Request() req: any,
+    @UploadedFiles() files: Express.Multer.File[],
   ): Promise<WidgetTopAffiliate> {
-    return await this.widgetTopAffiliateService.create(data);
-    // const product = await this.productService.findOne({ id: data.product_id });
-    // if (res) {
-    //   await this.adminLogService.createLog({
-    //     name: req.user.name,
-    //     role: req.user.role.name,
-    //     action_type: 'create',
-    //     action: `create -> flash_sale -> ${product.name}`,
-    //   });
-    // }
+    data.imgs = files;
+    const res = await this.widgetTopAffiliateService.create(data);
+    if (res) {
+      await this.adminLogService.createLog({
+        name: req.user.name,
+        role: req.user.role.name,
+        action_type: 'create',
+        action: `create -> widget top affiliate -> season ${data.season}`,
+      });
+    }
+    return res;
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async delete(@Param('id') id: number) {
+    return await this.widgetTopAffiliateService.delete(id);
   }
 }
