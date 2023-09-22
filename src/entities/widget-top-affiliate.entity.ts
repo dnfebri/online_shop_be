@@ -6,6 +6,12 @@ export class WidgetTopAffiliate extends EntityHelper {
   @PrimaryGeneratedColumn()
   id: number;
 
+  @Column()
+  season: number;
+
+  @Column('json')
+  reward: any[];
+
   @Column({ type: 'datetime', precision: 6 })
   start: Date;
 

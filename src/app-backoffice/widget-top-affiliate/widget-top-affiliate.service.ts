@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
@@ -16,6 +17,9 @@ import { CreateWdigetTopAffiliateDTO } from './create-widget-top-affiliate.dto';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { SocketService } from 'src/socket/socket.service';
 import { User } from 'src/entities/user.entity';
+import { UpdateWidgetTopAffiliateDTO } from './update-widget-top-affiliate.dto';
+import { EntityCondition } from 'src/shared/types/entity-condition.type';
+import { FileService } from 'src/core/file/file.service';
 
 @Injectable()
 export class WidgetTopAffiliateService {
@@ -25,6 +29,7 @@ export class WidgetTopAffiliateService {
     private topAffiliateRepository: Repository<WidgetTopAffiliate>,
     private readonly entityManager: EntityManager,
     private readonly socketGateway: SocketService,
+    private readonly fileService: FileService,
   ) {}
 
   async findManyWithPagination(
@@ -36,13 +41,67 @@ export class WidgetTopAffiliateService {
     });
   }
 
+  async findOne(condition: EntityCondition<WidgetTopAffiliate>) {
+    try {
+      return await this.topAffiliateRepository.findOne({ where: condition });
+    } catch (error) {}
+  }
+
   async create(data: CreateWdigetTopAffiliateDTO) {
     try {
+      if (!data.imgs?.length) {
+        throw new BadRequestException('Need image for reward');
+      }
+
+      const imagePaths = await Promise.all(
+        data.imgs.map(
+          async (file) => (await this.fileService.upload(file)).key,
+        ),
+      );
+
+      const reward = data.reward.map((rewardElement, key) => {
+        return {
+          no: JSON.parse(rewardElement).no,
+          name: JSON.parse(rewardElement).name,
+          img: imagePaths[key],
+        };
+      });
+
+      delete data.imgs;
+
+      Object.assign(data, { reward: reward });
+
+      // console.log(data);
+
       return await this.topAffiliateRepository.save(
         this.topAffiliateRepository.create(data),
       );
     } catch (error) {
-      throw new NotFoundException();
+      console.log(error);
+      throw new InternalServerErrorException();
+    }
+  }
+
+  async update(data: UpdateWidgetTopAffiliateDTO, id: number) {
+    try {
+      const topAff = await this.topAffiliateRepository.findOne({
+        where: { id: id },
+      });
+      if (!topAff) throw new NotFoundException(0);
+      Object.assign(topAff, data);
+      return topAff.save();
+    } catch (error) {
+      console.log(error);
+      throw new InternalServerErrorException();
+    }
+  }
+
+  async delete(id: number) {
+    try {
+      await this.topAffiliateRepository.delete(id);
+    } catch (error) {
+      console.log(error);
+      throw new InternalServerErrorException();
     }
   }
 
@@ -119,16 +178,22 @@ export class WidgetTopAffiliateService {
 
   async getRankAffiliate() {
     const data = await this.topAffiliateRepository.findOne({
-      select: { top_ten: true },
+      select: {
+        top_ten: true,
+        reward: true,
+        season: true,
+        start: true,
+        end: true,
+      },
       where: {
         start: LessThanOrEqual(new Date()),
         end: MoreThanOrEqual(new Date()),
       },
     });
 
-    if (!data) throw new NotFoundException();
+    if (!data || !data.top_ten) throw new NotFoundException();
 
-    return data.top_ten;
+    return data;
   }
 
   async getTopTenAffiliate(affiliateRank: any) {
@@ -144,9 +209,9 @@ export class WidgetTopAffiliateService {
   async updateSocketAffiliateData(thisPeriode: any) {
     const rank_affiliate = await this.sumRankAffiliate();
     await this.updateTopAffiliate(rank_affiliate, thisPeriode);
-    // const top_ten = await this.getTopTenAffiliate(rank_affiliate);
-    // this.socketGateway.server.emit('NewTopAffiliate', {
-    //   data: top_ten,
-    // });
+    const top_ten = await this.getTopTenAffiliate(rank_affiliate);
+    this.socketGateway.server.emit('NewTopAffiliate', {
+      data: top_ten,
+    });
   }
 }

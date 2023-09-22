@@ -54,13 +54,19 @@ export class MembershipController {
     const affiliate_rank =
       await this.widgetTopAffiliateService.getRankAffiliate();
     const top_ten = await this.widgetTopAffiliateService.getTopTenAffiliate(
-      affiliate_rank,
+      affiliate_rank.top_ten,
     );
     const my_rank = await this.widgetTopAffiliateService.getMyRank(
       user,
-      affiliate_rank,
+      affiliate_rank.top_ten,
     );
     const data = {
+      season: {
+        no: affiliate_rank.season,
+        start: affiliate_rank.start,
+        end: affiliate_rank.end,
+      },
+      reward: affiliate_rank.reward,
       top_ten: top_ten,
       my_rank: {
         rank: my_rank.rank,
