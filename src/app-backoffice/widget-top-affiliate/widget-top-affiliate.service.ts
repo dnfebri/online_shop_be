@@ -207,6 +207,7 @@ export class WidgetTopAffiliateService {
         season: true,
         start: true,
         end: true,
+        banner: true,
       },
       where: {
         start: LessThanOrEqual(new Date()),

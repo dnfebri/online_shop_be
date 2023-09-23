@@ -61,6 +61,7 @@ export class MembershipController {
       affiliate_rank.top_ten,
     );
     const data = {
+      banner: affiliate_rank.banner,
       season: {
         no: affiliate_rank.season,
         start: affiliate_rank.start,
