@@ -47,10 +47,29 @@ export class WidgetTopAffiliateService {
     } catch (error) {}
   }
 
+  async getTopTenByID(id: number) {
+    try {
+      const data = await this.topAffiliateRepository.findOne({
+        select: { top_ten: true },
+        where: {
+          id: id,
+        },
+      });
+      if (!data) throw new NotFoundException();
+      return data;
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
+
   async create(data: CreateWdigetTopAffiliateDTO) {
     try {
       if (!data.imgs?.length) {
         throw new BadRequestException('Need image for reward');
+      }
+
+      if (!data.file) {
+        throw new BadRequestException('Need image for banner');
       }
 
       const imagePaths = await Promise.all(
@@ -58,6 +77,10 @@ export class WidgetTopAffiliateService {
           async (file) => (await this.fileService.upload(file)).key,
         ),
       );
+
+      const bannerPath = (await this.fileService.upload(data.file)).key;
+      delete data.file;
+      console.log(data);
 
       const reward = data.reward.map((rewardElement, key) => {
         return {
@@ -69,7 +92,7 @@ export class WidgetTopAffiliateService {
 
       delete data.imgs;
 
-      Object.assign(data, { reward: reward });
+      Object.assign(data, { reward: reward, banner: bannerPath });
 
       // console.log(data);
 
