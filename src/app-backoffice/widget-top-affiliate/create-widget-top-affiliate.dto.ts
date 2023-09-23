@@ -3,6 +3,14 @@ import { Type } from 'class-transformer';
 import { IsNotEmpty, IsOptional } from 'class-validator';
 
 export class CreateWdigetTopAffiliateDTO {
+  @ApiProperty({
+    type: 'string',
+    format: 'binary',
+    required: false,
+  })
+  @Type(() => Buffer)
+  file?: Express.Multer.File;
+
   @ApiProperty()
   @IsNotEmpty()
   season: number;
@@ -18,7 +26,12 @@ export class CreateWdigetTopAffiliateDTO {
   @Type(() => Array<Buffer>)
   imgs?: Express.Multer.File[];
 
-  @ApiProperty()
+  @ApiProperty({
+    example: {
+      no: '1',
+      name: 'Aura Kasih',
+    },
+  })
   @IsNotEmpty()
   reward: any[];
 

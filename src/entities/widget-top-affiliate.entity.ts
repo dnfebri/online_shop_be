@@ -7,6 +7,9 @@ export class WidgetTopAffiliate extends EntityHelper {
   id: number;
 
   @Column()
+  banner: string;
+
+  @Column()
   season: number;
 
   @Column('json')

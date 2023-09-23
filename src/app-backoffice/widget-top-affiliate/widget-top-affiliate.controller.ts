@@ -26,7 +26,7 @@ import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { UpdateWidgetTopAffiliateDTO } from './update-widget-top-affiliate.dto';
 import { AdminLogService } from '../admin-log/admin-log.service';
-import { FilesInterceptor } from '@nestjs/platform-express';
+import { FileFieldsInterceptor } from '@nestjs/platform-express';
 
 @ApiBearerAuth()
 @ApiTags('Widget Top Affiliate')
@@ -72,6 +72,12 @@ export class WidgetTopAffiliateController {
     return await this.widgetTopAffiliateService.findOne({ id: id });
   }
 
+  @Get('/top-ten/:id')
+  @HttpCode(HttpStatus.OK)
+  async getTopTenByID(@Param('id') id: number) {
+    return await this.widgetTopAffiliateService.getTopTenByID(id);
+  }
+
   @Put(':id')
   @HttpCode(HttpStatus.OK)
   async update(
@@ -83,14 +89,26 @@ export class WidgetTopAffiliateController {
 
   @Post('/')
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FilesInterceptor('imgs'))
+  @UseInterceptors(
+    FileFieldsInterceptor([
+      { name: 'imgs', maxCount: 5 },
+      { name: 'file', maxCount: 1 },
+    ]),
+  )
   @HttpCode(HttpStatus.CREATED)
   async create(
     @Body() data: CreateWdigetTopAffiliateDTO,
     @Request() req: any,
-    @UploadedFiles() files: Express.Multer.File[],
+    @UploadedFiles()
+    files: {
+      imgs: Express.Multer.File[];
+      file: Express.Multer.File[];
+    },
+    // @UploadedFiles() files: Express.Multer.File[],
+    // @UploadedFile() file: Express.Multer.File,
   ): Promise<WidgetTopAffiliate> {
-    data.imgs = files;
+    data.imgs = files.imgs;
+    data.file = files.file[0];
     const res = await this.widgetTopAffiliateService.create(data);
     if (res) {
       await this.adminLogService.createLog({
