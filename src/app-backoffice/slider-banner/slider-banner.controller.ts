@@ -19,6 +19,7 @@ import { SliderBannerService } from './slider-banner.service';
 import { CreateSliderBannerDTO } from './dto/slider-banner-create.dto';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { SliderBanner } from 'src/entities/slider-banner.entity';
+import { NullableType } from 'src/shared/types/nullable.type';
 
 @ApiTags('SliderBanner')
 @ApiBearerAuth()
@@ -34,6 +35,14 @@ export class SliderBannerController {
   @Get()
   async getBanners(): Promise<SliderBanner[]> {
     return await this.sliderBannerService.findAll();
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Get(':id')
+  async getBanner(
+    @Param('id') id: number,
+  ): Promise<NullableType<SliderBanner>> {
+    return await this.sliderBannerService.findOne({ id });
   }
 
   @SerializeOptions({ groups: ['admin'] })

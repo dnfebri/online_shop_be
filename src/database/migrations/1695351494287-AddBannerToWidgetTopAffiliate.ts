@@ -1,9 +1,9 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class AddBannerToWidgetTopAffiliate1695349141183
+export class AddBannerToWidgetTopAffiliate1695351494287
   implements MigrationInterface
 {
-  name = 'AddBannerToWidgetTopAffiliate1695349141183';
+  name = 'AddBannerToWidgetTopAffiliate1695351494287';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
