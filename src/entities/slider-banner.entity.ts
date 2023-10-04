@@ -12,7 +12,7 @@ export class SliderBanner extends EntityHelper {
   @Column()
   img: string;
 
-  @Column()
+  @Column({ nullable: true })
   link: string;
 
   @Column(() => AuditTrail, { prefix: false })
