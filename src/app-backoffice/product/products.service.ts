@@ -43,7 +43,7 @@ export class ProductService {
       const product = await this.productRepository
         .createQueryBuilder('product')
         .where('product.name like :name', { name: `%${context}%` })
-        .getRawMany();
+        .getMany();
       if (!product) throw new NotFoundException();
       return product;
     } catch (error) {

@@ -12,6 +12,7 @@ import {
   Put,
   Query,
   Request,
+  SerializeOptions,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
@@ -77,6 +78,17 @@ export class FlashSaleController {
       }),
       { page, limit },
     );
+  }
+
+  @SerializeOptions({
+    groups: ['admin', 'flash_sale'],
+  })
+  @HttpCode(HttpStatus.OK)
+  @Get('/search/:name')
+  async fillterByName(
+    @Param('name') name: string,
+  ): Promise<NullableType<FlashSale[]>> {
+    return await this.flashSaleService.fillterFlashSaleByName(name);
   }
 
   @Get(':id')

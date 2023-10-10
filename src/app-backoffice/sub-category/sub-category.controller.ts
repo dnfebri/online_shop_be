@@ -84,6 +84,17 @@ export class SubCategoryController {
   }
 
   @SerializeOptions({
+    groups: ['admin', 'sub_category'],
+  })
+  @HttpCode(HttpStatus.OK)
+  @Get('/search/:name')
+  async fillterByName(
+    @Param('name') name: string,
+  ): Promise<NullableType<SubCategory[]>> {
+    return await this.subCategoryService.fillterSubCategoriesByName(name);
+  }
+
+  @SerializeOptions({
     groups: ['admin', 'category'],
   })
   @Get('/all/:category_id')
