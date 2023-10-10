@@ -72,6 +72,8 @@ export class CategoriesController {
       limit = 50;
     }
 
+    console.log('first ggwp 2');
+
     return infinityPagination(
       await this.categoryService.findManyWithPagination({
         page,
@@ -85,7 +87,7 @@ export class CategoriesController {
     groups: ['admin', 'category'],
   })
   @HttpCode(HttpStatus.OK)
-  @Get(':name')
+  @Get('/search/:name')
   async fillterByName(
     @Param('name') name: string,
   ): Promise<NullableType<Category[]>> {
@@ -97,8 +99,8 @@ export class CategoriesController {
   })
   @Get('/all')
   @HttpCode(HttpStatus.OK)
-  async getAll(): Promise<Category[]> {
-    return await this.categoryService.findAll();
+  ggwp() {
+    return this.categoryService.findAll();
   }
 
   @SerializeOptions({
@@ -107,6 +109,7 @@ export class CategoriesController {
   @Get('/last')
   @HttpCode(HttpStatus.OK)
   async getLastNestedCategory(): Promise<Category[]> {
+    console.log('fck');
     return await this.categoryService.getLastNestedCategory();
   }
 

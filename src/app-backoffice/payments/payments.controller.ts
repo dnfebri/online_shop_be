@@ -92,7 +92,7 @@ export class PaymentsController {
     groups: ['admin', 'payment'],
   })
   @HttpCode(HttpStatus.OK)
-  @Get(':name')
+  @Get('/search/:name')
   async fillterByName(
     @Param('name') name: string,
   ): Promise<NullableType<Payment[]>> {

@@ -87,7 +87,7 @@ export class SubCategoryController {
     groups: ['admin', 'sub_category'],
   })
   @HttpCode(HttpStatus.OK)
-  @Get(':name')
+  @Get('/search/:name')
   async fillterByName(
     @Param('name') name: string,
   ): Promise<NullableType<SubCategory[]>> {

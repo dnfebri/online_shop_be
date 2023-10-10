@@ -50,6 +50,7 @@ export class AdminService {
     try {
       const admin = await this.adminsRepository
         .createQueryBuilder('admin')
+        .leftJoinAndSelect('admin.role', 'role')
         .where('admin.name like :name', { name: `%${context}%` })
         .getMany();
       if (!admin) throw new NotFoundException();

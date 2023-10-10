@@ -84,7 +84,7 @@ export class FlashSaleController {
     groups: ['admin', 'flash_sale'],
   })
   @HttpCode(HttpStatus.OK)
-  @Get(':name')
+  @Get('/search/:name')
   async fillterByName(
     @Param('name') name: string,
   ): Promise<NullableType<FlashSale[]>> {

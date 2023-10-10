@@ -67,7 +67,7 @@ export class UserController {
     groups: ['admin', 'user'],
   })
   @HttpCode(HttpStatus.OK)
-  @Get(':name')
+  @Get('/search/:name')
   async fillterByName(
     @Param('name') name: string,
   ): Promise<NullableType<User[]>> {
