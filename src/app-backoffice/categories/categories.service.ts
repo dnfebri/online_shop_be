@@ -10,6 +10,7 @@ import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { UpdateCategoryDto } from './dto/update-categories.dto';
 import { Category } from 'src/entities/category.entity';
+import { NullableType } from 'src/shared/types/nullable.type';
 
 @Injectable()
 export class CategoriesService {
@@ -38,9 +39,27 @@ export class CategoriesService {
       .getMany();
   }
 
-  async findAll() {
+  async fillterCategoriesByName(
+    context: string,
+  ): Promise<NullableType<Category[]>> {
     try {
-      return await this.categoriesRepository.find();
+      const category = await this.categoriesRepository
+        .createQueryBuilder('category')
+        .where('category.name like :name', { name: `%${context}%` })
+        .getMany();
+      if (!category) throw new NotFoundException();
+      return category;
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
+
+  async findAll(): Promise<Category[]> {
+    try {
+      console.log('here');
+      const res = await this.categoriesRepository.find();
+      console.log(res);
+      return res;
     } catch (error) {
       throw new InternalServerErrorException();
     }

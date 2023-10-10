@@ -73,7 +73,7 @@ export class ProductsController {
     groups: ['admin', 'product'],
   })
   @HttpCode(HttpStatus.OK)
-  @Get(':name')
+  @Get('/search/:name')
   async searchProductByName(
     @Param('name') name: string,
   ): Promise<NullableType<Product[]>> {

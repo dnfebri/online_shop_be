@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from 'src/entities/user.entity';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
@@ -6,6 +11,7 @@ import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { Repository } from 'typeorm';
 import { MembershipStatus, UserStatus } from 'src/enums';
 import { UserMembership } from 'src/entities/user-membership.entity';
+import { NullableType } from 'src/shared/types/nullable.type';
 
 @Injectable()
 export class UserService {
@@ -59,6 +65,19 @@ export class UserService {
       },
     });
     return user;
+  }
+
+  async fillterUserByName(context: string): Promise<NullableType<User[]>> {
+    try {
+      const user = await this.userRepository
+        .createQueryBuilder('user')
+        .where('user.name like :name', { name: `%${context}%` })
+        .getMany();
+      if (!user) throw new NotFoundException();
+      return user;
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
   }
 
   async findOne(fields: EntityCondition<User>): Promise<User> {
