@@ -12,6 +12,7 @@ import { UpdatePaymentDto } from './dto/update-payments.dto';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { Payment } from 'src/entities/payment.entity';
 import { FileService } from 'src/core/file/file.service';
+import { NullableType } from 'src/shared/types/nullable.type';
 
 @Injectable()
 export class PaymentsService {
@@ -60,6 +61,21 @@ export class PaymentsService {
       return await this.paymentRepository.find({
         where: condition,
       });
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
+
+  async fillterPaymentsByName(
+    context: string,
+  ): Promise<NullableType<Payment[]>> {
+    try {
+      const payment = await this.paymentRepository
+        .createQueryBuilder('payment')
+        .where('payment.name like :name', { name: `%${context}%` })
+        .getMany();
+      if (!payment) throw new NotFoundException();
+      return payment;
     } catch (error) {
       throw new InternalServerErrorException();
     }

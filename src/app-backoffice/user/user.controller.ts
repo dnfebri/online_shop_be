@@ -63,6 +63,17 @@ export class UserController {
     );
   }
 
+  @SerializeOptions({
+    groups: ['admin', 'user'],
+  })
+  @HttpCode(HttpStatus.OK)
+  @Get(':name')
+  async fillterByName(
+    @Param('name') name: string,
+  ): Promise<NullableType<User[]>> {
+    return await this.userService.fillterUserByName(name);
+  }
+
   @Get(':id')
   @HttpCode(HttpStatus.OK)
   async findBy(@Param('id') id: string): Promise<NullableType<User>> {

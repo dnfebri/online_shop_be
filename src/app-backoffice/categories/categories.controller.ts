@@ -84,6 +84,17 @@ export class CategoriesController {
   @SerializeOptions({
     groups: ['admin', 'category'],
   })
+  @HttpCode(HttpStatus.OK)
+  @Get(':name')
+  async fillterByName(
+    @Param('name') name: string,
+  ): Promise<NullableType<Category[]>> {
+    return await this.categoryService.fillterCategoriesByName(name);
+  }
+
+  @SerializeOptions({
+    groups: ['admin', 'category'],
+  })
   @Get('/all')
   @HttpCode(HttpStatus.OK)
   async getAll(): Promise<Category[]> {

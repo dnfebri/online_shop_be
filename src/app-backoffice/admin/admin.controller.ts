@@ -64,6 +64,17 @@ export class AdminController {
   }
 
   @SerializeOptions({
+    groups: ['admin', 'admin'],
+  })
+  @HttpCode(HttpStatus.OK)
+  @Get(':name')
+  async fillterByName(
+    @Param('name') name: string,
+  ): Promise<NullableType<Admin[]>> {
+    return await this.adminService.fillterAdminByName(name);
+  }
+
+  @SerializeOptions({
     groups: ['admin'],
   })
   @Get(':id')

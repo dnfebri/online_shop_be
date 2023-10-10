@@ -11,6 +11,7 @@ import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { CreateAdminDto } from './dto/create-admin.dto';
 import { RoleService } from '../role/role.service';
 import { UpdateAdminDto } from './dto/update-admin.dto';
+import { NullableType } from 'src/shared/types/nullable.type';
 
 @Injectable()
 export class AdminService {
@@ -43,6 +44,19 @@ export class AdminService {
       throw new NotFoundException('Cant find admin');
     }
     return admin;
+  }
+
+  async fillterAdminByName(context: string): Promise<NullableType<Admin[]>> {
+    try {
+      const admin = await this.adminsRepository
+        .createQueryBuilder('admin')
+        .where('admin.name like :name', { name: `%${context}%` })
+        .getMany();
+      if (!admin) throw new NotFoundException();
+      return admin;
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
   }
 
   async create(data: CreateAdminDto): Promise<Admin> {
