@@ -5,9 +5,14 @@ import { Order } from 'src/entities/order.entity';
 import { OrderController } from './order.controller';
 import { BalanceModule } from '../balance/balance.module';
 import { OrderLog } from 'src/entities/order-log.entity';
+import { WidgetTopAffiliateModule } from 'src/app-backoffice/widget-top-affiliate/widget-top-affiliate.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Order, OrderLog]), BalanceModule],
+  imports: [
+    TypeOrmModule.forFeature([Order, OrderLog]),
+    BalanceModule,
+    WidgetTopAffiliateModule,
+  ],
   providers: [OrderService],
   exports: [OrderService],
   controllers: [OrderController],

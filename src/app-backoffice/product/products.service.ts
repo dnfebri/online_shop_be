@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Injectable,
+  InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -35,6 +36,19 @@ export class ProductService {
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
     });
+  }
+
+  async searchProduct(context: string): Promise<Product[]> {
+    try {
+      const product = await this.productRepository
+        .createQueryBuilder('product')
+        .where('product.name like :name', { name: `%${context}%` })
+        .getRawMany();
+      if (!product) throw new NotFoundException();
+      return product;
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
   }
 
   async findOne(condition: EntityCondition<Product>): Promise<Product> {

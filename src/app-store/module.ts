@@ -13,6 +13,7 @@ import { OrderModule } from './order/order.module';
 import { MembershipModule } from './membership/membership.module';
 import { PaymentModule } from './payment/payment.module';
 import { FlashSaleModule } from './flash-sale/flash-sale.module';
+import { SliderBannersModule } from './slider-banners/slider-banners.module';
 
 export const StoreModules = [
   RegionModule,
@@ -31,4 +32,6 @@ export const StoreModules = [
   UsersModule,
   PaymentModule,
   FlashSaleModule,
+
+  SliderBannersModule,
 ];

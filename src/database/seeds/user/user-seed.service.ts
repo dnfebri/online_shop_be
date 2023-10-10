@@ -51,6 +51,42 @@ export class UserSeedService {
           parent: { id: usera.id },
         }),
       );
+
+      const jhonOne = await this.userRepository.save(
+        this.userRepository.create({
+          name: 'Jhon A',
+          email: 'jhon.a@example.com',
+          phone: '08333333',
+          password: 'secret',
+          status: UserStatus.ACTIVE,
+          referral_code: 'MEMBERJHONA',
+          balance: 10000000,
+        }),
+      );
+
+      await this.userMembershipRepository.insert({
+        nik: '520203958240003',
+        owner: jhonOne.name,
+        bank_name: 'Bank BCA',
+        account_number: '3470238902',
+        ktp: '/asset/img2.jpg',
+        passbook: '/asset/img1.jpg',
+        status: MembershipStatus.ACTIVE,
+        user: jhonOne,
+      });
+
+      await this.userRepository.save(
+        this.userRepository.create({
+          name: 'Jhon B',
+          email: 'jhonb.b@example.com',
+          phone: '08444444',
+          password: 'secret',
+          status: UserStatus.ACTIVE,
+          referral_code: 'MEMBERJHONB',
+          balance: 10000000,
+          parent: { id: jhonOne.id },
+        }),
+      );
       // await this.userMembershipRepository.insert({
       //   nik: '520203958240002',
       //   owner: 'Caitlin Laidley',

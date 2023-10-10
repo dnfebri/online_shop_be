@@ -3,7 +3,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { RewardStatus } from 'src/enums';
 import { Reward } from 'src/entities/reward.entity';
-import { User } from 'src/entities/user.entity';
 
 @Injectable()
 export class RewardService {
@@ -54,18 +53,5 @@ export class RewardService {
       },
       order: { id: 'DESC' },
     });
-  }
-
-  async getTopAffiliat() {
-    return this.rewardRepository
-      .createQueryBuilder('reward')
-      .select('user.id', 'user_id')
-      .addSelect('user.name', 'name')
-      .addSelect('SUM(reward.amount)', 'total_reward_amount')
-      .leftJoin(User, 'user', 'user.id = reward.user_id')
-      .groupBy('user.id')
-      .orderBy('total_reward_amount', 'DESC')
-      .take(10)
-      .getRawMany();
   }
 }
