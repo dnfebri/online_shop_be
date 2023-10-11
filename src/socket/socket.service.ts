@@ -1,9 +1,14 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server } from 'socket.io';
+import socketPort from 'src/config/env';
+
+const socketConfig = socketPort();
 
 @Injectable()
-@WebSocketGateway(8456, { cors: { origin: `*` } })
+@WebSocketGateway(socketConfig.wsPort, {
+  cors: { origin: `*` },
+})
 export class SocketService implements OnModuleInit {
   @WebSocketServer()
   server: Server;
