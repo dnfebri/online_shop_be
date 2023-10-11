@@ -1,11 +1,5 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
-import {
-  MessageBody,
-  SubscribeMessage,
-  WebSocketGateway,
-  WebSocketServer,
-} from '@nestjs/websockets';
-
+import { WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server } from 'socket.io';
 import socketPort from 'src/config/env';
 
@@ -24,11 +18,18 @@ export class SocketService implements OnModuleInit {
       socket;
     });
   }
-  @SubscribeMessage('newNotification')
-  onNewNotification(@MessageBody() bodY: any) {
-    this.server.emit('onNotification', {
-      notification: 'New Notification',
-      content: bodY,
-    });
-  }
+  // @SubscribeMessage('newNotification')
+  // onNewNotification(@MessageBody() bodY: any) {
+  //   this.server.emit('onNotification', {
+  //     notification: 'New Notification',
+  //     content: bodY,
+  //   });
+  // }
+
+  // @SubscribeMessage('newTopAffiliate')
+  // onNewTopAffiliate(@MessageBody() bodY: any) {
+  //   this.server.emit('onTopAffiliate', {
+  //     content: bodY,
+  //   });
+  // }
 }

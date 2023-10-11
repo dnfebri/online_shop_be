@@ -1,27 +1,24 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { BalanceService } from 'src/app-store/balance/balance.service';
+import { WidgetTopAffiliateService } from 'src/app-backoffice/widget-top-affiliate/widget-top-affiliate.service';
+import { CreateBalanceDto } from 'src/app-store/balance/dto/create-balance.dto';
+import { BalanceMutation } from 'src/entities/balance-mutation.entity';
 import { OrderItem } from 'src/entities/order-item.entity';
 import { Order } from 'src/entities/order.entity';
 import { Reward } from 'src/entities/reward.entity';
+import { User } from 'src/entities/user.entity';
 import { BalanceType, OrderStatus, RewardStatus } from 'src/enums';
-import { DataSource, LessThan } from 'typeorm';
+import { DataSource, LessThan, QueryRunner } from 'typeorm';
 
 @Injectable()
 export class TasksService {
   constructor(
     private datasource: DataSource,
-    private readonly balanceService: BalanceService,
+    private readonly widgeTopAffiliateService: WidgetTopAffiliateService,
   ) {}
 
   private readonly logger = new Logger(TasksService.name);
 
-  // @Cron('45 * * * * *')
-  // handleCron() {
-  //   this.logger.debug('Called when the second is 45');
-  // }
-
-  // @Cron('*/20 * * * * *', { name: 'update-order' })
   @Cron(CronExpression.EVERY_MINUTE)
   async handleOrderUpdate() {
     this.logger.debug('task: update order status RECEIVED -> COMPLETED');
@@ -76,6 +73,7 @@ export class TasksService {
         );
 
         await queryRunner.commitTransaction();
+
         this.logger.log(orders.length + ' data updated');
       } catch (error) {
         await queryRunner.rollbackTransaction();
@@ -125,14 +123,39 @@ export class TasksService {
           lock: { mode: 'pessimistic_write' },
         });
 
+        let balance: any[] = [];
+
         await Promise.all(
           rewards.map(async (reward: Reward) => {
             // update order
             reward.status = RewardStatus.DISBURSE;
             await queryRunner.manager.save(reward);
 
+            const matchingObjects = balance.filter(
+              (obj: any) => obj.id == reward.user.id,
+            );
+            console.log(`${reward.id}`, matchingObjects);
+
+            if (matchingObjects.length > 0) {
+              balance = balance.map((obj) =>
+                obj.id === reward.user.id
+                  ? {
+                      id: reward.user.id,
+                      value: obj.value + obj.amount,
+                      amount: reward.amount,
+                    }
+                  : obj,
+              );
+            } else {
+              balance.push({
+                id: reward.user.id,
+                value: reward.user.balance,
+                amount: reward.amount,
+              });
+            }
+
             const reference = '#RWRD-' + reward.id;
-            await this.balanceService.mutation(
+            await this.mutation(
               {
                 reference,
                 type: BalanceType.CREDIT,
@@ -141,11 +164,12 @@ export class TasksService {
               },
               reward.user,
               queryRunner,
+              balance,
             );
           }),
         );
-
         await queryRunner.commitTransaction();
+
         this.logger.log(rewards.length + ' data updated');
       } catch (error) {
         await queryRunner.rollbackTransaction();
@@ -158,5 +182,48 @@ export class TasksService {
       await queryRunner.release();
       this.logger.log('nothing to update');
     }
+  }
+
+  async mutation(
+    payload: CreateBalanceDto,
+    auth: User,
+    queryRunner: QueryRunner,
+    user_balance: { id: string; value: number }[],
+  ): Promise<BalanceMutation> {
+    //lock balance
+    let before;
+    const user = await queryRunner.manager.findOneOrFail(User, {
+      where: { id: auth.id },
+      lock: { mode: 'pessimistic_write' },
+    });
+
+    user_balance.map((user_balance) => {
+      if (auth.id == user_balance.id) {
+        before = user_balance.value;
+      }
+    });
+    let after: number;
+
+    if (payload.type == BalanceType.CREDIT) {
+      after = before + payload.amount;
+    } else {
+      after = before - payload.amount;
+    }
+
+    const balance = await queryRunner.manager.save(BalanceMutation, {
+      reference: payload.reference,
+      type: payload.type,
+      amount: payload.amount,
+      before,
+      after,
+      description: payload.description,
+      user: { id: user.id },
+    });
+
+    //unlock balance
+    Object.assign(user, { balance: after });
+    await queryRunner.manager.save(user);
+
+    return balance;
   }
 }

@@ -20,8 +20,8 @@ import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import { Reward } from 'src/entities/reward.entity';
 import { PaginationResultType } from 'src/shared/types/pagination-result.type';
 import { customPagination } from 'src/shared/utils/pagination';
-import { RewardService } from 'src/app-backoffice/reward/reward.service';
 import { IInvoiceFromRewardsOrder } from 'src/shared/types/reward.type';
+import { WidgetTopAffiliateService } from 'src/app-backoffice/widget-top-affiliate/widget-top-affiliate.service';
 
 @ApiBearerAuth()
 @UseGuards(AuthUserGuard)
@@ -33,11 +33,12 @@ import { IInvoiceFromRewardsOrder } from 'src/shared/types/reward.type';
 export class MembershipController {
   constructor(
     private readonly membershipService: MembershipService,
-    private rewardService: RewardService,
+    private readonly widgetTopAffiliateService: WidgetTopAffiliateService,
   ) {}
 
   @Get('/')
   async getMembership(@SessionUser() user: User): Promise<OkResponse<any>> {
+    console.log(user);
     return okTransform(
       await this.membershipService.getCurrentMembership(user.id),
     );
@@ -49,8 +50,32 @@ export class MembershipController {
   }
 
   @Get('top-membership')
-  async topMembership() {
-    return okTransform(await this.rewardService.getTopAffiliat());
+  async topMembership(@SessionUser() user: User) {
+    const affiliate_rank =
+      await this.widgetTopAffiliateService.getRankAffiliate();
+    const top_ten = await this.widgetTopAffiliateService.getTopTenAffiliate(
+      affiliate_rank.top_ten,
+    );
+    const my_rank = await this.widgetTopAffiliateService.getMyRank(
+      user,
+      affiliate_rank.top_ten,
+    );
+    const data = {
+      banner: affiliate_rank.banner,
+      season: {
+        no: affiliate_rank.season,
+        start: affiliate_rank.start,
+        end: affiliate_rank.end,
+      },
+      reward: affiliate_rank.reward,
+      top_ten: top_ten,
+      my_rank: {
+        rank: my_rank.rank,
+        omset: my_rank.omset,
+        name: my_rank.name,
+      },
+    };
+    return okTransform(data);
   }
 
   @Post('/')

@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { UserMembership } from 'src/entities/user-membership.entity';
 import { User } from 'src/entities/user.entity';
-import { UserStatus } from 'src/enums';
+import { MembershipStatus, UserStatus } from 'src/enums';
 import { Repository } from 'typeorm';
 
 @Injectable()
@@ -17,37 +17,74 @@ export class UserSeedService {
   async run() {
     const countUser = await this.userRepository.count();
     if (countUser == 0) {
-      await this.userRepository.save(
+      const usera = await this.userRepository.save(
         this.userRepository.create({
           name: 'USER A',
           email: 'user.a@example.com',
-          phone: '081233838383',
+          phone: '08111111',
           password: 'secret',
           status: UserStatus.ACTIVE,
-          referral_code: 'ggwp1234',
-          balance: 1000000000,
+          referral_code: 'MEMBERUSERA',
+          balance: 10000000,
         }),
       );
-      // await this.userMembershipRepository.insert({
-      //   nik: '520203958240002',
-      //   owner: 'Jasmine Glasfurd',
-      //   bank_name: 'Bank BCA',
-      //   account_number: '347023890',
-      //   ktp: '/asset/img2.jpg',
-      //   passbook: '/asset/img1.jpg',
-      //   status: MembershipStatus.ACTIVE,
-      //   user: usera,
-      // });
+      await this.userMembershipRepository.insert({
+        nik: '520203958240002',
+        owner: usera.name,
+        bank_name: 'Bank BCA',
+        account_number: '347023890',
+        ktp: '/asset/img2.jpg',
+        passbook: '/asset/img1.jpg',
+        status: MembershipStatus.ACTIVE,
+        user: usera,
+      });
 
       await this.userRepository.save(
         this.userRepository.create({
           name: 'USER B',
           email: 'user.b@example.com',
-          phone: '081330129266',
+          phone: '08222222',
           password: 'secret',
           status: UserStatus.ACTIVE,
-          referral_code: 'ggwp4321',
-          balance: 1000000000,
+          referral_code: 'MEMBERUSERB',
+          balance: 10000000,
+          parent: { id: usera.id },
+        }),
+      );
+
+      const jhonOne = await this.userRepository.save(
+        this.userRepository.create({
+          name: 'Jhon A',
+          email: 'jhon.a@example.com',
+          phone: '08333333',
+          password: 'secret',
+          status: UserStatus.ACTIVE,
+          referral_code: 'MEMBERJHONA',
+          balance: 10000000,
+        }),
+      );
+
+      await this.userMembershipRepository.insert({
+        nik: '520203958240003',
+        owner: jhonOne.name,
+        bank_name: 'Bank BCA',
+        account_number: '3470238902',
+        ktp: '/asset/img2.jpg',
+        passbook: '/asset/img1.jpg',
+        status: MembershipStatus.ACTIVE,
+        user: jhonOne,
+      });
+
+      await this.userRepository.save(
+        this.userRepository.create({
+          name: 'Jhon B',
+          email: 'jhonb.b@example.com',
+          phone: '08444444',
+          password: 'secret',
+          status: UserStatus.ACTIVE,
+          referral_code: 'MEMBERJHONB',
+          balance: 10000000,
+          parent: { id: jhonOne.id },
         }),
       );
       // await this.userMembershipRepository.insert({

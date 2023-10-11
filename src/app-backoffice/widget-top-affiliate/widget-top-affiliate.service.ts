@@ -1,0 +1,241 @@
+import {
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { WidgetTopAffiliate } from 'src/entities/widget-top-affiliate.entity';
+import {
+  EntityManager,
+  LessThanOrEqual,
+  MoreThan,
+  MoreThanOrEqual,
+  Repository,
+} from 'typeorm';
+import { CreateWdigetTopAffiliateDTO } from './create-widget-top-affiliate.dto';
+import { IPaginationOptions } from 'src/shared/types/pagination-options';
+import { SocketService } from 'src/socket/socket.service';
+import { User } from 'src/entities/user.entity';
+import { UpdateWidgetTopAffiliateDTO } from './update-widget-top-affiliate.dto';
+import { EntityCondition } from 'src/shared/types/entity-condition.type';
+import { FileService } from 'src/core/file/file.service';
+
+@Injectable()
+export class WidgetTopAffiliateService {
+  private db = process.env.DB_PREFIX;
+  constructor(
+    @InjectRepository(WidgetTopAffiliate)
+    private topAffiliateRepository: Repository<WidgetTopAffiliate>,
+    private readonly entityManager: EntityManager,
+    private readonly socketGateway: SocketService,
+    private readonly fileService: FileService,
+  ) {}
+
+  async findManyWithPagination(
+    paginationOptions: IPaginationOptions,
+  ): Promise<WidgetTopAffiliate[]> {
+    return await this.topAffiliateRepository.find({
+      skip: (paginationOptions.page - 1) * paginationOptions.limit,
+      take: paginationOptions.limit,
+    });
+  }
+
+  async findOne(condition: EntityCondition<WidgetTopAffiliate>) {
+    try {
+      return await this.topAffiliateRepository.findOne({ where: condition });
+    } catch (error) {}
+  }
+
+  async getTopTenByID(id: number) {
+    try {
+      const data = await this.topAffiliateRepository.findOne({
+        select: { top_ten: true },
+        where: {
+          id: id,
+        },
+      });
+      if (!data) throw new NotFoundException();
+      return data;
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
+
+  async create(data: CreateWdigetTopAffiliateDTO) {
+    try {
+      if (!data.imgs?.length) {
+        throw new BadRequestException('Need image for reward');
+      }
+
+      if (!data.file) {
+        throw new BadRequestException('Need image for banner');
+      }
+
+      const imagePaths = await Promise.all(
+        data.imgs.map(
+          async (file) => (await this.fileService.upload(file)).key,
+        ),
+      );
+
+      const bannerPath = (await this.fileService.upload(data.file)).key;
+      delete data.file;
+      console.log(data);
+
+      const reward = data.reward.map((rewardElement, key) => {
+        return {
+          no: JSON.parse(rewardElement).no,
+          name: JSON.parse(rewardElement).name,
+          img: imagePaths[key],
+        };
+      });
+
+      delete data.imgs;
+
+      Object.assign(data, { reward: reward, banner: bannerPath });
+
+      // console.log(data);
+
+      return await this.topAffiliateRepository.save(
+        this.topAffiliateRepository.create(data),
+      );
+    } catch (error) {
+      console.log(error);
+      throw new InternalServerErrorException();
+    }
+  }
+
+  async update(data: UpdateWidgetTopAffiliateDTO, id: number) {
+    try {
+      const topAff = await this.topAffiliateRepository.findOne({
+        where: { id: id },
+      });
+      if (!topAff) throw new NotFoundException(0);
+      Object.assign(topAff, data);
+      return topAff.save();
+    } catch (error) {
+      console.log(error);
+      throw new InternalServerErrorException();
+    }
+  }
+
+  async delete(id: number) {
+    try {
+      await this.topAffiliateRepository.delete(id);
+    } catch (error) {
+      console.log(error);
+      throw new InternalServerErrorException();
+    }
+  }
+
+  async findThisPeriode() {
+    try {
+      return await this.topAffiliateRepository.findOne({
+        where: {
+          start: LessThanOrEqual(new Date()),
+          end: MoreThan(new Date()),
+        },
+      });
+    } catch (error) {
+      console.log(error);
+    }
+  }
+
+  async updateTopAffiliate(payload: any, thisPeriode: any) {
+    try {
+      thisPeriode.top_ten = payload;
+      return await thisPeriode.save();
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
+
+  async sumRankAffiliate() {
+    const data = await this.entityManager.query(`
+        SELECT
+          u.id AS id,
+          u.name AS name,
+          u.avatar AS img,
+        COALESCE(SUM(o.amount), 0) + COALESCE(parent_orders.parent_total_order_amount, 0) AS omset
+        FROM
+          ${this.db}.user u
+        CROSS JOIN
+          ${this.db}.widget_top_affiliate w
+        LEFT JOIN
+          ${this.db}.order o ON u.id = o.user_id AND o.status = 'completed' AND o.updated_at >= w.start AND o.updated_at <= w.end
+        LEFT JOIN (
+          SELECT
+            u.parent_id,
+            COALESCE(SUM(o.amount), 0) AS parent_total_order_amount
+          FROM
+            ${this.db}.user u
+          CROSS JOIN
+            ${this.db}.widget_top_affiliate w
+          LEFT JOIN
+            ${this.db}.order o ON u.id = o.user_id WHERE o.status = 'completed' AND o.updated_at >= w.start AND o.updated_at <= w.end
+          GROUP BY
+            u.parent_id
+        ) AS parent_orders ON u.id = parent_orders.parent_id
+        WHERE
+          w.start <= NOW()
+          AND w.end >= NOW()
+        GROUP BY
+          u.id, parent_orders.parent_total_order_amount
+        HAVING
+        COALESCE(SUM(o.amount), 0) + COALESCE(parent_orders.parent_total_order_amount, 0) > 0
+        ORDER BY
+          omset DESC;
+    `);
+
+    return data;
+  }
+
+  async getMyRank(user: User, affiliate_rank: any) {
+    const myRankData = await affiliate_rank.find((z) => z.id == user.id);
+    const myRank = await affiliate_rank.findIndex((u) => u.id == user.id);
+    return Object.assign(
+      { name: user.name, omset: myRankData != null ? myRankData.omset : '0' },
+      { rank: myRankData != null ? String(myRank + 1) : 'unranked' },
+    );
+  }
+
+  async getRankAffiliate() {
+    const data = await this.topAffiliateRepository.findOne({
+      select: {
+        top_ten: true,
+        reward: true,
+        season: true,
+        start: true,
+        end: true,
+        banner: true,
+      },
+      where: {
+        start: LessThanOrEqual(new Date()),
+        end: MoreThanOrEqual(new Date()),
+      },
+    });
+
+    if (!data || !data.top_ten) throw new NotFoundException();
+
+    return data;
+  }
+
+  async getTopTenAffiliate(affiliateRank: any) {
+    try {
+      const limit = 10;
+
+      const limitedData = affiliateRank.slice(0, limit);
+
+      return await limitedData;
+    } catch (error) {}
+  }
+
+  async updateSocketAffiliateData(thisPeriode: any) {
+    const rank_affiliate = await this.sumRankAffiliate();
+    await this.updateTopAffiliate(rank_affiliate, thisPeriode);
+    const top_ten = await this.getTopTenAffiliate(rank_affiliate);
+    this.socketGateway.server.emit('NewTopAffiliate', {
+      data: top_ten,
+    });
+  }
+}
