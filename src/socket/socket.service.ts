@@ -25,11 +25,4 @@ export class SocketService implements OnModuleInit {
   //     content: bodY,
   //   });
   // }
-
-  // @SubscribeMessage('newTopAffiliate')
-  // onNewTopAffiliate(@MessageBody() bodY: any) {
-  //   this.server.emit('onTopAffiliate', {
-  //     content: bodY,
-  //   });
-  // }
 }
