@@ -134,7 +134,9 @@ export class FlashSaleController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async delete(@Param('id') id: number, @Request() req: any): Promise<void> {
     const flash_sale = await this.flashSaleService.findOne({ id: id });
-    const product = await this.productService.findOne({ id: flash_sale.id });
+    const product = await this.productService.findOne({
+      id: flash_sale.product.id,
+    });
     await this.adminLogService.createLog({
       name: req.user.name,
       role: req.user.role.name,
