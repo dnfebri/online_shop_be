@@ -121,6 +121,7 @@ export class AuthUserService {
     const isSessionValid = await this.cacheService.get(
       this.getOTPCacheKey(hash),
     );
+    console.log('isSessionValid', isSessionValid);
     if (!isSessionValid) {
       throw new ForbiddenException(
         'The provided OTP has expired. Please resend new OTP and try again.',

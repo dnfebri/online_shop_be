@@ -144,7 +144,7 @@ export class PaymentSeedService {
                   {
                     name: 'Detail Pembayaran',
                     content: [
-                      'Masukkan Nomor Virtual Account 1328237810938 dan jumlah yang ingin anda bayarkan',
+                      'Masukkan Nomor Virtual Account [ACCOUNT_NUMBER] dan jumlah yang ingin anda bayarkan',
                       "Periksa data transaksi dan tekan 'YA'",
                     ],
                   },
@@ -169,7 +169,7 @@ export class PaymentSeedService {
                   {
                     name: 'Detail Pembayaran',
                     content: [
-                      'Masukkan Nomor Virtual Account 1328237810938 dan jumlah yang ingin anda bayarkan',
+                      'Masukkan Nomor Virtual Account [ACCOUNT_NUMBER] dan jumlah yang ingin anda bayarkan',
                       'Masukkan PIN Mobile Banking BRI',
                     ],
                   },
