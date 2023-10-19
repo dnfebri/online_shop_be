@@ -73,6 +73,17 @@ export class ProductsController {
     groups: ['admin', 'product'],
   })
   @HttpCode(HttpStatus.OK)
+  @Get('/search/:name')
+  async searchProductByName(
+    @Param('name') name: string,
+  ): Promise<NullableType<Product[]>> {
+    return await this.productService.searchProduct(name);
+  }
+
+  @SerializeOptions({
+    groups: ['admin', 'product'],
+  })
+  @HttpCode(HttpStatus.OK)
   @Get(':id')
   async findBy(@Param('id') id: number): Promise<NullableType<Product>> {
     return await this.productService.findOne({ id });

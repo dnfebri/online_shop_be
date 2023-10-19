@@ -87,13 +87,13 @@ export class DashboardService {
     }
     const query = `
       SELECT
-        (SELECT COUNT(*) FROM magnercare.product WHERE is_active = true) AS active_product,
-        (SELECT COUNT(*) FROM magnercare.product) AS product,
-        (SELECT COUNT(*) FROM magnercare.user_membership WHERE status = 'active' ${day_condition_and} ${date_condition_and}) AS new_membership,
-        (SELECT COALESCE(COUNT(DISTINCT o.user_id), 0) FROM magnercare.order o JOIN magnercare.user_membership um ON o.user_id = um.user_id WHERE o.status = 'completed' ${day_condition_order} ${date_condition_order}) AS active_membership,
-        (SELECT COALESCE(COUNT(DISTINCT user_id), 0) FROM magnercare.order WHERE status = 'completed' ${day_condition_and} ${date_condition_and}) AS active_customer,
-        (SELECT IFNULL(SUM(amount), 0) FROM magnercare.order WHERE status = 'completed' ${day_condition_and} ${date_condition_and}) AS revenue,
-        (SELECT IFNULL(SUM(total_amount), 0) FROM magnercare.order WHERE status = 'completed' ${day_condition_and} ${date_condition_and}) AS sales;
+        (SELECT COUNT(*) FROM ${this.db}.product WHERE is_active = true) AS active_product,
+        (SELECT COUNT(*) FROM ${this.db}.product) AS product,
+        (SELECT COUNT(*) FROM ${this.db}.user_membership WHERE status = 'active' ${day_condition_and} ${date_condition_and}) AS new_membership,
+        (SELECT COALESCE(COUNT(DISTINCT o.user_id), 0) FROM ${this.db}.order o JOIN ${this.db}.user_membership um ON o.user_id = um.user_id WHERE o.status = 'completed' ${day_condition_order} ${date_condition_order}) AS active_membership,
+        (SELECT COALESCE(COUNT(DISTINCT user_id), 0) FROM ${this.db}.order WHERE status = 'completed' ${day_condition_and} ${date_condition_and}) AS active_customer,
+        (SELECT IFNULL(SUM(amount), 0) FROM ${this.db}.order WHERE status = 'completed' ${day_condition_and} ${date_condition_and}) AS revenue,
+        (SELECT IFNULL(SUM(total_amount), 0) FROM ${this.db}.order WHERE status = 'completed' ${day_condition_and} ${date_condition_and}) AS sales;
     `;
 
     return this.entityManager.query(query);

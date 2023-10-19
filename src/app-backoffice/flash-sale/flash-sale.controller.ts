@@ -12,6 +12,7 @@ import {
   Put,
   Query,
   Request,
+  SerializeOptions,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
@@ -79,6 +80,17 @@ export class FlashSaleController {
     );
   }
 
+  @SerializeOptions({
+    groups: ['admin', 'flash_sale'],
+  })
+  @HttpCode(HttpStatus.OK)
+  @Get('/search/:name')
+  async fillterByName(
+    @Param('name') name: string,
+  ): Promise<NullableType<FlashSale[]>> {
+    return await this.flashSaleService.fillterFlashSaleByName(name);
+  }
+
   @Get(':id')
   @HttpCode(HttpStatus.OK)
   async findBy(@Param('id') id: number): Promise<NullableType<FlashSale>> {
@@ -122,7 +134,9 @@ export class FlashSaleController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async delete(@Param('id') id: number, @Request() req: any): Promise<void> {
     const flash_sale = await this.flashSaleService.findOne({ id: id });
-    const product = await this.productService.findOne({ id: flash_sale.id });
+    const product = await this.productService.findOne({
+      id: flash_sale.product.id,
+    });
     await this.adminLogService.createLog({
       name: req.user.name,
       role: req.user.role.name,

@@ -24,7 +24,7 @@ import { TypeOrmConfigService } from '../database/typeorm-config.service';
 import { MailConfigService } from '../core/mail/mail-config.service';
 import { MailModule } from '../core/mail/mail.module';
 import { DataSource, DataSourceOptions } from 'typeorm';
-import { AllConfigType, CacheConfig } from '../shared/config/config.type';
+import { AllConfigType } from '../shared/config/config.type';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { VendorModule } from 'src/vendor/vendor.module';
@@ -67,15 +67,15 @@ import { SocketModule } from 'src/socket/socket.module';
     }),
     CacheModule.registerAsync<RedisClientOptions>({
       isGlobal: true,
-      useFactory: (configService: ConfigService<CacheConfig>) => ({
+      useFactory: () => ({
         isGlobal: true,
         store: require('cache-manager-redis-store'),
-        host: configService.get('host'),
-        max: configService.get('max'),
-        ttl: configService.get('ttl'),
-        port: configService.get('port'),
-        auth_pass: configService.get('auth_pass'),
-        db: configService.get('db'),
+        host: process.env.CACHE_HOST,
+        max: Number(process.env.CACHE_MAX),
+        ttl: Number(process.env.CACHE_TTL),
+        port: Number(process.env.CACHE_PORT),
+        auth_pass: process.env.CACHE_PASS,
+        db: Number(process.env.CACHE_DB),
       }),
       imports: [ConfigModule],
       inject: [ConfigService],

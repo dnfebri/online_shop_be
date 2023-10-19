@@ -5,6 +5,7 @@ import {
   Column,
   ManyToOne,
   OneToMany,
+  JoinColumn,
 } from 'typeorm';
 import { Product } from './product.entity';
 import { Cart } from './cart.entity';
@@ -32,6 +33,7 @@ export class FlashSale extends EntityHelper {
   @Column()
   discount_price: number;
 
+  @JoinColumn()
   @ManyToOne(() => Product, (product) => product.flash_sale, {
     nullable: false,
   })

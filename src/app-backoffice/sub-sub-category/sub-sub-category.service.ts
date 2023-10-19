@@ -11,6 +11,7 @@ import { CreateSubSubCategoryDto } from './dto/create-sub-sub-categories.dto';
 import { SubSubCategory } from 'src/entities/sub-sub-category.entity';
 import { UpdateSubSubCategoryDto } from './dto/update-sub-sub-categories.dto';
 import { SubCategoryService } from '../sub-category/sub-category.service';
+import { NullableType } from 'src/shared/types/nullable.type';
 
 @Injectable()
 export class SubSubCategoryService {
@@ -52,6 +53,21 @@ export class SubSubCategoryService {
           sub_category: { id: sub_category_id },
         },
       });
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
+
+  async fillterSubSubCategoriesByName(
+    context: string,
+  ): Promise<NullableType<SubSubCategory[]>> {
+    try {
+      const sub_sub_category = await this.subSubCategoryRepository
+        .createQueryBuilder('sub_sub_category')
+        .where('sub_sub_category.name like :name', { name: `%${context}%` })
+        .getMany();
+      if (!sub_sub_category) throw new NotFoundException();
+      return sub_sub_category;
     } catch (error) {
       throw new InternalServerErrorException();
     }

@@ -11,6 +11,7 @@ import { Repository } from 'typeorm';
 import { CreateFlashSaleDTO } from './create-flash-sale.dto';
 import { ProductService } from '../product/products.service';
 import { UpdateFlashSaleDTO } from './update-flash-sale.dto';
+import { NullableType } from 'src/shared/types/nullable.type';
 
 @Injectable()
 export class FlashSaleService {
@@ -52,6 +53,37 @@ export class FlashSaleService {
     return flashSale;
   }
 
+  async fillterFlashSaleByName(
+    context: string,
+  ): Promise<NullableType<FlashSale[]>> {
+    try {
+      const flashSales = await this.flashSaleRepository
+        .createQueryBuilder('flash_sale')
+        .leftJoinAndSelect('flash_sale.product', 'product')
+        .select([
+          'flash_sale.id',
+          'flash_sale.start',
+          'flash_sale.end',
+          'flash_sale.price',
+          'flash_sale.discount',
+          'flash_sale.margin_stock',
+          'flash_sale.discount_price',
+          'product.id',
+          'product.name',
+          'product.imgs',
+          'product.slug',
+          'product.sku',
+          'product.price',
+        ])
+        .where('product.name like :name', { name: `%${context}%` })
+        .getMany();
+
+      return flashSales;
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
+
   async create(data: CreateFlashSaleDTO): Promise<FlashSale> {
     const product = await this.productService.findOne({
       id: data.product_id,
@@ -79,6 +111,7 @@ export class FlashSaleService {
 
   async delete(id: number): Promise<void> {
     try {
+      console.log('flasID', id);
       await this.flashSaleRepository.delete(id);
     } catch (error) {
       throw new InternalServerErrorException();

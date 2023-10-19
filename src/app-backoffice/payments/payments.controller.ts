@@ -88,6 +88,17 @@ export class PaymentsController {
     );
   }
 
+  @SerializeOptions({
+    groups: ['admin', 'payment'],
+  })
+  @HttpCode(HttpStatus.OK)
+  @Get('/search/:name')
+  async fillterByName(
+    @Param('name') name: string,
+  ): Promise<NullableType<Payment[]>> {
+    return await this.paymentService.fillterPaymentsByName(name);
+  }
+
   @SerializeOptions({ groups: ['admin', 'payment'] })
   @HttpCode(HttpStatus.OK)
   @Get(':id')
