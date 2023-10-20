@@ -56,7 +56,6 @@ export class CategoriesService {
 
   async findAll(): Promise<Category[]> {
     try {
-      console.log('here');
       const res = await this.categoriesRepository.find();
       console.log(res);
       return res;

@@ -80,7 +80,6 @@ export class WidgetTopAffiliateService {
 
       const bannerPath = (await this.fileService.upload(data.file)).key;
       delete data.file;
-      console.log(data);
 
       const reward = data.reward.map((rewardElement, key) => {
         return {
@@ -93,8 +92,6 @@ export class WidgetTopAffiliateService {
       delete data.imgs;
 
       Object.assign(data, { reward: reward, banner: bannerPath });
-
-      // console.log(data);
 
       return await this.topAffiliateRepository.save(
         this.topAffiliateRepository.create(data),

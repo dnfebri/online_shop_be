@@ -38,7 +38,6 @@ export class MembershipController {
 
   @Get('/')
   async getMembership(@SessionUser() user: User): Promise<OkResponse<any>> {
-    console.log(user);
     return okTransform(
       await this.membershipService.getCurrentMembership(user.id),
     );
