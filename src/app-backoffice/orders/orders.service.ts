@@ -6,7 +6,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Order } from 'src/entities/order.entity';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
-import { Between, DataSource, Repository } from 'typeorm';
+import { Between, DataSource, Like, Repository } from 'typeorm';
 import { OrderFilter } from './order.interface';
 import {
   BalanceType,
@@ -91,13 +91,14 @@ export class OrdersService {
           user: true,
         },
         where: {
-          user: { id: filter.user },
-          invoice: filter.invoice,
+          user: { name: Like(`%${filter.user ?? ''}%`) },
+          invoice: Like(`%${filter.invoice ?? ''}%`),
           status: filter.status,
           audit_trail: {
             created_at: filter.created_at && Between(startDate, endDate),
           },
         },
+        order: { id: 'desc' },
       });
     } catch (error) {
       throw new InternalServerErrorException();

@@ -739,7 +739,7 @@ export class ProductSeedService {
             sku: 'MGR031',
             name: 'Wiper Fluid',
             stock: 100,
-            price: 750000,
+            price: 75000,
             description:
               '<p style="text-align: justify;">Magner Wiper Fluid merupakan cairan yang&nbsp;diformulasikan secara khusus untuk membersihkan kaca depan kendaraan dari kotoran dan debu. </p><p style="text-align: justify;"><br></p><p style="text-align: justify;">Magner Wiper Fluid merupakan cairan untuk menjaga visibilitas dan keamanan pengemudi pada kaca saat berkendara, terutama dalam kondisi cuaca buruk seperti hujan dan kabut<br></p>',
             is_active: true,
