@@ -85,29 +85,10 @@ export class ProductService {
       .take(limit);
 
     if (filter.search) {
-      // const keywords = filter.search.replace(/[^0-9a-zA-Z ]/g, '').split(' ');
-
-      // if (keywords.length > 1) {
-      //   keywords.forEach((keyword: string) => {
-      //     product.andWhere('product.name REGEXP :keyword', {
-      //       keyword: `\\b${keyword}\\b`,
-      //     });
-      //   });
-      // } else {
-      // }
       product.andWhere('product.name LIKE :keyword', {
         keyword: `%${filter.search}%`,
       });
     }
-
-    // if (filter.category_id) {
-    //   const categoryIds = (
-    //     await this.categoryService.nestedTree(filter.category_id)
-    //   ).map((res) => res.id);
-    //   product.andWhere('product.category_id IN (:...categoryIds)', {
-    //     categoryIds: categoryIds,
-    //   });
-    // }
 
     if (filter.category_id) {
       product.andWhere('product.category_id = :category_id', {

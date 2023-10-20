@@ -35,6 +35,7 @@ export class ProductService {
     return await this.productRepository.find({
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
+      order: { id: 'DESC' },
     });
   }
 
