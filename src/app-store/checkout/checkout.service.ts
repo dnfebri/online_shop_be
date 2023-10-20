@@ -281,9 +281,8 @@ export class CheckoutService {
         order,
       });
       //end create order
-      carts.forEach(async (cart: CartInterface, index: number) => {
+      carts.forEach(async (cart: CartInterface) => {
         //reduce product stock
-        console.log(`no.${index}`, cart);
         if (cart.variant_id) {
           const variant = await queryRunner.manager.findOneOrFail(
             ProductVariant,

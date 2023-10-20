@@ -72,8 +72,6 @@ export class CategoriesController {
       limit = 50;
     }
 
-    console.log('first ggwp 2');
-
     return infinityPagination(
       await this.categoryService.findManyWithPagination({
         page,
@@ -109,7 +107,6 @@ export class CategoriesController {
   @Get('/last')
   @HttpCode(HttpStatus.OK)
   async getLastNestedCategory(): Promise<Category[]> {
-    console.log('fck');
     return await this.categoryService.getLastNestedCategory();
   }
 

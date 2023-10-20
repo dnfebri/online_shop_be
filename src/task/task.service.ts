@@ -134,7 +134,6 @@ export class TasksService {
             const matchingObjects = balance.filter(
               (obj: any) => obj.id == reward.user.id,
             );
-            console.log(`${reward.id}`, matchingObjects);
 
             if (matchingObjects.length > 0) {
               balance = balance.map((obj) =>
