@@ -154,11 +154,15 @@ export class SettingController {
           ? {
               'x-api-key': shipper['x-api-key'],
               expeditions: shipper.expeditions,
-              consigner: shipper.consigner,
-              origin: shipper.origin,
+              consigner: JSON.stringify(shipper.consigner),
+              origin: JSON.stringify(shipper.origin),
             }
           : { data: 'empty data' },
-        new: payload,
+        new: {
+          ...payload,
+          consigner: JSON.stringify(payload.consigner),
+          origin: JSON.stringify(payload.origin),
+        },
       });
 
     return res;

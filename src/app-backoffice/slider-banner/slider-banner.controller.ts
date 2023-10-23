@@ -95,7 +95,7 @@ export class SliderBannerController {
       await this.adminLogService.createLog({
         name: req.user.name,
         role: req.user.role.name,
-        action_type: 'create',
+        action_type: 'update',
         action: `update -> slider banner -> ${sliderBanner.name}`,
         old: {
           name: sliderBanner.name,

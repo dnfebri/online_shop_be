@@ -97,7 +97,6 @@ export class WidgetTopAffiliateService {
         this.topAffiliateRepository.create(data),
       );
     } catch (error) {
-      console.log(error);
       throw new InternalServerErrorException();
     }
   }
@@ -111,7 +110,6 @@ export class WidgetTopAffiliateService {
       Object.assign(topAff, data);
       return topAff.save();
     } catch (error) {
-      console.log(error);
       throw new InternalServerErrorException();
     }
   }
@@ -120,7 +118,6 @@ export class WidgetTopAffiliateService {
     try {
       await this.topAffiliateRepository.delete(id);
     } catch (error) {
-      console.log(error);
       throw new InternalServerErrorException();
     }
   }
