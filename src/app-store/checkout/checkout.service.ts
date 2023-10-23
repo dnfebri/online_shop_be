@@ -156,7 +156,6 @@ export class CheckoutService {
 
     if (typeof reslut.pricings === 'object' && reslut.pricings !== null) {
       const obj = reslut.pricings;
-
       obj.forEach((obj: string) => {
         const hash = `${payload.expedition_type}:${obj['rate']['id']}${
           obj['total_price']
@@ -167,8 +166,9 @@ export class CheckoutService {
           obj['courier_hash'] = hash;
         });
       });
+      const objFil = obj.filter((item) => item.logistic.code !== 'RBS');
 
-      return obj;
+      return objFil;
     } else {
       return [];
     }
@@ -281,9 +281,8 @@ export class CheckoutService {
         order,
       });
       //end create order
-      carts.forEach(async (cart: CartInterface, index: number) => {
+      carts.forEach(async (cart: CartInterface) => {
         //reduce product stock
-        console.log(`no.${index}`, cart);
         if (cart.variant_id) {
           const variant = await queryRunner.manager.findOneOrFail(
             ProductVariant,

@@ -32,7 +32,6 @@ export class AdminLogService {
   async findManyWithPagination(condition: LogFilter): Promise<AdminLog[]> {
     let startDate;
     let endDate;
-    console.log(condition.created_at);
     if (condition.created_at) {
       const parts = condition.created_at[0].toString().split(/[/\s:]+/);
       const parts2 = condition.created_at[1].toString().split(/[/\s:]+/);
@@ -63,7 +62,6 @@ export class AdminLogService {
       endDate = formattedDate2 + ':00.000000';
     }
 
-    console.log('first');
     try {
       const data = await this.adminLogRepository.find({
         skip: (condition.page - 1) * condition.limit,

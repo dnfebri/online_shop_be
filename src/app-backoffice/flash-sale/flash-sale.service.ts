@@ -111,7 +111,6 @@ export class FlashSaleService {
 
   async delete(id: number): Promise<void> {
     try {
-      console.log('flasID', id);
       await this.flashSaleRepository.delete(id);
     } catch (error) {
       throw new InternalServerErrorException();
