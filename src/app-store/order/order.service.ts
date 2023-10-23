@@ -31,7 +31,6 @@ export class OrderService {
   constructor(
     @InjectRepository(Order)
     private orderRepository: Repository<Order>,
-    @InjectRepository(OrderLog)
     private shipperService: ShipperService,
     private readonly balanceService: BalanceService,
     private cacheService: CacheService,
