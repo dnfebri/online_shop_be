@@ -77,7 +77,6 @@ export class AdminLogService {
       });
       return data;
     } catch (error) {
-      console.log(error);
       throw new InternalServerErrorException();
     }
   }

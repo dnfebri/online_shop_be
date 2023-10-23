@@ -105,7 +105,6 @@ export class WebhookService {
         await queryRunner.commitTransaction();
       } catch (error) {
         await queryRunner.rollbackTransaction();
-        console.log(error);
         throw new InternalServerErrorException('transaction error');
       } finally {
         await queryRunner.release();
@@ -177,7 +176,6 @@ export class WebhookService {
       });
     } catch (error) {
       await queryRunner.rollbackTransaction();
-      console.log(error);
       throw new InternalServerErrorException('transaction error');
     } finally {
       await queryRunner.release();

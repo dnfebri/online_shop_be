@@ -125,7 +125,6 @@ export class ProductsController {
     @Request() req: any,
   ): Promise<Product> {
     const product: any = this.productService.findOne({ id });
-    console.log('product', await product);
     const res = await this.productService.update(data, id);
     if (res) {
       await this.adminLogService.createLog({
