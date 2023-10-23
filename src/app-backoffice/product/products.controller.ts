@@ -162,7 +162,7 @@ export class ProductsController {
     @Body() data: UpdateProductStatusDto,
     @Request() req: any,
   ): Promise<Product> {
-    const product: any = this.productService.findOne({ id });
+    const product: any = await this.productService.findOne({ id });
     await this.adminLogService.createLog({
       name: req.user.name,
       role: req.user.role.name,
