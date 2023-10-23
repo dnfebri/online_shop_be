@@ -6,6 +6,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  NotFoundException,
   Param,
   ParseIntPipe,
   Post,
@@ -123,7 +124,17 @@ export class WidgetTopAffiliateController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async delete(@Param('id') id: number) {
+  async delete(@Param('id') id: number, @Request() req: any) {
+    const season = await this.widgetTopAffiliateService.findOne({ id: id });
+    if (!season) {
+      throw new NotFoundException();
+    }
+    await this.adminLogService.createLog({
+      name: req.user.name,
+      role: req.user.role.name,
+      action_type: 'delete',
+      action: `delete -> widget top affiliate -> season ${season.season}`,
+    });
     return await this.widgetTopAffiliateService.delete(id);
   }
 }
