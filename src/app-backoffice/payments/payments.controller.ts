@@ -6,6 +6,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  NotFoundException,
   Param,
   ParseIntPipe,
   Post,
@@ -118,19 +119,40 @@ export class PaymentsController {
     @Request() req: any,
   ): Promise<Payment> {
     data.img = file;
-    const payment = this.paymentService.findOne({
-      id,
-    });
+
+    const payment = await this.paymentService
+      .findOne({
+        id: id,
+      })
+      .then((res) => {
+        return res;
+      })
+      .catch(() => {
+        throw new NotFoundException();
+      });
+
     const res = await this.paymentService.update(id, data);
+
     if (res) {
       // const { __typename, audit_trail, ...oldPayment } = await payment;
-      delete (await payment).__typename;
+      // delete (await payment).__typename;
       await this.adminLogService.createLog({
         name: req.user.name,
         role: req.user.role.name,
         action_type: 'update',
-        action: `update -> payment method -> ${(await payment).name}`,
-        old: payment,
+        action: `update -> payment method -> ${payment.name}`,
+        old: {
+          img: payment.img,
+          code: payment.code,
+          name: payment.name,
+          group: payment.group,
+          fee_flat: payment.fee_flat,
+          provider: payment.provider,
+          is_active: payment.is_active,
+          max_amount: payment.max_amount,
+          min_amount: payment.min_amount,
+          fee_percentage: payment.fee_percentage,
+        },
         new: {
           ...data,
           img: data.img ? file.originalname : 'Tidak merubah gambar',
