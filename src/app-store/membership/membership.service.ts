@@ -87,8 +87,15 @@ export class MembershipService {
         notification: 'New Membership',
         content: res,
       });
+      await this.dashboardNotificationRepository.save(
+        this.dashboardNotificationRepository.create({
+          is_read: false,
+          type: 'membership',
+          status: 'review',
+          membership: res,
+        }),
+      );
     }
-    console.log('res', res);
     return res;
   }
 
