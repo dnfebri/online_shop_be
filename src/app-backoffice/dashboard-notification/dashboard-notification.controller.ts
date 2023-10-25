@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Param,
   Put,
   SerializeOptions,
   UseGuards,
@@ -45,5 +46,11 @@ export class DashboardNotificationController {
     @Body('type') type: string,
   ) {
     return await this.dashboardNotification.readNotification(status, type);
+  }
+
+  @Put('/read-one/:id')
+  @HttpCode(HttpStatus.OK)
+  async readOneNotification(@Param('id') id: number) {
+    return await this.dashboardNotification.readOneNotification(id);
   }
 }

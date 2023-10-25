@@ -18,8 +18,18 @@ export class DashboardNotificationService {
       },
       relations: {
         order: true,
+        membership: true,
       },
     });
+  }
+
+  async readOneNotification(id: number) {
+    const query = `
+    UPDATE ${this.db}.dashboard_notification
+      SET is_read = true
+      WHERE id = '${id}'
+    `;
+    return await this.dashboardNotificationRepository.query(query);
   }
 
   async readNotification(
