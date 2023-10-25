@@ -16,10 +16,21 @@ export class DashboardNotificationService {
       where: {
         is_read: false,
       },
-      relations: {
-        order: true,
+      relations: ['order', 'membership', 'membership.user'],
+      select: {
+        membership: { nik: true, user: { id: true } },
+        order: { invoice: true },
       },
     });
+  }
+
+  async readOneNotification(id: number) {
+    const query = `
+    UPDATE ${this.db}.dashboard_notification
+      SET is_read = true
+      WHERE id = '${id}'
+    `;
+    return await this.dashboardNotificationRepository.query(query);
   }
 
   async readNotification(

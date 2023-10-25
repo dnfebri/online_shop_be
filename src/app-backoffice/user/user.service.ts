@@ -21,40 +21,10 @@ export class UserService {
     @InjectRepository(UserMembership)
     private userMembershipRepository: Repository<UserMembership>,
   ) {}
+
   async findManyWithPagination(
     paginationOptions: IPaginationOptions,
   ): Promise<User[]> {
-    // const queryBuilder = this.userRepository
-    //   .createQueryBuilder('user')
-    //   .select([
-    //     'user.id',
-    //     'user.name',
-    //     'user.avatar',
-    //     'user.phone',
-    //     'user.balance',
-    //     'user.status',
-    //     'user_membership.status',
-    //   ])
-    //   .leftJoin(Order, 'order', 'user.id = order.user_id')
-    //   .leftJoin(
-    //     UserMembership,
-    //     'user_membership',
-    //     'user.id = user_membership.user_id',
-    //   )
-    //   .addSelect(
-    //     'COALESCE(SUM(CASE WHEN order.status = :status THEN order.amount ELSE 0 END), 0)',
-    //     'amount',
-    //   )
-    //   .addSelect(
-    //     'COALESCE(COUNT(CASE WHEN order.status = :status THEN order.id ELSE null END), 0)',
-    //     'trx',
-    //   )
-    //   .groupBy('user.id')
-    //   .take(10)
-    //   .setParameter('status', 'complete')
-    //   .getRawMany();
-    // return await queryBuilder;
-
     const user = await this.userRepository.find({
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
@@ -78,6 +48,14 @@ export class UserService {
     } catch (error) {
       throw new InternalServerErrorException();
     }
+  }
+
+  async findIsMembershipReview(): Promise<NullableType<User[]>> {
+    return await this.userRepository
+      .createQueryBuilder('user')
+      .innerJoinAndSelect('user.membership', 'membership')
+      .where('membership.status = :status', { status: 'review' })
+      .getMany();
   }
 
   async findOne(fields: EntityCondition<User>): Promise<User> {

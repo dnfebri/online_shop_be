@@ -5,9 +5,11 @@ import {
   Column,
   Entity,
   JoinColumn,
+  OneToMany,
   OneToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
+import { DashboardNotification } from './dashboard-notification.entity';
 
 @Entity()
 export class UserMembership extends EntityHelper {
@@ -47,4 +49,13 @@ export class UserMembership extends EntityHelper {
 
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
+
+  @OneToMany(
+    () => DashboardNotification,
+    (dashBoardNotification) => dashBoardNotification.order,
+    {
+      nullable: true,
+    },
+  )
+  dashboard_notification: DashboardNotification[];
 }

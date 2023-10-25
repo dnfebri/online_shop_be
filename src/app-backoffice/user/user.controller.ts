@@ -74,6 +74,15 @@ export class UserController {
     return await this.userService.fillterUserByName(name);
   }
 
+  @SerializeOptions({
+    groups: ['admin', 'user'],
+  })
+  @HttpCode(HttpStatus.OK)
+  @Get('/is-review')
+  async fillterByIsReview(): Promise<NullableType<User[]>> {
+    return await this.userService.findIsMembershipReview();
+  }
+
   @Get(':id')
   @HttpCode(HttpStatus.OK)
   async findBy(@Param('id') id: string): Promise<NullableType<User>> {

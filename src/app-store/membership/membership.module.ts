@@ -9,13 +9,22 @@ import { UsersModule } from '../user/user.module';
 import { ReferralModule } from '../referral/referral.module';
 import { Order } from 'src/entities/order.entity';
 import { WidgetTopAffiliateModule } from 'src/app-backoffice/widget-top-affiliate/widget-top-affiliate.module';
+import { SocketModule } from 'src/socket/socket.module';
+import { DashboardNotification } from 'src/entities/dashboard-notification.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([UserMembership, Reward, OrderItem, Order]),
+    TypeOrmModule.forFeature([
+      UserMembership,
+      Reward,
+      OrderItem,
+      Order,
+      DashboardNotification,
+    ]),
     UsersModule,
     ReferralModule,
     WidgetTopAffiliateModule,
+    SocketModule,
   ],
   providers: [MembershipService],
   controllers: [MembershipController],
