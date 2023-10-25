@@ -16,9 +16,10 @@ export class DashboardNotificationService {
       where: {
         is_read: false,
       },
-      relations: {
-        order: true,
-        membership: true,
+      relations: ['order', 'membership', 'membership.user'],
+      select: {
+        membership: { nik: true, user: { id: true } },
+        order: { invoice: true },
       },
     });
   }
