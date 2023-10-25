@@ -18,11 +18,4 @@ export class SocketService implements OnModuleInit {
       socket;
     });
   }
-  // @SubscribeMessage('newNotification')
-  // onNewNotification(@MessageBody() bodY: any) {
-  //   this.server.emit('onNotification', {
-  //     notification: 'New Notification',
-  //     content: bodY,
-  //   });
-  // }
 }

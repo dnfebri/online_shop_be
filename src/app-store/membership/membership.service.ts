@@ -12,6 +12,8 @@ import { UsersService } from '../user/users.service';
 import { ReferralService } from '../referral/referral.service';
 import { Order } from 'src/entities/order.entity';
 import { IInvoiceFromRewardsOrder } from 'src/shared/types/reward.type';
+import { SocketService } from 'src/socket/socket.service';
+import { DashboardNotification } from 'src/entities/dashboard-notification.entity';
 
 @Injectable()
 export class MembershipService {
@@ -24,9 +26,12 @@ export class MembershipService {
     private orderItemRepository: Repository<OrderItem>,
     @InjectRepository(Order)
     private orderRepository: Repository<Order>,
+    @InjectRepository(DashboardNotification)
+    private dashboardNotificationRepository: Repository<DashboardNotification>,
     private fileService: FileService,
     private readonly userService: UsersService,
     private readonly referralService: ReferralService,
+    private readonly notificationGateway: SocketService,
   ) {}
 
   async eligible(auth: User): Promise<boolean> {
@@ -73,9 +78,18 @@ export class MembershipService {
       user,
     });
 
-    return await this.membershipRepository.save(
+    const res = await this.membershipRepository.save(
       this.membershipRepository.create(payload),
     );
+
+    if (res) {
+      this.notificationGateway.server.emit('NewMembershipNotification', {
+        notification: 'New Membership',
+        content: res,
+      });
+    }
+    console.log('res', res);
+    return res;
   }
 
   async update(
@@ -106,7 +120,22 @@ export class MembershipService {
 
     Object.assign(membership, payload);
 
-    return await this.membershipRepository.save(membership);
+    const res = await this.membershipRepository.save(membership);
+    if (res) {
+      this.notificationGateway.server.emit('NewMembershipNotification', {
+        notification: 'New Membership',
+        content: res,
+      });
+      await this.dashboardNotificationRepository.save(
+        this.dashboardNotificationRepository.create({
+          is_read: false,
+          type: 'membership',
+          status: 'review',
+          membership: res,
+        }),
+      );
+    }
+    return res;
   }
 
   async getCurrentMembership(userId: string) {
