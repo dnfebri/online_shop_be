@@ -61,7 +61,11 @@ export class WebhookService {
   async handleShipper(payload: ShipperCallback): Promise<void> {
     const queryRunner = this.datasource.createQueryRunner();
 
-    if (payload.internal_status.code == 2000) {
+    if (
+      payload.internal_status.code == 2000 ||
+      payload.internal_status.code == 3000 ||
+      payload.internal_status.code == 2010
+    ) {
       await queryRunner.connect();
       await queryRunner.startTransaction();
 
