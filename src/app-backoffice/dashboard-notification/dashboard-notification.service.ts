@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DashboardNotification } from 'src/entities/dashboard-notification.entity';
-import { Repository } from 'typeorm';
+import { FindManyOptions, Repository } from 'typeorm';
 
 @Injectable()
 export class DashboardNotificationService {
@@ -19,9 +19,18 @@ export class DashboardNotificationService {
       relations: ['order', 'membership', 'membership.user'],
       select: {
         membership: { nik: true, user: { id: true } },
-        order: { invoice: true },
+        order: { invoice: true, id: true },
       },
     });
+  }
+
+  async getNotificationCount(): Promise<number> {
+    const options: FindManyOptions<DashboardNotification> = {
+      where: {
+        is_read: false,
+      },
+    };
+    return await this.dashboardNotificationRepository.count(options);
   }
 
   async readOneNotification(id: number) {

@@ -22,6 +22,7 @@ import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 })
 export class DashboardNotificationController {
   constructor(private dashboardNotification: DashboardNotificationService) {}
+
   @SerializeOptions({
     groups: ['admin'],
   })
@@ -29,6 +30,15 @@ export class DashboardNotificationController {
   @HttpCode(HttpStatus.OK)
   async getNewOrderNotification() {
     return await this.dashboardNotification.getAllDashboardNotification();
+  }
+
+  @SerializeOptions({
+    groups: ['admin'],
+  })
+  @Get('/count')
+  @HttpCode(HttpStatus.OK)
+  async getNotificationCount(): Promise<number> {
+    return await this.dashboardNotification.getNotificationCount();
   }
 
   @Put('/read')
