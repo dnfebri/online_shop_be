@@ -37,10 +37,33 @@ export class UserService {
     return user;
   }
 
+  async findMembershipWithPagination(
+    paginationOptions: IPaginationOptions,
+  ): Promise<User[]> {
+    const user = await this.userRepository.find({
+      where: {
+        membership: {
+          status: MembershipStatus.ACTIVE,
+        },
+      },
+      skip: (paginationOptions.page - 1) * paginationOptions.limit,
+      take: paginationOptions.limit,
+      select: { membership: { status: true } },
+      relations: {
+        membership: true,
+        orders: true,
+      },
+    });
+    return user;
+  }
+
   async fillterUserByName(context: string): Promise<NullableType<User[]>> {
     try {
       const user = await this.userRepository
         .createQueryBuilder('user')
+        .leftJoinAndSelect('user.membership', 'membership')
+        .leftJoinAndSelect('user.orders', 'orders')
+        .addSelect(['membership.status'])
         .where('user.name like :name', { name: `%${context}%` })
         .getMany();
       if (!user) throw new NotFoundException();

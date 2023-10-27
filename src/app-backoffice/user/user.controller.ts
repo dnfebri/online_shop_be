@@ -63,6 +63,27 @@ export class UserController {
     );
   }
 
+  @Get('/membership')
+  @HttpCode(HttpStatus.OK)
+  @ApiQuery({ name: 'page', required: true, example: 1 })
+  @ApiQuery({ name: 'limit', required: true, example: 10 })
+  async findMembership(
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
+  ): Promise<InfinityPaginationResultType<User>> {
+    if (limit > 50) {
+      limit = 50;
+    }
+
+    return infinityPagination(
+      await this.userService.findMembershipWithPagination({
+        page,
+        limit,
+      }),
+      { page, limit },
+    );
+  }
+
   @SerializeOptions({
     groups: ['admin', 'user'],
   })
