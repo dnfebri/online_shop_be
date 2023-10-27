@@ -14,6 +14,8 @@ import { CreateWithdrawDto } from './dto/create-withdraw.dto';
 import { UsersService } from '../user/users.service';
 import { compare } from 'bcrypt';
 import { BalanceService } from '../balance/balance.service';
+import { SocketService } from 'src/socket/socket.service';
+import { DashboardNotification } from 'src/entities/dashboard-notification.entity';
 
 @Injectable()
 export class WithdrawService {
@@ -23,6 +25,7 @@ export class WithdrawService {
     private userService: UsersService,
     private balanceService: BalanceService,
     private datasource: DataSource,
+    private readonly notificationGateway: SocketService,
   ) {}
 
   findOne(fields: EntityCondition<Withdraw>): Promise<NullableType<Withdraw>> {
@@ -70,6 +73,21 @@ export class WithdrawService {
           user: { id: user.id },
         }),
       );
+
+      // create notification
+      await queryRunner.manager.save(
+        queryRunner.manager.create(DashboardNotification, {
+          is_read: false,
+          type: 'withdraw',
+          status: 'new',
+          withdraw: wihtdraw,
+        }),
+      );
+
+      this.notificationGateway.server.emit('WithdrawNotification', {
+        notification: 'New Withdraw',
+        content: { reference: wihtdraw.balance_mutation.reference },
+      });
 
       await queryRunner.commitTransaction();
 

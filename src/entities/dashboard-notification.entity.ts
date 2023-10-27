@@ -3,6 +3,7 @@ import { Order } from './order.entity';
 import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
 import { Expose } from 'class-transformer';
 import { UserMembership } from './user-membership.entity';
+import { Withdraw } from './withdraw.entity';
 
 @Entity()
 export class DashboardNotification extends EntityHelper {
@@ -31,6 +32,11 @@ export class DashboardNotification extends EntityHelper {
     },
   )
   membership: UserMembership;
+
+  @ManyToOne(() => Withdraw, (withdraw) => withdraw.dashboard_notification, {
+    nullable: true,
+  })
+  withdraw: Withdraw;
 
   @Expose({ groups: ['admin'] })
   @Column(() => AuditTrail, { prefix: false })
