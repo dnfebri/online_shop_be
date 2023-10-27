@@ -5,12 +5,14 @@ import {
   Entity,
   JoinColumn,
   ManyToOne,
+  OneToMany,
   OneToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
 import { BalanceMutation } from './balance-mutation.entity';
 import { WithdrawStatus } from 'src/enums/withdraw.enum';
 import { Expose } from 'class-transformer';
+import { DashboardNotification } from './dashboard-notification.entity';
 
 @Entity()
 export class Withdraw extends EntityHelper {
@@ -33,6 +35,15 @@ export class Withdraw extends EntityHelper {
   @Expose({ groups: ['admin'] })
   @ManyToOne(() => User, (user) => user.withdraws, { nullable: false })
   user: User;
+
+  @OneToMany(
+    () => DashboardNotification,
+    (dashBoardNotification) => dashBoardNotification.order,
+    {
+      nullable: true,
+    },
+  )
+  dashboard_notification: DashboardNotification[];
 
   @OneToOne(
     () => BalanceMutation,
