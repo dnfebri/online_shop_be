@@ -16,10 +16,17 @@ export class DashboardNotificationService {
       where: {
         is_read: false,
       },
-      relations: ['order', 'membership', 'membership.user'],
+      relations: [
+        'order',
+        'membership',
+        'membership.user',
+        'withdraw',
+        'withdraw.balance_mutation',
+      ],
       select: {
         membership: { nik: true, user: { id: true } },
         order: { invoice: true, id: true },
+        withdraw: { id: true, balance_mutation: { reference: true } },
       },
     });
   }
