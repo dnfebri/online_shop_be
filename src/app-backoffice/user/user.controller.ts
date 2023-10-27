@@ -99,9 +99,29 @@ export class UserController {
     groups: ['admin', 'user'],
   })
   @HttpCode(HttpStatus.OK)
+  @Get('/search/membership/:name')
+  async fillterMembershipByName(
+    @Param('name') name: string,
+  ): Promise<NullableType<User[]>> {
+    return await this.userService.fillterMembershipByName(name);
+  }
+
+  @SerializeOptions({
+    groups: ['admin', 'user'],
+  })
+  @HttpCode(HttpStatus.OK)
   @Get('/is-review')
   async fillterByIsReview(): Promise<NullableType<User[]>> {
     return await this.userService.findIsMembershipReview();
+  }
+
+  @SerializeOptions({
+    groups: ['admin', 'user'],
+  })
+  @HttpCode(HttpStatus.OK)
+  @Get('/new-customer')
+  async newCustomer(): Promise<NullableType<User[]>> {
+    return await this.userService.findNewCustomer();
   }
 
   @Get(':id')
