@@ -8,7 +8,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { User } from 'src/entities/user.entity';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
-import { Repository } from 'typeorm';
+import { Between, Repository } from 'typeorm';
 import { MembershipStatus, UserStatus } from 'src/enums';
 import { UserMembership } from 'src/entities/user-membership.entity';
 import { NullableType } from 'src/shared/types/nullable.type';
@@ -37,14 +37,54 @@ export class UserService {
     return user;
   }
 
+  async findMembershipWithPagination(
+    paginationOptions: IPaginationOptions,
+  ): Promise<User[]> {
+    const user = await this.userRepository.find({
+      where: {
+        membership: {
+          status: MembershipStatus.ACTIVE,
+        },
+      },
+      skip: (paginationOptions.page - 1) * paginationOptions.limit,
+      take: paginationOptions.limit,
+      select: { membership: { status: true } },
+      relations: {
+        membership: true,
+        orders: true,
+      },
+    });
+    return user;
+  }
+
   async fillterUserByName(context: string): Promise<NullableType<User[]>> {
     try {
       const user = await this.userRepository
         .createQueryBuilder('user')
+        .leftJoinAndSelect('user.membership', 'membership')
+        .leftJoinAndSelect('user.orders', 'orders')
         .where('user.name like :name', { name: `%${context}%` })
         .getMany();
       if (!user) throw new NotFoundException();
       return user;
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
+
+  async fillterMembershipByName(
+    context: string,
+  ): Promise<NullableType<User[]>> {
+    try {
+      const membership = await this.userRepository
+        .createQueryBuilder('user')
+        .leftJoinAndSelect('user.membership', 'membership')
+        .leftJoinAndSelect('user.orders', 'orders')
+        .where('user.name like :name', { name: `%${context}%` })
+        .andWhere('membership.status = :status', { status: 'active' })
+        .getMany();
+      if (!membership) throw new NotFoundException();
+      return membership;
     } catch (error) {
       throw new InternalServerErrorException();
     }
@@ -56,6 +96,27 @@ export class UserService {
       .innerJoinAndSelect('user.membership', 'membership')
       .where('membership.status = :status', { status: 'review' })
       .getMany();
+  }
+
+  async findNewCustomer(): Promise<NullableType<User[]>> {
+    const today = new Date();
+
+    const startOfDay = new Date(today);
+    startOfDay.setHours(0, 0, 0, 0);
+
+    const endOfDay = new Date(today);
+    endOfDay.setHours(23, 59, 59, 999);
+
+    return await this.userRepository.find({
+      where: {
+        audit_trail: {
+          created_at: Between(startOfDay, endOfDay),
+        },
+        parent: undefined,
+      },
+      relations: { membership: true, orders: true },
+      select: { membership: { status: true } },
+    });
   }
 
   async findOne(fields: EntityCondition<User>): Promise<User> {
