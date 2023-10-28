@@ -22,14 +22,14 @@ export class DashboardService {
   }
 
   private getAllDashboard(condition: string, date: Date[] = []) {
-    let startDate;
-    let endDate;
-
     let day_condition_and = 'AND DATE(updated_at) = CURDATE()';
     let date_condition_and = '';
 
     let day_condition_order = 'AND DATE(o.updated_at) = CURDATE()';
     let date_condition_order = '';
+
+    let day_condition_created = 'AND DATE(o.updated_at) = CURDATE()';
+    let date_condition_created = '';
 
     if (date.length > 0) {
       const parts = date[0].toString().split(/[/\s:]+/);
@@ -57,38 +57,47 @@ export class DashboardService {
         ':' +
         parts2[4];
 
-      startDate = formattedDate + ':00.000000';
-      endDate = formattedDate2 + ':00.000000';
+      const startDate = formattedDate + ':00.000000';
+      const endDate = formattedDate2 + ':00.000000';
 
       date_condition_and = `AND DATE(updated_at) >= '${startDate}' AND DATE(updated_at) <= '${endDate}'`;
       day_condition_and = '';
 
       date_condition_order = `AND DATE(o.updated_at) >= '${startDate}' AND DATE(o.updated_at) <= '${endDate}'`;
       day_condition_order = '';
+
+      date_condition_created = `AND DATE(created_at) >= '${startDate}' AND DATE(created_at) <= '${endDate}'`;
+      day_condition_created = '';
     }
 
     if (condition != '') {
       if (condition === 'today') {
         day_condition_and = 'AND DATE(updated_at) = CURDATE()';
         day_condition_order = 'AND DATE(o.updated_at) = CURDATE()';
+        day_condition_created = 'AND DATE(created_at) = CURDATE()';
       }
       if (condition === 'yesterday') {
         day_condition_and =
           'AND DATE(updated_at) = DATE_SUB(CURDATE(), INTERVAL 1 DAY)';
         day_condition_order =
           'AND DATE(o.updated_at) = DATE_SUB(CURDATE(), INTERVAL 1 DAY)';
+        day_condition_created =
+          'AND DATE(created_at) = DATE_SUB(CURDATE(), INTERVAL 1 DAY)';
       }
       if (condition === 'week') {
         day_condition_and =
           'AND YEARWEEK(updated_at, 1) = YEARWEEK(CURDATE(), 1)';
         day_condition_order =
           'AND YEARWEEK(o.updated_at, 1) = YEARWEEK(CURDATE(), 1)';
+        day_condition_created =
+          'AND YEARWEEK(created_at, 1) = YEARWEEK(CURDATE(), 1)';
       }
     }
     const query = `
       SELECT
         (SELECT COUNT(*) FROM ${this.db}.product WHERE is_active = true) AS active_product,
         (SELECT COUNT(*) FROM ${this.db}.product) AS product,
+        (SELECT COUNT(*) FROM ${this.db}.user WHERE status = 'active' ${day_condition_created} ${date_condition_created}) AS new_customer,
         (SELECT COUNT(*) FROM ${this.db}.user_membership WHERE status = 'active' ${day_condition_and} ${date_condition_and}) AS new_membership,
         (SELECT COALESCE(COUNT(DISTINCT o.user_id), 0) FROM ${this.db}.order o JOIN ${this.db}.user_membership um ON o.user_id = um.user_id WHERE o.status = 'completed' ${day_condition_order} ${date_condition_order}) AS active_membership,
         (SELECT COALESCE(COUNT(DISTINCT user_id), 0) FROM ${this.db}.order WHERE status = 'completed' ${day_condition_and} ${date_condition_and}) AS active_customer,
