@@ -1,5 +1,5 @@
-import { Controller, Get } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Query } from '@nestjs/common';
+import { ApiQuery, ApiTags } from '@nestjs/swagger';
 import { DashboardService } from './dashboard.service';
 
 @ApiTags('Dashboard')
@@ -11,7 +11,9 @@ export class DashboardController {
   constructor(private readonly dashboardService: DashboardService) {}
 
   @Get('best_sell')
-  async findBestSell() {
-    return await this.dashboardService.findProductBestSelling();
+  @ApiQuery({ name: 'limit', required: false })
+  async findBestSell(@Query() filter: { limit: string }) {
+    const limit = filter.limit ? Number(filter.limit) : 10;
+    return await this.dashboardService.findProductBestSelling(limit);
   }
 }

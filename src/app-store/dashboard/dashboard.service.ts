@@ -9,9 +9,9 @@ export class DashboardService {
     @InjectRepository(Product) private productRepository: Repository<Product>,
   ) {}
 
-  async findProductBestSelling() {
+  async findProductBestSelling(limit: number) {
     const query = `
-      SELECT p.name, p.slug, p.imgs, p.price, 
+      SELECT p.id, p.name, p.slug, p.imgs, p.price, 
       CASE WHEN f.id IS NOT NULL THEN
       JSON_ARRAY(
         JSON_OBJECT(
@@ -40,7 +40,7 @@ export class DashboardService {
         AND flash_sale.margin_stock > 0
       ) f ON p.id = f.product_id
       ORDER BY purchase_amount DESC
-      LIMIT 10;
+      LIMIT ${limit};
     `;
     const order = await this.productRepository.query(query);
 
