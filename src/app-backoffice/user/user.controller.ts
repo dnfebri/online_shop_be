@@ -210,7 +210,13 @@ export class UserController {
     limit = limit ? Number(limit) : 10;
 
     const [data, total] = await this.userService.referrals({ page, limit }, id);
-
     return customPagination(data, total, { page, limit });
+  }
+
+  @Get(':id/omset')
+  async omset(@Param('id') id: string) {
+    const [data] = await this.userService.omset(id);
+    return data;
+    // return customPagination(data, total, { page, limit });
   }
 }
