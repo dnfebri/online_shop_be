@@ -122,11 +122,7 @@ export class UserService {
   async findOne(fields: EntityCondition<User>): Promise<User> {
     const user = await this.userRepository.findOne({
       where: fields,
-      relations: {
-        membership: true,
-        address: true,
-        orders: true,
-      },
+      relations: ['membership', 'address', 'orders', 'orders.order_items'],
     });
 
     if (!user) throw new BadRequestException('invalid user');
@@ -177,16 +173,16 @@ export class UserService {
               SELECT id, parent_id, 0 AS lvl
               FROM user
               WHERE id = '${user.id}'
-            
+
               UNION ALL
-            
+
               SELECT t1.id, t1.parent_id, t2.lvl + 1
               FROM user t1
-              JOIN tree t2 ON t1.parent_id = t2.id 
+              JOIN tree t2 ON t1.parent_id = t2.id
               WHERE t2.lvl < ${level}
-          ) 
-      
-          SELECT 
+          )
+
+          SELECT
           user.id,
           user.parent_id,
           user.name,
@@ -194,11 +190,11 @@ export class UserService {
           user.phone,
           user.status,
           SUM(IF (reward.status = 'pending' OR reward.status = 'completed', reward.amount, 0)) AS total
-          FROM tree 
+          FROM tree
           JOIN user ON user.id = tree.id
           LEFT JOIN (SELECT * FROM reward WHERE reward.user_id = '${
             user.id
-          }') AS reward ON reward.user_referral_id = user.id 
+          }') AS reward ON reward.user_referral_id = user.id
           WHERE user.id != '${user.id}'
           GROUP BY tree.lvl, user.id
           LIMIT ${option.limit} OFFSET ${(option.page - 1) * option.limit}
@@ -206,6 +202,62 @@ export class UserService {
 
     const count = await this.countNestedTree(user.id, level);
     return [data, count];
+  }
+
+  async omset(id: string) {
+    const user = await this.findOne({ id });
+    const level = 5;
+
+    const omset_tree = await this.userMembershipRepository.query(
+      `
+          WITH RECURSIVE UserHierarchy AS (
+              SELECT id, parent_id, 0 AS level
+              FROM user
+              WHERE id = ?
+
+              UNION ALL
+
+              SELECT u.id, u.parent_id, uh.level + 1
+              FROM user u
+              INNER JOIN UserHierarchy uh ON u.parent_id = uh.id
+              WHERE uh.level < ${level}
+          )
+          SELECT uh.id as user_id, uh.level, SUM(IF(o.status = 'completed', o.amount, 0)) AS order_amount
+          FROM UserHierarchy uh
+          LEFT JOIN \`order\` o ON uh.id = o.user_id
+          WHERE uh.id != '${user.id}'
+          GROUP BY uh.id, uh.level;
+      `,
+      [user.id],
+    );
+
+    const omset_total = await this.userMembershipRepository.query(
+      `
+          WITH RECURSIVE UserHierarchy AS (
+              SELECT id, parent_id, 0 AS level
+              FROM user
+              WHERE id = ?
+
+              UNION ALL
+
+              SELECT u.id, u.parent_id, uh.level + 1
+              FROM user u
+              INNER JOIN UserHierarchy uh ON u.parent_id = uh.id
+              WHERE uh.level < 5
+          )
+
+          SELECT SUM(o.amount) AS omset
+          FROM UserHierarchy uh
+          LEFT JOIN \`order\` o ON uh.id = o.user_id
+
+    `,
+      [user.id],
+    );
+    const data = {
+      omset: omset_total[0].omset,
+      data: omset_tree,
+    };
+    return [data];
   }
 
   private async countNestedTree(id: string, level: number): Promise<number> {

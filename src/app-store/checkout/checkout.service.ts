@@ -182,28 +182,61 @@ export class CheckoutService {
   }
 
   async checkout(payload: CreateCheckoutDto, auth: User): Promise<object> {
+    let courier: any;
+
     //validation
     const user = await this.userService.findOne({ id: auth.id });
     if (!user) throw new BadRequestException('invalid User');
 
-    const courierData = await this.shippingRates(
-      {
-        address_id: payload.address_id,
-        expedition_type: payload.courier_hash.split(':')[0] as ShipperRateType,
-      },
-      auth,
-    );
+    if (payload.courier_hash === 'manual:GGWPJUMPER') {
+      courier = {
+        logistic: {
+          id: 1,
+          name: 'Magnercare',
+          logo_url: `asset/IconBrand.png`,
+          code: 'ADT',
+          company_name: 'PT Magner International Group',
+        },
+        rate: {
+          id: 4,
+          name: 'Ambil Di Tempat',
+          type: 'Manual',
+          description: 'Ambil Di Tempat',
+          full_description: '',
+          is_hubless: true,
+          is_drop_off: false,
+        },
+        min_day: 2,
+        max_day: 3,
+        total_price: 0,
+        insurance_fee: 0,
+        must_use_insurance: false,
+        courier_hash: 'manual:GGWPJUMPER',
+      };
+    } else {
+      const courierData = await this.shippingRates(
+        {
+          address_id: payload.address_id,
+          expedition_type: payload.courier_hash.split(
+            ':',
+          )[0] as ShipperRateType,
+        },
+        auth,
+      );
 
-    const courier = courierData.find(
-      (data) => data.courier_hash === payload.courier_hash,
-    );
+      courier = courierData.find(
+        (data) => data.courier_hash === payload.courier_hash,
+      );
+      if (!courier) {
+        throw new BadRequestException('invalid courier hash');
+      }
 
-    if (!courier) {
-      throw new BadRequestException('invalid courier hash');
-    }
-
-    if (courier.must_use_insurance == true && payload.use_insurance == false) {
-      throw new BadRequestException('Must use insurance');
+      if (
+        courier.must_use_insurance == true &&
+        payload.use_insurance == false
+      ) {
+        throw new BadRequestException('Must use insurance');
+      }
     }
 
     const address = await this.addressService.findOne({
@@ -215,7 +248,7 @@ export class CheckoutService {
     const { amount } = await this.cartService.getSummarySelected(user);
 
     let shipping_fee: number;
-    if (payload.use_insurance) {
+    if (payload.use_insurance && payload.courier_hash != 'manual:GGWPJUMPER') {
       shipping_fee = courier.total_price + courier.insurance_fee;
     } else {
       shipping_fee = courier.total_price;
@@ -224,6 +257,7 @@ export class CheckoutService {
     const payment = await this.paymentService.findOne({
       id: payload.payment_id,
     });
+
     if (!payment) {
       throw new BadRequestException('invalid Payment');
     } else if (amount + shipping_fee > payment.max_amount) {

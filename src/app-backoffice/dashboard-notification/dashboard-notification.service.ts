@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DashboardNotification } from 'src/entities/dashboard-notification.entity';
-import { FindManyOptions, Repository } from 'typeorm';
+import { FindManyOptions, Not, Repository } from 'typeorm';
 
 @Injectable()
 export class DashboardNotificationService {
@@ -15,6 +15,7 @@ export class DashboardNotificationService {
     return await this.dashboardNotificationRepository.find({
       where: {
         is_read: false,
+        status: Not('pending'),
       },
       relations: [
         'order',
