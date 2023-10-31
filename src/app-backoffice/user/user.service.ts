@@ -127,14 +127,10 @@ export class UserService {
 
     if (!user) throw new BadRequestException('invalid user');
 
-    // if (user) {
-    //   const totalOrderAmount = user.orders.reduce(
-    //     (sum, order) => sum + order.amount,
-    //     0,
-    //   );
-    // }
+    const omset = await this.sumOmsetOfUser(user.id);
+    console.log(omset);
 
-    return user;
+    return Object.assign(user, omset[0]);
   }
 
   async updateStatus(status: UserStatus, id: string): Promise<User> {
@@ -204,34 +200,47 @@ export class UserService {
     return [data, count];
   }
 
-  async omset(id: string) {
+  async omset(
+    option: {
+      limit: number;
+      page: number;
+    },
+    id: string,
+  ) {
     const user = await this.findOne({ id });
     const level = 5;
 
-    const omset_tree = await this.userMembershipRepository.query(
+    const data = await this.userMembershipRepository.query(
       `
           WITH RECURSIVE UserHierarchy AS (
-              SELECT id, parent_id, 0 AS level
+              SELECT id, parent_id, name, 0 AS level
               FROM user
               WHERE id = ?
 
               UNION ALL
 
-              SELECT u.id, u.parent_id, uh.level + 1
+              SELECT u.id, u.parent_id, u.name, uh.level + 1
               FROM user u
               INNER JOIN UserHierarchy uh ON u.parent_id = uh.id
               WHERE uh.level < ${level}
           )
-          SELECT uh.id as user_id, uh.level, SUM(IF(o.status = 'completed', o.amount, 0)) AS order_amount
+          SELECT uh.id as user_id, uh.name as name, uh.level, SUM(IF(o.status = 'completed', o.amount, 0)) AS order_amount, 
+          COUNT(CASE WHEN o.status = 'completed' THEN o.id END) AS order_count
           FROM UserHierarchy uh
           LEFT JOIN \`order\` o ON uh.id = o.user_id
           WHERE uh.id != '${user.id}'
-          GROUP BY uh.id, uh.level;
+          GROUP BY uh.id, uh.name, uh.level
+          LIMIT ${option.limit} OFFSET ${(option.page - 1) * option.limit}
       `,
       [user.id],
     );
 
-    const omset_total = await this.userMembershipRepository.query(
+    const count = await this.countNestedTree(user.id, level);
+    return [data, count];
+  }
+
+  private async sumOmsetOfUser(id: string) {
+    return await this.userMembershipRepository.query(
       `
           WITH RECURSIVE UserHierarchy AS (
               SELECT id, parent_id, 0 AS level
@@ -251,13 +260,8 @@ export class UserService {
           LEFT JOIN \`order\` o ON uh.id = o.user_id
 
     `,
-      [user.id],
+      [id],
     );
-    const data = {
-      omset: omset_total[0].omset,
-      data: omset_tree,
-    };
-    return [data];
   }
 
   private async countNestedTree(id: string, level: number): Promise<number> {
