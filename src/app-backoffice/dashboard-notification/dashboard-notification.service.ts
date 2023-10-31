@@ -36,6 +36,7 @@ export class DashboardNotificationService {
     const options: FindManyOptions<DashboardNotification> = {
       where: {
         is_read: false,
+        status: Not('pending'),
       },
     };
     return await this.dashboardNotificationRepository.count(options);
