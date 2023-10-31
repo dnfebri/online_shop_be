@@ -86,7 +86,7 @@ export class WithdrawService {
 
       this.notificationGateway.server.emit('WithdrawNotification', {
         notification: 'New Withdraw',
-        content: { reference: wihtdraw.balance_mutation.reference },
+        content: { reference: reference },
       });
 
       await queryRunner.commitTransaction();
