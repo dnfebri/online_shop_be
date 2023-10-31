@@ -29,6 +29,7 @@ export class DashboardNotificationService {
         order: { invoice: true, id: true },
         withdraw: { id: true, balance_mutation: { reference: true } },
       },
+      order: { audit_trail: { updated_at: 'DESC' } },
     });
   }
 
@@ -38,7 +39,9 @@ export class DashboardNotificationService {
         is_read: false,
         status: Not('pending'),
       },
+      order: { audit_trail: { updated_at: 'DESC' } },
     };
+
     return await this.dashboardNotificationRepository.count(options);
   }
 
