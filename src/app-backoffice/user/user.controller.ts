@@ -214,9 +214,14 @@ export class UserController {
   }
 
   @Get(':id/omset')
-  async omset(@Param('id') id: string) {
-    const [data] = await this.userService.omset(id);
-    return data;
-    // return customPagination(data, total, { page, limit });
+  async omset(
+    @Param('id') id: string,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+  ): Promise<PaginationResultType<any>> {
+    page = page ? Number(page) : 1;
+    limit = limit ? Number(limit) : 10;
+    const [data, total] = await this.userService.omset({ page, limit }, id);
+    return customPagination(data, total, { page, limit });
   }
 }
