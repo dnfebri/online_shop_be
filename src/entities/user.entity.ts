@@ -27,6 +27,7 @@ import { Reward } from './reward.entity';
 import { UserStatus } from 'src/enums';
 import { UserMembership } from './user-membership.entity';
 import { make } from 'src/shared/utils/hash';
+import { NewCustomer } from './new-customer.entity';
 
 @Entity()
 export class User extends EntityHelper {
@@ -138,6 +139,9 @@ export class User extends EntityHelper {
 
   @OneToMany(() => Reward, (reward) => reward.user)
   rewards: Reward[];
+
+  @OneToOne(() => NewCustomer, (newCustomer) => newCustomer.user)
+  newCustomer: NewCustomer;
 
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;

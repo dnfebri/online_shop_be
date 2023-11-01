@@ -97,7 +97,8 @@ export class DashboardService {
       SELECT
         (SELECT COUNT(*) FROM ${this.db}.product WHERE is_active = true) AS active_product,
         (SELECT COUNT(*) FROM ${this.db}.product) AS product,
-        (SELECT COUNT(*) FROM ${this.db}.user WHERE status = 'active' ${day_condition_created} ${date_condition_created}) AS new_customer,
+        (SELECT COUNT(*) FROM ${this.db}.new_customer WHERE user_id IS NOT NULL ${day_condition_created} ${date_condition_created}) AS new_customer,
+        (SELECT COUNT(*) FROM ${this.db}.user WHERE status = 'active' ${day_condition_created} ${date_condition_created}) AS new_register,
         (SELECT COUNT(*) FROM ${this.db}.user_membership WHERE status = 'active' ${day_condition_and} ${date_condition_and}) AS new_membership,
         (SELECT COALESCE(COUNT(DISTINCT o.user_id), 0) FROM ${this.db}.order o JOIN ${this.db}.user_membership um ON o.user_id = um.user_id WHERE o.status = 'completed' ${day_condition_order} ${date_condition_order}) AS active_membership,
         (SELECT COALESCE(COUNT(DISTINCT user_id), 0) FROM ${this.db}.order WHERE status = 'completed' ${day_condition_and} ${date_condition_and}) AS active_customer,

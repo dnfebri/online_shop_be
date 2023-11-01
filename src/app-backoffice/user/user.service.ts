@@ -9,9 +9,10 @@ import { User } from 'src/entities/user.entity';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { Between, Repository } from 'typeorm';
-import { MembershipStatus, UserStatus } from 'src/enums';
+import { MembershipStatus, OrderStatus, UserStatus } from 'src/enums';
 import { UserMembership } from 'src/entities/user-membership.entity';
 import { NullableType } from 'src/shared/types/nullable.type';
+import { NewCustomer } from 'src/entities/new-customer.entity';
 
 @Injectable()
 export class UserService {
@@ -20,6 +21,8 @@ export class UserService {
     private userRepository: Repository<User>,
     @InjectRepository(UserMembership)
     private userMembershipRepository: Repository<UserMembership>,
+    @InjectRepository(NewCustomer)
+    private newCustomerRepository: Repository<NewCustomer>,
   ) {}
 
   async findManyWithPagination(
@@ -28,7 +31,10 @@ export class UserService {
     const user = await this.userRepository.find({
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
-      select: { membership: { status: true } },
+      select: {
+        membership: { status: true },
+        orders: { status: true, id: true },
+      },
       relations: {
         membership: true,
         orders: true,
@@ -37,6 +43,159 @@ export class UserService {
     return user;
   }
 
+  async findNewRegisterWithPagination(
+    paginationOptions: IPaginationOptions,
+  ): Promise<User[]> {
+    const today = new Date();
+
+    const startDateTime = new Date(today);
+    startDateTime.setHours(0, 0, 0, 0);
+
+    const endDateTime = new Date(today);
+    endDateTime.setHours(23, 59, 59, 999);
+
+    const user = await this.userRepository.find({
+      where: { status: UserStatus.ACTIVE },
+      skip: (paginationOptions.page - 1) * paginationOptions.limit,
+      take: paginationOptions.limit,
+      select: { membership: { status: true }, orders: { status: true } },
+      relations: {
+        membership: true,
+        orders: true,
+      },
+    });
+    return user;
+  }
+  async findCustomerWithPagination(
+    paginationOptions: IPaginationOptions,
+  ): Promise<User[]> {
+    const today = new Date();
+
+    const startDateTime = new Date(today);
+    startDateTime.setHours(0, 0, 0, 0);
+
+    const endDateTime = new Date(today);
+    endDateTime.setHours(23, 59, 59, 999);
+
+    const newCustomer = await this.newCustomerRepository.find({
+      skip: (paginationOptions.page - 1) * paginationOptions.limit,
+      take: paginationOptions.limit,
+      relations: ['user', 'user.membership', 'user.orders'],
+      where: {
+        audit_trail: { created_at: Between(startDateTime, endDateTime) },
+      },
+    });
+
+    const user: User[] = [];
+
+    for (const item of newCustomer) {
+      user.push(item.user);
+    }
+
+    return user;
+  }
+
+  async findActiveCustomerWithPagination(
+    paginationOptions: IPaginationOptions,
+  ): Promise<User[]> {
+    const today = new Date();
+
+    const startDateTime = new Date(today);
+    startDateTime.setHours(0, 0, 0, 0);
+
+    const endDateTime = new Date(today);
+    endDateTime.setHours(23, 59, 59, 999);
+
+    const user = await this.userRepository.find({
+      where: {
+        orders: {
+          status: OrderStatus.COMPLETED,
+          audit_trail: { updated_at: Between(startDateTime, endDateTime) },
+        },
+      },
+      skip: (paginationOptions.page - 1) * paginationOptions.limit,
+      take: paginationOptions.limit,
+      select: { membership: { status: true }, orders: { status: true } },
+      relations: {
+        membership: true,
+        orders: true,
+      },
+    });
+    return user;
+  }
+
+  async findNewMembershipWithPagination(
+    paginationOptions: IPaginationOptions,
+  ): Promise<User[]> {
+    const today = new Date();
+
+    const startDateTime = new Date(today);
+    startDateTime.setHours(0, 0, 0, 0);
+
+    const endDateTime = new Date(today);
+    endDateTime.setHours(23, 59, 59, 999);
+
+    const user = await this.userRepository.find({
+      skip: (paginationOptions.page - 1) * paginationOptions.limit,
+      take: paginationOptions.limit,
+      select: { membership: { status: true }, orders: { status: true } },
+      relations: { membership: true, orders: true },
+      where: {
+        membership: {
+          status: MembershipStatus.ACTIVE,
+          audit_trail: { updated_at: Between(startDateTime, endDateTime) },
+        },
+      },
+    });
+    return user;
+  }
+
+  async findActiveMembershipWithPagination(
+    paginationOptions: IPaginationOptions,
+  ): Promise<User[]> {
+    const today = new Date();
+
+    const startDateTime = new Date(today);
+    startDateTime.setHours(0, 0, 0, 0);
+
+    const endDateTime = new Date(today);
+    endDateTime.setHours(23, 59, 59, 999);
+
+    const user = await this.userRepository.find({
+      skip: (paginationOptions.page - 1) * paginationOptions.limit,
+      take: paginationOptions.limit,
+      select: { membership: { status: true }, orders: { status: true } },
+      relations: { membership: true, orders: true },
+      where: {
+        membership: { status: MembershipStatus.ACTIVE },
+        orders: {
+          status: OrderStatus.COMPLETED,
+          audit_trail: { updated_at: Between(startDateTime, endDateTime) },
+        },
+      },
+    });
+    return user;
+  }
+
+  async findMembershipReviewWithPagination(
+    paginationOptions: IPaginationOptions,
+  ): Promise<User[]> {
+    const user = await this.userRepository.find({
+      where: {
+        membership: {
+          status: MembershipStatus.REVIEW,
+        },
+      },
+      skip: (paginationOptions.page - 1) * paginationOptions.limit,
+      take: paginationOptions.limit,
+      select: { membership: { status: true }, orders: { status: true } },
+      relations: {
+        membership: true,
+        orders: true,
+      },
+    });
+    return user;
+  }
   async findMembershipWithPagination(
     paginationOptions: IPaginationOptions,
   ): Promise<User[]> {
@@ -48,7 +207,7 @@ export class UserService {
       },
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
-      select: { membership: { status: true } },
+      select: { membership: { status: true }, orders: { status: true } },
       relations: {
         membership: true,
         orders: true,
@@ -88,35 +247,6 @@ export class UserService {
     } catch (error) {
       throw new InternalServerErrorException();
     }
-  }
-
-  async findIsMembershipReview(): Promise<NullableType<User[]>> {
-    return await this.userRepository
-      .createQueryBuilder('user')
-      .innerJoinAndSelect('user.membership', 'membership')
-      .where('membership.status = :status', { status: 'review' })
-      .getMany();
-  }
-
-  async findNewCustomer(): Promise<NullableType<User[]>> {
-    const today = new Date();
-
-    const startOfDay = new Date(today);
-    startOfDay.setHours(0, 0, 0, 0);
-
-    const endOfDay = new Date(today);
-    endOfDay.setHours(23, 59, 59, 999);
-
-    return await this.userRepository.find({
-      where: {
-        audit_trail: {
-          created_at: Between(startOfDay, endOfDay),
-        },
-        parent: undefined,
-      },
-      relations: { membership: true, orders: true },
-      select: { membership: { status: true } },
-    });
   }
 
   async findOne(fields: EntityCondition<User>): Promise<User> {
