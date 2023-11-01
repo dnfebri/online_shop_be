@@ -545,7 +545,8 @@ export class CheckoutService {
       const checkOrder = await this.orderService.checkNewOrder(auth);
       if (checkOrder[0].order_total == 0) {
         await queryRunner.manager.insert(NewCustomer, {
-          name: `${user.name}`,
+          // name: `${user.name}`,
+          user: user,
         });
       }
 

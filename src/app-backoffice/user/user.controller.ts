@@ -63,6 +63,90 @@ export class UserController {
     );
   }
 
+  @Get('/new-customers')
+  @HttpCode(HttpStatus.OK)
+  @ApiQuery({ name: 'page', required: true, example: 1 })
+  @ApiQuery({ name: 'limit', required: true, example: 10 })
+  async findCustomers(
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
+  ): Promise<InfinityPaginationResultType<User>> {
+    if (limit > 50) {
+      limit = 50;
+    }
+
+    return infinityPagination(
+      await this.userService.findCustomerWithPagination({
+        page,
+        limit,
+      }),
+      { page, limit },
+    );
+  }
+
+  @Get('/active-customers')
+  @HttpCode(HttpStatus.OK)
+  @ApiQuery({ name: 'page', required: true, example: 1 })
+  @ApiQuery({ name: 'limit', required: true, example: 10 })
+  async findActiveCustomers(
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
+  ): Promise<InfinityPaginationResultType<User>> {
+    if (limit > 50) {
+      limit = 50;
+    }
+
+    return infinityPagination(
+      await this.userService.findActiveCustomerWithPagination({
+        page,
+        limit,
+      }),
+      { page, limit },
+    );
+  }
+
+  @Get('/new-membership')
+  @HttpCode(HttpStatus.OK)
+  @ApiQuery({ name: 'page', required: true, example: 1 })
+  @ApiQuery({ name: 'limit', required: true, example: 10 })
+  async findNewMembership(
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
+  ): Promise<InfinityPaginationResultType<User>> {
+    if (limit > 50) {
+      limit = 50;
+    }
+
+    return infinityPagination(
+      await this.userService.findNewMembershipWithPagination({
+        page,
+        limit,
+      }),
+      { page, limit },
+    );
+  }
+
+  @Get('/active-membership')
+  @HttpCode(HttpStatus.OK)
+  @ApiQuery({ name: 'page', required: true, example: 1 })
+  @ApiQuery({ name: 'limit', required: true, example: 10 })
+  async findActiveMembership(
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
+  ): Promise<InfinityPaginationResultType<User>> {
+    if (limit > 50) {
+      limit = 50;
+    }
+
+    return infinityPagination(
+      await this.userService.findActiveMembershipWithPagination({
+        page,
+        limit,
+      }),
+      { page, limit },
+    );
+  }
+
   @Get('/membership')
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'page', required: true, example: 1 })
@@ -77,6 +161,27 @@ export class UserController {
 
     return infinityPagination(
       await this.userService.findMembershipWithPagination({
+        page,
+        limit,
+      }),
+      { page, limit },
+    );
+  }
+
+  @Get('/membership-review')
+  @HttpCode(HttpStatus.OK)
+  @ApiQuery({ name: 'page', required: true, example: 1 })
+  @ApiQuery({ name: 'limit', required: true, example: 10 })
+  async findMembershipReview(
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
+  ): Promise<InfinityPaginationResultType<User>> {
+    if (limit > 50) {
+      limit = 50;
+    }
+
+    return infinityPagination(
+      await this.userService.findMembershipReviewWithPagination({
         page,
         limit,
       }),
@@ -104,24 +209,6 @@ export class UserController {
     @Param('name') name: string,
   ): Promise<NullableType<User[]>> {
     return await this.userService.fillterMembershipByName(name);
-  }
-
-  @SerializeOptions({
-    groups: ['admin', 'user'],
-  })
-  @HttpCode(HttpStatus.OK)
-  @Get('/is-review')
-  async fillterByIsReview(): Promise<NullableType<User[]>> {
-    return await this.userService.findIsMembershipReview();
-  }
-
-  @SerializeOptions({
-    groups: ['admin', 'user'],
-  })
-  @HttpCode(HttpStatus.OK)
-  @Get('/new-customer')
-  async newCustomer(): Promise<NullableType<User[]>> {
-    return await this.userService.findNewCustomer();
   }
 
   @Get(':id')
