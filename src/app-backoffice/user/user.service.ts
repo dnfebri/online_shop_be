@@ -43,7 +43,7 @@ export class UserService {
     return user;
   }
 
-  async findCustomerWithPagination(
+  async findNewRegisterWithPagination(
     paginationOptions: IPaginationOptions,
   ): Promise<User[]> {
     const today = new Date();
@@ -55,19 +55,18 @@ export class UserService {
     endDateTime.setHours(23, 59, 59, 999);
 
     const user = await this.userRepository.find({
+      where: { status: UserStatus.ACTIVE },
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
       select: { membership: { status: true }, orders: { status: true } },
-      relations: ['membership', 'orders'],
-      where: {
-        status: UserStatus.ACTIVE,
-        audit_trail: { created_at: Between(startDateTime, endDateTime) },
+      relations: {
+        membership: true,
+        orders: true,
       },
     });
     return user;
   }
-
-  async findActiveCustomerWithPagination(
+  async findCustomerWithPagination(
     paginationOptions: IPaginationOptions,
   ): Promise<User[]> {
     const today = new Date();
@@ -93,6 +92,35 @@ export class UserService {
       user.push(item.user);
     }
 
+    return user;
+  }
+
+  async findActiveCustomerWithPagination(
+    paginationOptions: IPaginationOptions,
+  ): Promise<User[]> {
+    const today = new Date();
+
+    const startDateTime = new Date(today);
+    startDateTime.setHours(0, 0, 0, 0);
+
+    const endDateTime = new Date(today);
+    endDateTime.setHours(23, 59, 59, 999);
+
+    const user = await this.userRepository.find({
+      where: {
+        orders: {
+          status: OrderStatus.COMPLETED,
+          audit_trail: { updated_at: Between(startDateTime, endDateTime) },
+        },
+      },
+      skip: (paginationOptions.page - 1) * paginationOptions.limit,
+      take: paginationOptions.limit,
+      select: { membership: { status: true }, orders: { status: true } },
+      relations: {
+        membership: true,
+        orders: true,
+      },
+    });
     return user;
   }
 
