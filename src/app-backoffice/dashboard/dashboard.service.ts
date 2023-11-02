@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Order } from 'src/entities/order.entity';
-import { MembershipStatus } from 'src/enums';
+import { MembershipStatus, OrderStatus, UserStatus } from 'src/enums';
 import { EntityManager, Repository } from 'typeorm';
 
 @Injectable()
@@ -20,6 +20,147 @@ export class DashboardService {
       ...data[0],
       top_region_sales: [...top_region],
     };
+  }
+
+  async getChartData(week: number) {
+    const today = new Date();
+    const newRegisterCounts = await this.getNewRegisterCount(week, today);
+    const newOrderCounts = await this.getOrderCount(week, today);
+    const newMemberCounts = await this.getNewMemberCount(week, today);
+    const omset = await this.getOmset(week, today);
+
+    return {
+      newRegister: newRegisterCounts,
+      newOrder: newOrderCounts,
+      newMember: newMemberCounts,
+      omset: omset,
+    };
+  }
+
+  private async getOmset(week: number, today: Date) {
+    const omsets: any = [];
+
+    for (let i = 0; i < 7; i++) {
+      const startDate = new Date(today);
+      startDate.setDate(today.getDate() - today.getDay() - week + i);
+      const endDate = new Date(startDate);
+      endDate.setDate(startDate.getDate() + 1);
+
+      if (endDate > today) {
+        omsets.push(null);
+      } else {
+        const omset = await this.orderRepository
+          .createQueryBuilder()
+          .select('COALESCE(SUM(amount), 0)', 'omset_total')
+          .where(
+            'updated_at BETWEEN :startDate AND :endDate AND status = :status',
+            {
+              startDate: startDate,
+              endDate: endDate,
+              status: OrderStatus.COMPLETED,
+            },
+          )
+          .getRawOne();
+        omsets.push(Number(omset.omset_total));
+      }
+    }
+
+    return omsets;
+  }
+
+  private async getOrderCount(week: number, today: Date) {
+    const orderCounts: any = [];
+
+    for (let i = 0; i < 7; i++) {
+      const startDate = new Date(today);
+      startDate.setDate(today.getDate() - today.getDay() - week + i);
+      const endDate = new Date(startDate);
+      endDate.setDate(startDate.getDate() + 1);
+
+      if (endDate > today) {
+        orderCounts.push(null);
+      } else {
+        const orderCount = await this.orderRepository
+          .createQueryBuilder()
+          .select('COUNT(*)', 'order_count')
+          .where(
+            'updated_at BETWEEN :startDate AND :endDate AND status = :status',
+            {
+              startDate: startDate,
+              endDate: endDate,
+              status: OrderStatus.COMPLETED,
+            },
+          )
+          .getRawOne();
+        orderCounts.push(Number(orderCount.order_count));
+      }
+    }
+
+    return orderCounts;
+  }
+
+  private async getNewMemberCount(week: number, today: Date) {
+    const newMemberCounts: any = [];
+
+    for (let i = 0; i < 7; i++) {
+      const startDate = new Date(today);
+      startDate.setDate(today.getDate() - today.getDay() - week + i);
+      const endDate = new Date(startDate);
+      endDate.setDate(startDate.getDate() + 1);
+
+      if (endDate > today) {
+        newMemberCounts.push(null);
+      } else {
+        const newMemberCount = await this.orderRepository
+          .createQueryBuilder('user_membership')
+          .select('COUNT(*)', 'newMemberCount')
+          .where(
+            'updated_at BETWEEN :startDate AND :endDate AND status = :status',
+            {
+              startDate,
+              endDate,
+              status: MembershipStatus.ACTIVE,
+            },
+          )
+          .getRawOne();
+
+        newMemberCounts.push(Number(newMemberCount.newMemberCount));
+      }
+    }
+
+    return newMemberCounts;
+  }
+
+  private async getNewRegisterCount(week: number, today: Date) {
+    const newRegisterCounts: any = [];
+
+    for (let i = 0; i < 7; i++) {
+      const startDate = new Date(today);
+      startDate.setDate(today.getDate() - today.getDay() - week + i);
+      const endDate = new Date(startDate);
+      endDate.setDate(startDate.getDate() + 1);
+
+      if (endDate > today) {
+        newRegisterCounts.push(null);
+      } else {
+        const newRegisterCount = await this.orderRepository
+          .createQueryBuilder('user')
+          .select('COUNT(*)', 'newRegisterCount')
+          .where(
+            'updated_at BETWEEN :startDate AND :endDate AND status = :status',
+            {
+              startDate,
+              endDate,
+              status: UserStatus.ACTIVE,
+            },
+          )
+          .getRawOne();
+
+        newRegisterCounts.push(Number(newRegisterCount.newRegisterCount));
+      }
+    }
+
+    return newRegisterCounts;
   }
 
   private getAllDashboard(condition: string, date: Date[] = []) {

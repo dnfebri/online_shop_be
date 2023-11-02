@@ -34,4 +34,14 @@ export class DashboardController {
   ) {
     return await this.dashboardService.getDashboard(condition, date);
   }
+
+  @SerializeOptions({
+    groups: ['admin'],
+  })
+  @Get('/charts')
+  @HttpCode(HttpStatus.OK)
+  @ApiQuery({ name: 'week', required: false })
+  async getChart(@Query('week') week: number) {
+    return await this.dashboardService.getChartData(week);
+  }
 }
