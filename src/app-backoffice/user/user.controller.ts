@@ -49,18 +49,27 @@ export class UserController {
   async findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
-  ): Promise<InfinityPaginationResultType<User>> {
+  ): Promise<InfinityPaginationResultType<User> & { total_user: number }> {
     if (limit > 50) {
       limit = 50;
     }
 
-    return infinityPagination(
-      await this.userService.findManyWithPagination({
-        page,
-        limit,
-      }),
-      { page, limit },
-    );
+    const total_user: number = await this.userService.getTotalUser();
+
+    const user_result = await this.userService.findManyWithPagination({
+      page,
+      limit,
+    });
+
+    const modifyResult: InfinityPaginationResultType<User> & {
+      total_user: number;
+    } = {
+      data: user_result,
+      total_user: total_user,
+      hasNextPage: user_result.length === limit,
+    };
+
+    return modifyResult;
   }
 
   @Get('/new-registers')
@@ -175,18 +184,30 @@ export class UserController {
   async findMembership(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
-  ): Promise<InfinityPaginationResultType<User>> {
+  ): Promise<
+    InfinityPaginationResultType<User> & { total_membership: number }
+  > {
     if (limit > 50) {
       limit = 50;
     }
 
-    return infinityPagination(
-      await this.userService.findMembershipWithPagination({
-        page,
-        limit,
-      }),
-      { page, limit },
-    );
+    const membership = await this.userService.findMembershipWithPagination({
+      page,
+      limit,
+    });
+
+    const total_membership: number =
+      await this.userService.getTotalMembership();
+
+    const modifyResult: InfinityPaginationResultType<User> & {
+      total_membership: number;
+    } = {
+      data: membership,
+      total_membership: total_membership,
+      hasNextPage: membership.length === limit,
+    };
+
+    return modifyResult;
   }
 
   @Get('/membership-review')

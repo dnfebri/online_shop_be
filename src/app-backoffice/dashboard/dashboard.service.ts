@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Order } from 'src/entities/order.entity';
+import { MembershipStatus } from 'src/enums';
 import { EntityManager, Repository } from 'typeorm';
 
 @Injectable()
@@ -97,6 +98,7 @@ export class DashboardService {
       SELECT
         (SELECT COUNT(*) FROM ${this.db}.product WHERE is_active = true) AS active_product,
         (SELECT COUNT(*) FROM ${this.db}.product) AS product,
+        (SELECT COUNT(*) FROM ${this.db}.user_membership WHERE status = '${MembershipStatus.ACTIVE}' ${day_condition_and} ${date_condition_and}) AS total_membership,
         (SELECT COUNT(*) FROM ${this.db}.new_customer WHERE user_id IS NOT NULL ${day_condition_created} ${date_condition_created}) AS new_customer,
         (SELECT COUNT(*) FROM ${this.db}.user WHERE status = 'active' ${day_condition_created} ${date_condition_created}) AS new_register,
         (SELECT COUNT(*) FROM ${this.db}.user_membership WHERE status = 'active' ${day_condition_and} ${date_condition_and}) AS new_membership,
