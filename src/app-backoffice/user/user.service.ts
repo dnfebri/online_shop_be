@@ -423,6 +423,7 @@ export class UserService {
           SELECT SUM(o.amount) AS omset
           FROM UserHierarchy uh
           LEFT JOIN \`order\` o ON uh.id = o.user_id
+          WHERE o.status = 'completed';
 
     `,
       [id],
