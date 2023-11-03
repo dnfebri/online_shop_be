@@ -24,6 +24,7 @@ import { OrderPayment } from 'src/entities/order-payment.entity';
 import { CacheService } from 'src/core/cache/cache.service';
 import { Reward } from 'src/entities/reward.entity';
 import { WidgetTopAffiliateService } from 'src/app-backoffice/widget-top-affiliate/widget-top-affiliate.service';
+import { IPaginationOptions } from 'src/shared/types/pagination-options';
 
 @Injectable()
 export class OrderService {
@@ -60,6 +61,15 @@ export class OrderService {
     });
 
     return [data, count];
+  }
+
+  async findAllByID(paginationOptions: IPaginationOptions, id: string) {
+    return await this.orderRepository.find({
+      skip: (paginationOptions.page - 1) * paginationOptions.limit,
+      take: paginationOptions.limit,
+      where: { user: { id: id } },
+      relations: { order_items: true },
+    });
   }
 
   async tracking(invoice: string, auth: User) {
