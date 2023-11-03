@@ -111,17 +111,15 @@ export class DashboardService {
       if (endDate > today) {
         newMemberCounts.push(null);
       } else {
-        const newMemberCount = await this.orderRepository
-          .createQueryBuilder('user_membership')
+        const newMemberCount = await this.entityManager
+          .createQueryBuilder()
           .select('COUNT(*)', 'newMemberCount')
-          .where(
-            'updated_at BETWEEN :startDate AND :endDate AND status = :status',
-            {
-              startDate,
-              endDate,
-              status: MembershipStatus.ACTIVE,
-            },
-          )
+          .from('user_membership', 'u')
+          .where('u.updated_at BETWEEN :startDate AND :endDate', {
+            startDate,
+            endDate,
+          })
+          .andWhere('u.status = :status', { status: MembershipStatus.ACTIVE })
           .getRawOne();
 
         newMemberCounts.push(Number(newMemberCount.newMemberCount));
@@ -143,17 +141,15 @@ export class DashboardService {
       if (endDate > today) {
         newRegisterCounts.push(null);
       } else {
-        const newRegisterCount = await this.orderRepository
-          .createQueryBuilder('user')
+        const newRegisterCount = await this.entityManager
+          .createQueryBuilder()
           .select('COUNT(*)', 'newRegisterCount')
-          .where(
-            'updated_at BETWEEN :startDate AND :endDate AND status = :status',
-            {
-              startDate,
-              endDate,
-              status: UserStatus.ACTIVE,
-            },
-          )
+          .from('user', 'u')
+          .where('u.created_at BETWEEN :startDate AND :endDate', {
+            startDate,
+            endDate,
+          })
+          .andWhere('u.status = :status', { status: UserStatus.ACTIVE })
           .getRawOne();
 
         newRegisterCounts.push(Number(newRegisterCount.newRegisterCount));
