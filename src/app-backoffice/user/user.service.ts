@@ -13,6 +13,9 @@ import { MembershipStatus, OrderStatus, UserStatus } from 'src/enums';
 import { UserMembership } from 'src/entities/user-membership.entity';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { NewCustomer } from 'src/entities/new-customer.entity';
+import { MSGEVEN } from 'src/shared/constants/events/message';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { MembershipActivatedEvent } from 'src/auth/events';
 
 @Injectable()
 export class UserService {
@@ -23,6 +26,7 @@ export class UserService {
     private userMembershipRepository: Repository<UserMembership>,
     @InjectRepository(NewCustomer)
     private newCustomerRepository: Repository<NewCustomer>,
+    private eventEmitter: EventEmitter2,
   ) {}
 
   async findManyWithPagination(
@@ -252,15 +256,33 @@ export class UserService {
   async findOne(fields: EntityCondition<User>): Promise<User> {
     const user = await this.userRepository.findOne({
       where: fields,
-      relations: ['membership', 'address', 'orders', 'orders.order_items'],
+      select: { parent: { id: true, avatar: true, name: true } },
+      relations: [
+        'membership',
+        'address',
+        'orders',
+        'orders.order_items',
+        'parent',
+      ],
     });
 
     if (!user) throw new BadRequestException('invalid user');
 
     const omset = await this.sumOmsetOfUser(user.id);
-    console.log(omset);
 
     return Object.assign(user, omset[0]);
+  }
+
+  async getTotalUser(): Promise<number> {
+    return await this.userRepository.count({
+      where: { status: UserStatus.ACTIVE },
+    });
+  }
+
+  async getTotalMembership(): Promise<number> {
+    return await this.userMembershipRepository.count({
+      where: { status: MembershipStatus.ACTIVE },
+    });
   }
 
   async updateStatus(status: UserStatus, id: string): Promise<User> {
@@ -276,13 +298,26 @@ export class UserService {
     note: string,
     id: string,
   ): Promise<UserMembership> {
-    const { membership } = await this.findOne({ id });
+    try {
+      const user = await this.findOne({ id });
+      const { membership } = user;
 
-    if (!membership) throw new BadRequestException('invalid membership');
+      if (!membership) throw new BadRequestException('invalid membership');
 
-    Object.assign(membership, { status, note });
+      Object.assign(membership, { status, note });
+      const membershipActivated = await this.userMembershipRepository.save(
+        membership,
+      );
 
-    return await this.userMembershipRepository.save(membership);
+      this.eventEmitter.emit(
+        MSGEVEN.MEMBERSHIP_ACTIVATED,
+        new MembershipActivatedEvent(user),
+      );
+
+      return membershipActivated;
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
   }
 
   async referrals(
