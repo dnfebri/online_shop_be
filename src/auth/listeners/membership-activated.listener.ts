@@ -21,8 +21,6 @@ export class MembershipActivatedListener {
       })
       .then((result) => result?.template ?? '');
 
-    console.log(event.data);
-
     await this.whatsappService.sendMessage({
       message: template,
       number: event.data.phone,
