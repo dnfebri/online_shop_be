@@ -433,8 +433,7 @@ export class MembershipService {
             user.id
           }') AS reward ON reward.user_referral_id = user.id 
           WHERE user.id != '${user.id}'
-          GROUP BY tree.lvl, user.id
-          LIMIT ${option.limit} OFFSET ${(option.page - 1) * option.limit}
+          GROUP BY tree.lvl, user.id;
       `);
 
     const count = await this.referralService.countNestedTree(user.id);
