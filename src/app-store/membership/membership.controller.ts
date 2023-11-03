@@ -229,4 +229,9 @@ export class MembershipController {
 
     return customPagination(data, total, { page, limit });
   }
+
+  @Get('/referrals/v2/')
+  async referralsv2(@SessionUser() user: User) {
+    return await this.membershipService.referralsv2(user.id);
+  }
 }

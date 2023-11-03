@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { UserMembership } from 'src/entities/user-membership.entity';
 import { In, MoreThanOrEqual, Not, Repository } from 'typeorm';
@@ -438,5 +442,55 @@ export class MembershipService {
 
     const count = await this.referralService.countNestedTree(user.id);
     return [data, count];
+  }
+
+  async referralsv2(id: string) {
+    const user = await this.userService.findOne({ id });
+
+    if (!user) throw new NotFoundException();
+    const level = 5;
+
+    const data = await this.membershipRepository.query(
+      `
+        WITH RECURSIVE UserHierarchy AS (
+            SELECT id, parent_id, name, 0 AS level
+            FROM user
+            WHERE id = ?
+
+            UNION ALL
+
+            SELECT u.id, u.parent_id, u.name, uh.level + 1
+            FROM user u
+            INNER JOIN UserHierarchy uh ON u.parent_id = uh.id
+            WHERE uh.level < ${level}
+        ),
+        OrderCounts AS (
+          SELECT user_id, COUNT(CASE WHEN status = 'completed' THEN id END) AS order_count
+          FROM \`order\`
+          WHERE user_id != '${user.id}'
+          GROUP BY user_id
+        ),
+        OrderItemCounts AS (
+          SELECT o.user_id, SUM(oi.qty) AS order_item_qty
+          FROM \`order\` o
+          LEFT JOIN order_item oi ON o.id = oi.order_id
+          AND o.status = 'completed'
+          GROUP BY o.user_id
+        )
+        SELECT uh.id as user_id, uh.name as name, uh.level,
+        SUM(IF(o.status = 'completed', o.amount, 0)) AS order_amount, 
+        COALESCE(oc.order_count, 0) AS order_count,
+        COALESCE(oic.order_item_qty, 0) AS order_item_qty
+        FROM UserHierarchy uh
+        LEFT JOIN \`order\` o ON uh.id = o.user_id
+        LEFT JOIN OrderCounts oc ON uh.id = oc.user_id
+        LEFT JOIN OrderItemCounts oic ON uh.id = oic.user_id
+        WHERE uh.id != '${user.id}'
+        GROUP BY uh.id, uh.name, uh.level, oc.order_count, oic.order_item_qty;
+      `,
+      [user.id],
+    );
+
+    return data;
   }
 }
