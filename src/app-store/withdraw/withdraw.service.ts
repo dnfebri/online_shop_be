@@ -75,7 +75,7 @@ export class WithdrawService {
       );
 
       // create notification
-      await queryRunner.manager.save(
+      const newRecord = await queryRunner.manager.save(
         queryRunner.manager.create(DashboardNotification, {
           is_read: false,
           type: 'withdraw',
@@ -84,9 +84,11 @@ export class WithdrawService {
         }),
       );
 
+      console.log(newRecord.withdraw.id);
+
       this.notificationGateway.server.emit('WithdrawNotification', {
         notification: 'New Withdraw',
-        content: { reference: reference },
+        content: { id: newRecord.withdraw.id, reference: reference },
       });
 
       await queryRunner.commitTransaction();
