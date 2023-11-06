@@ -181,6 +181,20 @@ export class UserService {
     return user;
   }
 
+  async findLeaders(paginationOptions: IPaginationOptions): Promise<User[]> {
+    const user = await this.userRepository.find({
+      skip: (paginationOptions.page - 1) * paginationOptions.limit,
+      take: paginationOptions.limit,
+      select: { membership: { status: true }, orders: { status: true } },
+      relations: { membership: true, orders: true },
+      where: {
+        membership: { status: MembershipStatus.ACTIVE },
+        is_leader: true,
+      },
+    });
+    return user;
+  }
+
   async findMembershipReviewWithPagination(
     paginationOptions: IPaginationOptions,
   ): Promise<User[]> {
@@ -402,6 +416,15 @@ export class UserService {
 
     const count = await this.countNestedTree(user.id, level);
     return [data, count];
+  }
+
+  async bookmarkLeader(id: string, isLeader: boolean): Promise<User> {
+    const user = await this.findOne({ id });
+    if (!user) throw new NotFoundException();
+
+    user.is_leader = isLeader;
+
+    return await this.userRepository.save(user);
   }
 
   private async sumOmsetOfUser(id: string) {

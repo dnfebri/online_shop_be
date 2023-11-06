@@ -177,6 +177,27 @@ export class UserController {
     );
   }
 
+  @Get('/leaders')
+  @HttpCode(HttpStatus.OK)
+  @ApiQuery({ name: 'page', required: true, example: 1 })
+  @ApiQuery({ name: 'limit', required: true, example: 10 })
+  async findLeaders(
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
+  ): Promise<InfinityPaginationResultType<User>> {
+    if (limit > 50) {
+      limit = 50;
+    }
+
+    return infinityPagination(
+      await this.userService.findLeaders({
+        page,
+        limit,
+      }),
+      { page, limit },
+    );
+  }
+
   @Get('/membership')
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'page', required: true, example: 1 })
@@ -352,5 +373,25 @@ export class UserController {
     limit = limit ? Number(limit) : 10;
     const [data, total] = await this.userService.omset({ page, limit }, id);
     return customPagination(data, total, { page, limit });
+  }
+
+  @Put('is-leader/:id')
+  @ApiQuery({ name: 'isLeader', required: true })
+  async bookmarkLeader(
+    @Param('id') id: string,
+    @Query('isLeader') isLeader: boolean,
+    @Request() req: any,
+  ): Promise<User> {
+    const res = await this.userService.bookmarkLeader(id, isLeader);
+    if (res) {
+      await this.adminLogService.createLog({
+        name: req.user.name,
+        role: req.user.role.name,
+        action_type: 'create',
+        action: `update -> bookmark leader -> user ${res.name}`,
+      });
+    }
+
+    return res;
   }
 }
