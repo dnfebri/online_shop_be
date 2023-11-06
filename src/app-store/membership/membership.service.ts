@@ -18,6 +18,7 @@ import { Order } from 'src/entities/order.entity';
 import { IInvoiceFromRewardsOrder } from 'src/shared/types/reward.type';
 import { SocketService } from 'src/socket/socket.service';
 import { DashboardNotification } from 'src/entities/dashboard-notification.entity';
+import { IPaginationOptions } from 'src/shared/types/pagination-options';
 
 @Injectable()
 export class MembershipService {
@@ -444,7 +445,7 @@ export class MembershipService {
     return [data, count];
   }
 
-  async referralsv2(id: string) {
+  async referralsv2(option: IPaginationOptions, id: string) {
     const user = await this.userService.findOne({ id });
 
     if (!user) throw new NotFoundException();
@@ -486,7 +487,9 @@ export class MembershipService {
         LEFT JOIN OrderCounts oc ON uh.id = oc.user_id
         LEFT JOIN OrderItemCounts oic ON uh.id = oic.user_id
         WHERE uh.id != '${user.id}'
-        GROUP BY uh.id, uh.name, uh.level, oc.order_count, oic.order_item_qty;
+        GROUP BY uh.id, uh.name, uh.level, oc.order_count, oic.order_item_qty
+        LIMIT ${option.limit} OFFSET ${(option.page - 1) * option.limit}
+        ;
       `,
       [user.id],
     );

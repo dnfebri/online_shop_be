@@ -231,7 +231,15 @@ export class MembershipController {
   }
 
   @Get('/referrals/v2/')
-  async referralsv2(@SessionUser() user: User) {
-    return await this.membershipService.referralsv2(user.id);
+  @ApiQuery({ name: 'page', required: true, example: 1 })
+  @ApiQuery({ name: 'limit', required: true, example: 10 })
+  async referralsv2(
+    @SessionUser() user: User,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+  ) {
+    page = page ? Number(page) : 1;
+    limit = limit ? Number(limit) : 10;
+    return await this.membershipService.referralsv2({ page, limit }, user.id);
   }
 }
