@@ -69,6 +69,9 @@ export class User extends EntityHelper {
   })
   status: UserStatus;
 
+  @Column({ default: false })
+  is_leader: boolean;
+
   @Column({ type: 'int', default: 0, unsigned: true })
   balance: number;
 
