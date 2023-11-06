@@ -67,4 +67,13 @@ export class DashboardNotificationService {
 
     return await this.dashboardNotificationRepository.query(query);
   }
+
+  async readAllNotification(): Promise<DashboardNotification> {
+    const query = `
+      UPDATE ${this.db}.dashboard_notification
+      SET is_read = true
+    `;
+
+    return await this.dashboardNotificationRepository.query(query);
+  }
 }

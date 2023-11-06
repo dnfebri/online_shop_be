@@ -58,6 +58,12 @@ export class DashboardNotificationController {
     return await this.dashboardNotification.readNotification(status, type);
   }
 
+  @Put('/read-all')
+  @HttpCode(HttpStatus.OK)
+  async readAllNotification() {
+    return await this.dashboardNotification.readAllNotification();
+  }
+
   @Put('/read-one/:id')
   @HttpCode(HttpStatus.OK)
   async readOneNotification(@Param('id') id: number) {
