@@ -494,6 +494,7 @@ export class MembershipService {
       [user.id],
     );
 
-    return data;
+    const count = await this.referralService.countNestedTree(user.id);
+    return [data, count];
   }
 }

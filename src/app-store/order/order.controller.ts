@@ -20,8 +20,6 @@ import { customPagination } from 'src/shared/utils/pagination';
 import { AuthUserGuard } from 'src/shared/guards/auth.guard';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
-import { infinityPagination } from 'src/shared/utils/infinity-pagination';
-import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 
 @ApiBearerAuth()
 @UseGuards(AuthUserGuard)
@@ -71,17 +69,13 @@ export class OrderController {
     @Param('id') id: string,
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
-  ): Promise<InfinityPaginationResultType<Order>> {
-    return infinityPagination(
-      await this.orderService.findAllByID(
-        {
-          page,
-          limit,
-        },
-        id,
-      ),
+  ): Promise<PaginationResultType<Order>> {
+    const [data, total] = await this.orderService.findAllByID(
       { page, limit },
+      id,
     );
+
+    return customPagination(data, total, { page, limit });
   }
 
   @Get(':invoice/tracking')
