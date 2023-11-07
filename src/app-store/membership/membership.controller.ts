@@ -240,6 +240,11 @@ export class MembershipController {
   ) {
     page = page ? Number(page) : 1;
     limit = limit ? Number(limit) : 10;
-    return await this.membershipService.referralsv2({ page, limit }, user.id);
+    const [data, total] = await this.membershipService.referralsv2(
+      { page, limit },
+      user.id,
+    );
+
+    return customPagination(data, total, { page, limit });
   }
 }

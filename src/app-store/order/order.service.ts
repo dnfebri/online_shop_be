@@ -63,13 +63,19 @@ export class OrderService {
     return [data, count];
   }
 
-  async findAllByID(paginationOptions: IPaginationOptions, id: string) {
-    return await this.orderRepository.find({
+  async findAllByID(
+    paginationOptions: IPaginationOptions,
+    id: string,
+  ): Promise<[Order[], number]> {
+    const [data, count] = await this.orderRepository.findAndCount({
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
       where: { user: { id: id } },
+      order: { id: 'DESC' },
       relations: { order_items: true },
     });
+
+    return [data, count];
   }
 
   async tracking(invoice: string, auth: User) {
