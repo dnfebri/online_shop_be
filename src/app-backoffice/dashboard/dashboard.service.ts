@@ -234,6 +234,18 @@ export class DashboardService {
     const query = `
       SELECT
         (SELECT COUNT(*) FROM ${this.db}.product WHERE is_active = true) AS active_product,
+        (SELECT COUNT(*) 
+          FROM ${this.db}.user
+          WHERE NOT EXISTS (
+            SELECT 1
+            FROM ${this.db}.order
+            WHERE user.id = order.user_id
+          )
+        ) AS total_users_without_orders,
+        (SELECT COUNT(*)
+          FROM ${this.db}.user u
+          LEFT JOIN ${this.db}.order o ON u.id = o.user_id
+          WHERE o.updated_at < DATE_SUB(NOW(), INTERVAL 1 MONTH)) AS users_without_orders_permont,
         (SELECT COUNT(*) FROM ${this.db}.product) AS product,
         (SELECT COUNT(*) FROM ${this.db}.user_membership WHERE status = '${MembershipStatus.ACTIVE}' ${day_condition_and} ${date_condition_and}) AS total_membership,
         (SELECT COUNT(*) FROM ${this.db}.new_customer WHERE user_id IS NOT NULL ${day_condition_created} ${date_condition_created}) AS new_customer,
