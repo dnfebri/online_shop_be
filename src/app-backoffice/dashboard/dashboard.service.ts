@@ -31,6 +31,8 @@ export class DashboardService {
 
   async getChartData(week: number) {
     const today = new Date();
+    today.setUTCHours(23, 59, 0, 0);
+
     const newRegisterCounts = await this.getNewRegisterCount(week, today);
     const newOrderCounts = await this.getOrderCount(week, today);
     const newMemberCounts = await this.getNewMemberCount(week, today);
