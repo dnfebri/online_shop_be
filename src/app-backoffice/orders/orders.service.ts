@@ -320,7 +320,7 @@ export class OrdersService {
     const newOrder = await this.getSummary('new', condition, date);
     const prepare = await this.getSummary('prepare', condition, date);
     const shipping = await this.getSummary('shipping', condition, date);
-    const received = await this.getSummary('received', condition, date);
+    const received = await this.getSummary('recieved', condition, date);
     const complaint = await this.getSummary('complaint', condition, date);
     const canceled = await this.getSummary('canceled', condition, date);
 
