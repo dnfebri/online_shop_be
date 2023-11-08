@@ -84,8 +84,6 @@ export class WithdrawService {
         }),
       );
 
-      console.log(newRecord.withdraw.id);
-
       this.notificationGateway.server.emit('WithdrawNotification', {
         notification: 'New Withdraw',
         content: { id: newRecord.withdraw.id, reference: reference },
