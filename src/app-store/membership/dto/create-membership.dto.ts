@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+// import { Type } from 'class-transformer';
 import { IsNotEmpty } from 'class-validator';
 
 export class CreateMembershipDto {
@@ -7,13 +7,13 @@ export class CreateMembershipDto {
   @IsNotEmpty()
   nik: string;
 
-  @ApiProperty({
-    type: 'string',
-    format: 'binary',
-    required: false,
-  })
-  @Type(() => Buffer)
-  ktp: Express.Multer.File;
+  // @ApiProperty({
+  //   type: 'string',
+  //   format: 'binary',
+  //   required: false,
+  // })
+  // @Type(() => Buffer)
+  // ktp: Express.Multer.File;
 
   @ApiProperty({ example: 'Bank BCA' })
   @IsNotEmpty()
@@ -27,11 +27,11 @@ export class CreateMembershipDto {
   @IsNotEmpty()
   account_number: string;
 
-  @ApiProperty({
-    type: 'string',
-    format: 'binary',
-    required: false,
-  })
-  @Type(() => Buffer)
-  passbook: Express.Multer.File;
+  // @ApiProperty({
+  //   type: 'string',
+  //   format: 'binary',
+  //   required: false,
+  // })
+  // @Type(() => Buffer)
+  // passbook: Express.Multer.File;
 }

@@ -5,7 +5,7 @@ import {
   Patch,
   Post,
   Query,
-  UploadedFiles,
+  // UploadedFiles,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
@@ -87,15 +87,15 @@ export class MembershipController {
   )
   async saveMembership(
     @SessionUser() user: User,
-    @UploadedFiles()
-    files: {
-      ktp: Express.Multer.File[];
-      passbook: Express.Multer.File[];
-    },
+    // @UploadedFiles()
+    // files: {
+    //   ktp: Express.Multer.File[];
+    //   passbook: Express.Multer.File[];
+    // },
     @Body() payload: CreateMembershipDto,
   ): Promise<OkResponse<any>> {
-    payload.ktp = files.ktp[0];
-    payload.passbook = files.passbook[0];
+    // payload.ktp = files.ktp[0];
+    // payload.passbook = files.passbook[0];
     return okTransform(
       await this.membershipService.create(payload, user),
       'Register Membership successfully',
@@ -112,15 +112,15 @@ export class MembershipController {
   )
   async update(
     @SessionUser() user: User,
-    @UploadedFiles()
-    files: {
-      ktp: Express.Multer.File[];
-      passbook: Express.Multer.File[];
-    },
+    // @UploadedFiles()
+    // files: {
+    //   ktp: Express.Multer.File[];
+    //   passbook: Express.Multer.File[];
+    // },
     @Body() payload: CreateMembershipDto,
   ): Promise<OkResponse<any>> {
-    payload.ktp = files.ktp[0];
-    payload.passbook = files.passbook[0];
+    // payload.ktp = files.ktp[0];
+    // payload.passbook = files.passbook[0];
     return okTransform(
       await this.membershipService.update(payload, user),
       'Register Membership successfully',
@@ -240,6 +240,11 @@ export class MembershipController {
   ) {
     page = page ? Number(page) : 1;
     limit = limit ? Number(limit) : 10;
-    return await this.membershipService.referralsv2({ page, limit }, user.id);
+    const [data, total] = await this.membershipService.referralsv2(
+      { page, limit },
+      user.id,
+    );
+
+    return customPagination(data, total, { page, limit });
   }
 }

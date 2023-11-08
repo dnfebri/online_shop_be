@@ -16,10 +16,10 @@ export class UserMembership extends EntityHelper {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column()
+  @Column({ unique: true })
   nik: string;
 
-  @Column()
+  @Column({ nullable: true })
   ktp: string;
 
   @Column()
@@ -28,10 +28,10 @@ export class UserMembership extends EntityHelper {
   @Column()
   owner: string;
 
-  @Column()
+  @Column({ unique: true })
   account_number: string;
 
-  @Column()
+  @Column({ nullable: true })
   passbook: string;
 
   @Column({ type: 'enum', enum: MembershipStatus })
