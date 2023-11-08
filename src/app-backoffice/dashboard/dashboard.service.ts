@@ -12,6 +12,13 @@ export class DashboardService {
     private readonly entityManager: EntityManager,
   ) {}
 
+  private excludedStatuses = [
+    OrderStatus.NEW,
+    OrderStatus.CANCELED,
+    OrderStatus.COMPLAINT,
+    OrderStatus.PENDING,
+  ];
+
   async getDashboard(condition: string, date: Date[] = []) {
     const top_region = await this.getRegionSales(condition, date);
     const data = await this.getAllDashboard(condition, date);
@@ -53,11 +60,11 @@ export class DashboardService {
           .createQueryBuilder()
           .select('COALESCE(SUM(amount), 0)', 'omset_total')
           .where(
-            'updated_at BETWEEN :startDate AND :endDate AND status = :status',
+            'created_at BETWEEN :startDate AND :endDate AND status NOT IN (:...statuses)',
             {
               startDate: startDate,
               endDate: endDate,
-              status: OrderStatus.COMPLETED,
+              statuses: this.excludedStatuses,
             },
           )
           .getRawOne();
@@ -84,11 +91,11 @@ export class DashboardService {
           .createQueryBuilder()
           .select('COUNT(*)', 'order_count')
           .where(
-            'updated_at BETWEEN :startDate AND :endDate AND status = :status',
+            'created_at BETWEEN :startDate AND :endDate AND status NOT IN (:...statuses)',
             {
               startDate: startDate,
               endDate: endDate,
-              status: OrderStatus.COMPLETED,
+              statuses: this.excludedStatuses,
             },
           )
           .getRawOne();
@@ -166,7 +173,7 @@ export class DashboardService {
     let day_condition_order = 'AND DATE(o.updated_at) = CURDATE()';
     let date_condition_order = '';
 
-    let day_condition_created = 'AND DATE(o.updated_at) = CURDATE()';
+    let day_condition_created = 'AND DATE(created_at) = CURDATE()';
     let date_condition_created = '';
 
     if (date.length > 0) {
@@ -253,8 +260,8 @@ export class DashboardService {
         (SELECT COUNT(*) FROM ${this.db}.user_membership WHERE status = 'active' ${day_condition_and} ${date_condition_and}) AS new_membership,
         (SELECT COALESCE(COUNT(DISTINCT o.user_id), 0) FROM ${this.db}.order o JOIN ${this.db}.user_membership um ON o.user_id = um.user_id WHERE o.status = 'completed' ${day_condition_order} ${date_condition_order}) AS active_membership,
         (SELECT COALESCE(COUNT(DISTINCT user_id), 0) FROM ${this.db}.order WHERE status = 'completed' ${day_condition_and} ${date_condition_and}) AS active_customer,
-        (SELECT IFNULL(SUM(amount), 0) FROM ${this.db}.order WHERE status NOT IN ('${OrderStatus.CANCELED}', '${OrderStatus.COMPLAINT}', '${OrderStatus.CANCELED}', '${OrderStatus.PENDING}', '${OrderStatus.NEW}')) AS revenue,
-        (SELECT IFNULL(SUM(total_amount), 0) FROM ${this.db}.order WHERE status NOT IN ('${OrderStatus.CANCELED}', '${OrderStatus.COMPLAINT}', '${OrderStatus.CANCELED}', '${OrderStatus.PENDING}', '${OrderStatus.NEW}') ) AS sales;
+        (SELECT IFNULL(SUM(amount), 0) FROM ${this.db}.order WHERE status NOT IN ('${OrderStatus.CANCELED}', '${OrderStatus.COMPLAINT}', '${OrderStatus.CANCELED}', '${OrderStatus.PENDING}', '${OrderStatus.NEW}') ${day_condition_created} ${date_condition_created} ) AS revenue,
+        (SELECT IFNULL(SUM(total_amount), 0) FROM ${this.db}.order WHERE status NOT IN ('${OrderStatus.CANCELED}', '${OrderStatus.COMPLAINT}', '${OrderStatus.CANCELED}', '${OrderStatus.PENDING}', '${OrderStatus.NEW}') ${day_condition_created} ${date_condition_created} ) AS sales;
     `;
 
     return this.entityManager.query(query);
