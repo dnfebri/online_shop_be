@@ -22,17 +22,19 @@ export class EntityHelper extends BaseEntity {
 }
 
 export class AuditTrail {
-  @CreateDateColumn()
+  @CreateDateColumn({ type: 'timestamp' })
   created_at: Date;
 
   @Column({ nullable: true, default: 'System' })
   @Expose({ groups: ['admin'] })
   created_by: string;
 
-  @UpdateDateColumn({ nullable: true })
+  @UpdateDateColumn({
+    nullable: true,
+  })
   updated_at: Date;
 
-  @Column({ nullable: true })
+  @Column({ nullable: true, type: 'timestamp' })
   @Expose({ groups: ['admin'] })
   updated_by: string;
 }
