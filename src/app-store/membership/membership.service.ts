@@ -55,9 +55,17 @@ export class MembershipService {
     createMembershipDto: CreateMembershipDto,
     user: User,
   ): Promise<UserMembership> {
-    const membership = await this.membershipRepository.findOne({
-      where: { user: { id: user.id } },
-    });
+    // const membership = await this.membershipRepository.findOne({
+    //   where: { user: { id: user.id } },
+    // });
+
+    const duplicateFind = await this.membershipRepository
+      .createQueryBuilder('user_membership')
+      .where('user_membership.nik = :nik', { nik: createMembershipDto.nik })
+      .orWhere('user_membership.account_number = :account_number', {
+        account_number: createMembershipDto.account_number,
+      })
+      .getOne();
 
     if (!(await this.eligible(user))) {
       throw new BadRequestException(
@@ -65,21 +73,27 @@ export class MembershipService {
       );
     }
 
-    if (membership) {
-      throw new BadRequestException('you have sent data before');
+    if (duplicateFind) {
+      throw new BadRequestException(
+        'NIK atau Nomor Rekening telah di gunakan.',
+      );
     }
-    const ktpPath = await this.fileService.upload(
-      createMembershipDto.ktp,
-      'membership/' + user.id,
-    );
-    const passbookPath = await this.fileService.upload(
-      createMembershipDto.passbook,
-      'membership/' + user.id,
-    );
+
+    // if (membership) {
+    //   throw new BadRequestException('you have sent data before');
+    // }
+    // const ktpPath = await this.fileService.upload(
+    //   createMembershipDto.ktp,
+    //   'membership/' + user.id,
+    // );
+    // const passbookPath = await this.fileService.upload(
+    //   createMembershipDto.passbook,
+    //   'membership/' + user.id,
+    // );
     const payload = Object.assign(createMembershipDto, {
-      status: MembershipStatus.REVIEW,
-      ktp: ktpPath.key,
-      passbook: passbookPath.key,
+      status: MembershipStatus.ACTIVE,
+      // ktp: ktpPath.key,
+      // passbook: passbookPath.key,
       user,
     });
 
@@ -87,20 +101,20 @@ export class MembershipService {
       this.membershipRepository.create(payload),
     );
 
-    if (res) {
-      this.notificationGateway.server.emit('NewMembershipNotification', {
-        notification: 'New Membership',
-        content: res,
-      });
-      await this.dashboardNotificationRepository.save(
-        this.dashboardNotificationRepository.create({
-          is_read: false,
-          type: 'membership',
-          status: 'review',
-          membership: res,
-        }),
-      );
-    }
+    // if (res) {
+    //   this.notificationGateway.server.emit('NewMembershipNotification', {
+    //     notification: 'New Membership',
+    //     content: res,
+    //   });
+    //   await this.dashboardNotificationRepository.save(
+    //     this.dashboardNotificationRepository.create({
+    //       is_read: false,
+    //       type: 'membership',
+    //       status: 'review',
+    //       membership: res,
+    //     }),
+    //   );
+    // }
     return res;
   }
 
@@ -116,37 +130,37 @@ export class MembershipService {
       throw new BadRequestException('cant update data membership');
     }
 
-    const ktpPath = await this.fileService.upload(
-      createMembershipDto.ktp,
-      'membership/' + user.id,
-    );
-    const passbookPath = await this.fileService.upload(
-      createMembershipDto.passbook,
-      'membership/' + user.id,
-    );
+    // const ktpPath = await this.fileService.upload(
+    //   createMembershipDto.ktp,
+    //   'membership/' + user.id,
+    // );
+    // const passbookPath = await this.fileService.upload(
+    //   createMembershipDto.passbook,
+    //   'membership/' + user.id,
+    // );
     const payload = Object.assign(createMembershipDto, {
-      status: MembershipStatus.REVIEW,
-      ktp: ktpPath.key,
-      passbook: passbookPath.key,
+      status: MembershipStatus.ACTIVE,
+      // ktp: ktpPath.key,
+      // passbook: passbookPath.key,
     });
 
     Object.assign(membership, payload);
 
     const res = await this.membershipRepository.save(membership);
-    if (res) {
-      this.notificationGateway.server.emit('NewMembershipNotification', {
-        notification: 'New Membership',
-        content: res,
-      });
-      await this.dashboardNotificationRepository.save(
-        this.dashboardNotificationRepository.create({
-          is_read: false,
-          type: 'membership',
-          status: 'review',
-          membership: res,
-        }),
-      );
-    }
+    // if (res) {
+    //   this.notificationGateway.server.emit('NewMembershipNotification', {
+    //     notification: 'New Membership',
+    //     content: res,
+    //   });
+    //   await this.dashboardNotificationRepository.save(
+    //     this.dashboardNotificationRepository.create({
+    //       is_read: false,
+    //       type: 'membership',
+    //       status: 'review',
+    //       membership: res,
+    //     }),
+    //   );
+    // }
     return res;
   }
 
