@@ -43,7 +43,14 @@ export class MembershipService {
     const order = await this.orderRepository.findOne({
       where: {
         amount: MoreThanOrEqual(100000),
-        status: OrderStatus.COMPLETED,
+        status: Not(
+          In([
+            OrderStatus.CANCELED,
+            OrderStatus.NEW,
+            OrderStatus.PENDING,
+            OrderStatus.COMPLAINT,
+          ]),
+        ),
         user: { id: auth.id },
       },
     });
