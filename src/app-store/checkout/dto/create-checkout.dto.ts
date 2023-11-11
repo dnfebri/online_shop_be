@@ -19,4 +19,7 @@ export class CreateCheckoutDto {
   @ApiProperty({ example: false })
   @IsNotEmpty()
   use_insurance: boolean;
+
+  @ApiProperty({ example: '+628123123456' })
+  phone_number?: string;
 }
