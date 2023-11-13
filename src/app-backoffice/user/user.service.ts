@@ -8,7 +8,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { User } from 'src/entities/user.entity';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
-import { Between, Repository } from 'typeorm';
+import { Between, Repository, SelectQueryBuilder } from 'typeorm';
 import { MembershipStatus, OrderStatus, UserStatus } from 'src/enums';
 import { UserMembership } from 'src/entities/user-membership.entity';
 import { NullableType } from 'src/shared/types/nullable.type';
@@ -16,6 +16,7 @@ import { NewCustomer } from 'src/entities/new-customer.entity';
 import { MSGEVEN } from 'src/shared/constants/events/message';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { MembershipActivatedEvent } from 'src/auth/events';
+import { IShortOptions } from 'src/shared/types/short-options';
 
 @Injectable()
 export class UserService {
@@ -31,20 +32,45 @@ export class UserService {
 
   async findManyWithPagination(
     paginationOptions: IPaginationOptions,
+    sort: IShortOptions,
   ): Promise<User[]> {
-    const user = await this.userRepository.find({
-      skip: (paginationOptions.page - 1) * paginationOptions.limit,
-      take: paginationOptions.limit,
-      select: {
-        membership: { status: true },
-        orders: { status: true, id: true },
-      },
-      relations: {
-        membership: true,
-        orders: true,
-      },
-    });
-    return user;
+    if (sort.orderBy != 'order') {
+      const user = await this.userRepository.find({
+        skip: (paginationOptions.page - 1) * paginationOptions.limit,
+        take: paginationOptions.limit,
+        select: {
+          membership: { status: true },
+          orders: { status: true, id: true },
+        },
+        relations: {
+          membership: true,
+          orders: true,
+        },
+        order: { [sort.orderBy]: sort.sort },
+      });
+      return user;
+    } else if (sort.orderBy == 'order') {
+      const users = await this.userRepository
+        .createQueryBuilder('user')
+        .leftJoinAndSelect('user.membership', 'membership')
+        .leftJoinAndSelect('user.orders', 'orders')
+        .addSelect((subQuery: SelectQueryBuilder<any>) => {
+          return subQuery
+            .select('COUNT(subOrders.id)', 'orderCount')
+            .from('order', 'subOrders')
+            .where('subOrders.user_id = user.id')
+            .andWhere(`subOrders.status = '${OrderStatus.COMPLETED}'`)
+            .groupBy('subOrders.user_id');
+        }, 'orderCount')
+        .orderBy('orderCount', sort.sort)
+        .skip((paginationOptions.page - 1) * paginationOptions.limit)
+        .take(paginationOptions.limit)
+        .getMany();
+
+      return users;
+    } else {
+      throw new InternalServerErrorException();
+    }
   }
 
   async findNewRegisterWithPagination(
@@ -234,13 +260,18 @@ export class UserService {
     return user;
   }
 
-  async fillterUserByName(context: string): Promise<NullableType<User[]>> {
+  async fillterUserByName(
+    paginationOptions: IPaginationOptions,
+    context: string,
+  ): Promise<User[]> {
     try {
       const user = await this.userRepository
         .createQueryBuilder('user')
         .leftJoinAndSelect('user.membership', 'membership')
         .leftJoinAndSelect('user.orders', 'orders')
         .where('user.name like :name', { name: `%${context}%` })
+        .skip((paginationOptions.page - 1) * paginationOptions.limit)
+        .take(paginationOptions.limit)
         .getMany();
       if (!user) throw new NotFoundException();
       return user;
