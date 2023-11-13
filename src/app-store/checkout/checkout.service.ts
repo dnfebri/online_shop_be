@@ -497,19 +497,24 @@ export class CheckoutService {
             qr_string: res?.qr_string,
           };
         } else if (payment.group == PaymentGroup.E_WALLET) {
-          const payload = {
+          const ewallet_payload = {
             channel_code: payment.code,
           } as XenditEWalletPayload;
-          const res = await this.xenditService.createEWallet({
+          const post_payload: XenditEWalletPayload = {
             reference_id: order.invoice,
             currency: 'IDR',
             amount: order.total_amount,
             checkout_method: 'ONE_TIME_PAYMENT',
-            channel_code: payload.channel_code,
+            channel_code: ewallet_payload.channel_code,
             channel_properties: {
-              success_redirect_url: `http://localhost:3000/checkout/${order.invoice}`,
+              success_redirect_url: `${process.env.FRONTEND_DOMAIN}/checkout/${order.invoice}`,
+              mobile_number: payload.phone_number ? payload.phone_number : '',
             },
-          });
+          };
+          if (payment.code != 'ID_OVO') {
+            delete post_payload.channel_properties.mobile_number;
+          }
+          const res = await this.xenditService.createEWallet(post_payload);
           payment_action = {
             id: res?.id,
             desktop_web_checkout_url: res?.actions?.desktop_web_checkout_url,

@@ -46,9 +46,13 @@ export class UserController {
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'page', required: true, example: 1 })
   @ApiQuery({ name: 'limit', required: true, example: 10 })
+  @ApiQuery({ name: 'orderBy', required: true, example: 'balance' })
+  @ApiQuery({ name: 'sort', required: true, example: 'DESC' })
   async findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
+    @Query('sort') sort: 'ASC' | 'DESC' | undefined,
+    @Query('orderBy') orderBy: string,
   ): Promise<InfinityPaginationResultType<User> & { total_user: number }> {
     if (limit > 50) {
       limit = 50;
@@ -56,10 +60,13 @@ export class UserController {
 
     const total_user: number = await this.userService.getTotalUser();
 
-    const user_result = await this.userService.findManyWithPagination({
-      page,
-      limit,
-    });
+    const user_result = await this.userService.findManyWithPagination(
+      {
+        page,
+        limit,
+      },
+      { sort, orderBy },
+    );
 
     const modifyResult: InfinityPaginationResultType<User> & {
       total_user: number;
@@ -257,10 +264,20 @@ export class UserController {
   })
   @HttpCode(HttpStatus.OK)
   @Get('/search/:name')
+  @ApiQuery({ name: 'page', required: true, example: 1 })
+  @ApiQuery({ name: 'limit', required: true, example: 10 })
   async fillterByName(
     @Param('name') name: string,
-  ): Promise<NullableType<User[]>> {
-    return await this.userService.fillterUserByName(name);
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
+  ): Promise<InfinityPaginationResultType<User>> {
+    if (limit > 50) {
+      limit = 50;
+    }
+    return infinityPagination(
+      await this.userService.fillterUserByName({ page, limit }, name),
+      { page, limit },
+    );
   }
 
   @SerializeOptions({
@@ -268,6 +285,8 @@ export class UserController {
   })
   @HttpCode(HttpStatus.OK)
   @Get('/search/membership/:name')
+  @ApiQuery({ name: 'page', required: true, example: 1 })
+  @ApiQuery({ name: 'limit', required: true, example: 10 })
   async fillterMembershipByName(
     @Param('name') name: string,
   ): Promise<NullableType<User[]>> {
