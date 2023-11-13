@@ -79,6 +79,46 @@ export class UserController {
     return modifyResult;
   }
 
+  @Get('/membership')
+  @HttpCode(HttpStatus.OK)
+  @ApiQuery({ name: 'page', required: true, example: 1 })
+  @ApiQuery({ name: 'limit', required: true, example: 10 })
+  @ApiQuery({ name: 'orderBy', required: true, example: 'balance' })
+  @ApiQuery({ name: 'sort', required: true, example: 'DESC' })
+  async findMembership(
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
+    @Query('sort') sort: 'ASC' | 'DESC' | undefined,
+    @Query('orderBy') orderBy: string,
+  ): Promise<
+    InfinityPaginationResultType<User> & { total_membership: number }
+  > {
+    if (limit > 50) {
+      limit = 50;
+    }
+
+    const membership = await this.userService.findMembershipWithPagination(
+      {
+        page,
+        limit,
+      },
+      { sort, orderBy },
+    );
+
+    const total_membership: number =
+      await this.userService.getTotalMembership();
+
+    const modifyResult: InfinityPaginationResultType<User> & {
+      total_membership: number;
+    } = {
+      data: membership,
+      total_membership: total_membership,
+      hasNextPage: membership.length === limit,
+    };
+
+    return modifyResult;
+  }
+
   @Get('/new-registers')
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'page', required: true, example: 1 })
@@ -205,39 +245,6 @@ export class UserController {
     );
   }
 
-  @Get('/membership')
-  @HttpCode(HttpStatus.OK)
-  @ApiQuery({ name: 'page', required: true, example: 1 })
-  @ApiQuery({ name: 'limit', required: true, example: 10 })
-  async findMembership(
-    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
-    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
-  ): Promise<
-    InfinityPaginationResultType<User> & { total_membership: number }
-  > {
-    if (limit > 50) {
-      limit = 50;
-    }
-
-    const membership = await this.userService.findMembershipWithPagination({
-      page,
-      limit,
-    });
-
-    const total_membership: number =
-      await this.userService.getTotalMembership();
-
-    const modifyResult: InfinityPaginationResultType<User> & {
-      total_membership: number;
-    } = {
-      data: membership,
-      total_membership: total_membership,
-      hasNextPage: membership.length === limit,
-    };
-
-    return modifyResult;
-  }
-
   @Get('/membership-review')
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'page', required: true, example: 1 })
@@ -289,8 +296,13 @@ export class UserController {
   @ApiQuery({ name: 'limit', required: true, example: 10 })
   async fillterMembershipByName(
     @Param('name') name: string,
-  ): Promise<NullableType<User[]>> {
-    return await this.userService.fillterMembershipByName(name);
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
+  ): Promise<InfinityPaginationResultType<User>> {
+    return infinityPagination(
+      await this.userService.fillterMembershipByName({ page, limit }, name),
+      { page, limit },
+    );
   }
 
   @Get(':id')
