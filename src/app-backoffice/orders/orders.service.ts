@@ -83,6 +83,11 @@ export class OrdersService {
             is_insurance: true,
             insurance_fee: true,
             fee: true,
+            courier: {
+              logistic_logo_url: true,
+              logistic_name: true,
+              rate_name: true,
+            },
           },
         },
         relations: {
