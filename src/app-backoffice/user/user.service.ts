@@ -11,7 +11,6 @@ import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { Between, Repository, SelectQueryBuilder } from 'typeorm';
 import { MembershipStatus, OrderStatus, UserStatus } from 'src/enums';
 import { UserMembership } from 'src/entities/user-membership.entity';
-import { NullableType } from 'src/shared/types/nullable.type';
 import { NewCustomer } from 'src/entities/new-customer.entity';
 import { MSGEVEN } from 'src/shared/constants/events/message';
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -71,6 +70,72 @@ export class UserService {
     } else {
       throw new InternalServerErrorException();
     }
+  }
+
+  async findMembershipWithPagination(
+    paginationOptions: IPaginationOptions,
+    sort: IShortOptions,
+  ): Promise<User[]> {
+    if (sort.orderBy != 'order') {
+      const user = await this.userRepository.find({
+        skip: (paginationOptions.page - 1) * paginationOptions.limit,
+        take: paginationOptions.limit,
+        select: {
+          membership: { status: true },
+          orders: { status: true, id: true },
+        },
+        where: {
+          membership: {
+            status: MembershipStatus.ACTIVE,
+          },
+        },
+        relations: {
+          membership: true,
+          orders: true,
+        },
+        order: { [sort.orderBy]: sort.sort },
+      });
+      return user;
+    } else if (sort.orderBy == 'order') {
+      const users = await this.userRepository
+        .createQueryBuilder('user')
+        .leftJoinAndSelect('user.membership', 'membership')
+        .leftJoinAndSelect('user.orders', 'orders')
+        .addSelect((subQuery: SelectQueryBuilder<any>) => {
+          return subQuery
+            .select('COUNT(subOrders.id)', 'orderCount')
+            .from('order', 'subOrders')
+            .where('subOrders.user_id = user.id')
+            .andWhere(`subOrders.status = '${OrderStatus.COMPLETED}'`)
+            .groupBy('subOrders.user_id');
+        }, 'orderCount')
+        .where('membership.status = :status', {
+          status: MembershipStatus.ACTIVE,
+        })
+        .orderBy('orderCount', sort.sort)
+        .skip((paginationOptions.page - 1) * paginationOptions.limit)
+        .take(paginationOptions.limit)
+        .getMany();
+
+      return users;
+    } else {
+      throw new InternalServerErrorException();
+    }
+    // const user = await this.userRepository.find({
+    //   where: {
+    //     membership: {
+    //       status: MembershipStatus.ACTIVE,
+    //     },
+    //   },
+    //   skip: (paginationOptions.page - 1) * paginationOptions.limit,
+    //   take: paginationOptions.limit,
+    //   select: { membership: { status: true }, orders: { status: true } },
+    //   relations: {
+    //     membership: true,
+    //     orders: true,
+    //   },
+    // });
+    // return user;
   }
 
   async findNewRegisterWithPagination(
@@ -240,25 +305,6 @@ export class UserService {
     });
     return user;
   }
-  async findMembershipWithPagination(
-    paginationOptions: IPaginationOptions,
-  ): Promise<User[]> {
-    const user = await this.userRepository.find({
-      where: {
-        membership: {
-          status: MembershipStatus.ACTIVE,
-        },
-      },
-      skip: (paginationOptions.page - 1) * paginationOptions.limit,
-      take: paginationOptions.limit,
-      select: { membership: { status: true }, orders: { status: true } },
-      relations: {
-        membership: true,
-        orders: true,
-      },
-    });
-    return user;
-  }
 
   async fillterUserByName(
     paginationOptions: IPaginationOptions,
@@ -281,8 +327,9 @@ export class UserService {
   }
 
   async fillterMembershipByName(
+    paginationOptions: IPaginationOptions,
     context: string,
-  ): Promise<NullableType<User[]>> {
+  ): Promise<User[]> {
     try {
       const membership = await this.userRepository
         .createQueryBuilder('user')
@@ -290,6 +337,8 @@ export class UserService {
         .leftJoinAndSelect('user.orders', 'orders')
         .where('user.name like :name', { name: `%${context}%` })
         .andWhere('membership.status = :status', { status: 'active' })
+        .skip((paginationOptions.page - 1) * paginationOptions.limit)
+        .take(paginationOptions.limit)
         .getMany();
       if (!membership) throw new NotFoundException();
       return membership;
