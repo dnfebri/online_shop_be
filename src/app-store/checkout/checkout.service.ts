@@ -24,7 +24,10 @@ import { AddressService } from '../address/address.service';
 import { SettingService } from 'src/core/setting/setting.service';
 import { CartInterface } from '../cart/cart.interface';
 import { XenditService } from 'src/vendor/xendit/xendit.service';
-import { XenditVirtualAccountPayload } from 'src/vendor/xendit/intefaces';
+import {
+  XenditEWalletPayload,
+  XenditVirtualAccountPayload,
+} from 'src/vendor/xendit/intefaces';
 import { ShipperService } from 'src/vendor/shipper/shipper.service';
 import { ulid } from 'ulid';
 import { PricingCheckoutDto } from './dto/pricing-checkout.dto';
@@ -492,6 +495,32 @@ export class CheckoutService {
             type: res?.type,
             channel_code: res?.channel_code,
             qr_string: res?.qr_string,
+          };
+        } else if (payment.group == PaymentGroup.E_WALLET) {
+          const ewallet_payload = {
+            channel_code: payment.code,
+          } as XenditEWalletPayload;
+          const post_payload: XenditEWalletPayload = {
+            reference_id: order.invoice,
+            currency: 'IDR',
+            amount: order.total_amount,
+            checkout_method: 'ONE_TIME_PAYMENT',
+            channel_code: ewallet_payload.channel_code,
+            channel_properties: {
+              success_redirect_url: `${process.env.FRONTEND_DOMAIN}/checkout/${order.invoice}`,
+              mobile_number: payload.phone_number ? payload.phone_number : '',
+            },
+          };
+          if (payment.code != 'ID_OVO') {
+            delete post_payload.channel_properties.mobile_number;
+          }
+          const res = await this.xenditService.createEWallet(post_payload);
+          payment_action = {
+            id: res?.id,
+            desktop_web_checkout_url: res?.actions?.desktop_web_checkout_url,
+            mobile_web_checkout_url: res?.actions?.mobile_web_checkout_url,
+            mobile_deeplink_checkout_url:
+              res?.actions?.mobile_deeplink_checkout_url,
           };
         }
       }

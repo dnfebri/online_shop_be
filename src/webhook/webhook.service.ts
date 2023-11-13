@@ -18,7 +18,7 @@ import {
   XenditQRCodeRefund,
   XenditVirtualAccountPayment,
 } from 'src/vendor/xendit/intefaces';
-// import { XenditEWalletEvent } from 'src/vendor/xendit/intefaces/ewallet.interface';
+import { XenditEWalletEvent } from 'src/vendor/xendit/intefaces/ewallet.interface';
 import { XenditQRCodeEvent } from 'src/vendor/xendit/intefaces/qrcode.interface';
 import { XenditService } from 'src/vendor/xendit/xendit.service';
 import { DataSource, Repository } from 'typeorm';
@@ -116,18 +116,18 @@ export class WebhookService {
     }
   }
 
-  // async handleXenditEWallet(payload: XenditEWalletEvent): Promise<void> {
-  //   switch (payload.event) {
-  //     case 'ewallet.capture':
-  //       await this.paid(String(payload.data?.reference_id), payload.data);
-  //       break;
-  //     case 'ewallet.refund':
-  //       await this.refund(String(payload.data?.reference_id), payload.data);
-  //     case 'ewallet.void':
-  //       //void case
-  //       break;
-  //   }
-  // }
+  async handleXenditEWallet(payload: XenditEWalletEvent): Promise<void> {
+    switch (payload.event) {
+      case 'ewallet.capture':
+        await this.paid(String(payload.data?.reference_id), payload.data);
+        break;
+      case 'ewallet.refund':
+        await this.refund(String(payload.data?.reference_id), payload.data);
+      case 'ewallet.void':
+        //void case
+        break;
+    }
+  }
 
   private async paid(invoice: string, payload: any) {
     const queryRunner = this.datasource.createQueryRunner();
