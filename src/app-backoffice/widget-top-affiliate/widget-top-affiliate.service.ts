@@ -20,6 +20,7 @@ import { User } from 'src/entities/user.entity';
 import { UpdateWidgetTopAffiliateDTO } from './update-widget-top-affiliate.dto';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { FileService } from 'src/core/file/file.service';
+import { RewardStatus } from 'src/enums';
 
 @Injectable()
 export class WidgetTopAffiliateService {
@@ -146,40 +147,50 @@ export class WidgetTopAffiliateService {
 
   async sumRankAffiliate() {
     const data = await this.entityManager.query(`
-        SELECT
-          u.id AS id,
-          u.name AS name,
-          u.avatar AS img,
-        COALESCE(SUM(o.amount), 0) + COALESCE(parent_orders.parent_total_order_amount, 0) AS omset
-        FROM
-          ${this.db}.user u
-        CROSS JOIN
-          ${this.db}.widget_top_affiliate w
-        LEFT JOIN
-          ${this.db}.order o ON u.id = o.user_id AND o.status = 'completed' AND o.updated_at >= w.start AND o.updated_at <= w.end
-        LEFT JOIN (
-          SELECT
-            u.parent_id,
-            COALESCE(SUM(o.amount), 0) AS parent_total_order_amount
-          FROM
-            ${this.db}.user u
-          CROSS JOIN
-            ${this.db}.widget_top_affiliate w
-          LEFT JOIN
-            ${this.db}.order o ON u.id = o.user_id WHERE o.status = 'completed' AND o.updated_at >= w.start AND o.updated_at <= w.end
-          GROUP BY
-            u.parent_id
-        ) AS parent_orders ON u.id = parent_orders.parent_id
-        WHERE
-          w.start <= NOW()
-          AND w.end >= NOW()
-        GROUP BY
-          u.id, parent_orders.parent_total_order_amount
-        HAVING
-        COALESCE(SUM(o.amount), 0) + COALESCE(parent_orders.parent_total_order_amount, 0) > 0
-        ORDER BY
-          omset DESC;
+      SELECT user.id, user.name, user.avatar as img, COALESCE(SUM(reward.amount), 0) AS omset 
+      FROM user
+      JOIN reward ON user.id = reward.user_id
+      CROSS JOIN ${this.db}.widget_top_affiliate w
+      WHERE reward.status = '${RewardStatus.DISBURSE}' AND reward.updated_at >= w.start AND reward.updated_at <= w.end
+      GROUP BY user.id
+      ORDER BY omset DESC;
     `);
+
+    // const data = await this.entityManager.query(`
+    //     SELECT
+    //       u.id AS id,
+    //       u.name AS name,
+    //       u.avatar AS img,
+    //     COALESCE(SUM(o.amount), 0) + COALESCE(parent_orders.parent_total_order_amount, 0) AS omset
+    //     FROM
+    //       ${this.db}.user u
+    //     CROSS JOIN
+    //       ${this.db}.widget_top_affiliate w
+    //     LEFT JOIN
+    //       ${this.db}.order o ON u.id = o.user_id AND o.status = 'completed' AND o.updated_at >= w.start AND o.updated_at <= w.end
+    //     LEFT JOIN (
+    //       SELECT
+    //         u.parent_id,
+    //         COALESCE(SUM(o.amount), 0) AS parent_total_order_amount
+    //       FROM
+    //         ${this.db}.user u
+    //       CROSS JOIN
+    //         ${this.db}.widget_top_affiliate w
+    //       LEFT JOIN
+    //         ${this.db}.order o ON u.id = o.user_id WHERE o.status = 'completed' AND o.updated_at >= w.start AND o.updated_at <= w.end
+    //       GROUP BY
+    //         u.parent_id
+    //     ) AS parent_orders ON u.id = parent_orders.parent_id
+    //     WHERE
+    //       w.start <= NOW()
+    //       AND w.end >= NOW()
+    //     GROUP BY
+    //       u.id, parent_orders.parent_total_order_amount
+    //     HAVING
+    //     COALESCE(SUM(o.amount), 0) + COALESCE(parent_orders.parent_total_order_amount, 0) > 0
+    //     ORDER BY
+    //       omset DESC;
+    // `);
 
     return data;
   }
