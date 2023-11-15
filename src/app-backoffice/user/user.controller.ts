@@ -25,6 +25,7 @@ import { UserMembership } from 'src/entities/user-membership.entity';
 import { PaginationResultType } from 'src/shared/types/pagination-result.type';
 import { customPagination } from 'src/shared/utils/pagination';
 import { AdminLogService } from '../admin-log/admin-log.service';
+import { UpdateUserDto } from './update-user.dto';
 
 @ApiBearerAuth()
 @ApiTags('User')
@@ -309,6 +310,18 @@ export class UserController {
   @HttpCode(HttpStatus.OK)
   async findBy(@Param('id') id: string): Promise<NullableType<User>> {
     return await this.userService.findOne({ id: id });
+  }
+
+  @SerializeOptions({
+    groups: ['admin'],
+  })
+  @Put('dev/:id')
+  @HttpCode(HttpStatus.OK)
+  async update(
+    @Body() updateCategoryDto: UpdateUserDto,
+    @Param('id') id: string,
+  ): Promise<User> {
+    return await this.userService.updateUserDev(updateCategoryDto, id);
   }
 
   @Put(':id')
