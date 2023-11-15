@@ -16,6 +16,7 @@ import { MSGEVEN } from 'src/shared/constants/events/message';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { MembershipActivatedEvent } from 'src/auth/events';
 import { IShortOptions } from 'src/shared/types/short-options';
+import { UpdateUserDto } from './update-user.dto';
 
 @Injectable()
 export class UserService {
@@ -377,6 +378,13 @@ export class UserService {
     return await this.userMembershipRepository.count({
       where: { status: MembershipStatus.ACTIVE },
     });
+  }
+
+  async updateUserDev(updateUserDto: UpdateUserDto, id: string): Promise<User> {
+    const user = await this.findOne({ id });
+    if (!user) throw new NotFoundException();
+    Object.assign(user, updateUserDto);
+    return await this.userRepository.save(user);
   }
 
   async updateStatus(status: UserStatus, id: string): Promise<User> {
