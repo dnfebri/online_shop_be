@@ -87,6 +87,7 @@ export class WidgetTopAffiliateService {
           no: JSON.parse(rewardElement).no,
           name: JSON.parse(rewardElement).name,
           img: imagePaths[key],
+          minimum_comition: JSON.parse(rewardElement).minimum_comition,
         };
       });
 
