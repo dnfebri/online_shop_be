@@ -377,9 +377,18 @@ export class MembershipService {
     const { total, count } = await this.orderItemRepository
       .createQueryBuilder('order_item')
       .innerJoin('order_item.rewards', 'reward')
+      .innerJoin('order_item.order', 'order')
       .where('reward.user_id = :userId', { userId: auth.id })
+      .andWhere('order.status NOT IN(:...orderStatus)', {
+        orderStatus: [
+          OrderStatus.CANCELED,
+          OrderStatus.PENDING,
+          OrderStatus.NEW,
+          OrderStatus.COMPLAINT,
+        ],
+      })
       .andWhere('reward.status NOT IN (:...status)', {
-        status: [RewardStatus.CANCELED, RewardStatus.NEW],
+        status: [RewardStatus.CANCELED],
       })
       .select('SUM(order_item.qty) as count')
       .addSelect('SUM(reward.amount) as total')
@@ -388,9 +397,17 @@ export class MembershipService {
     const queryBuilder = this.rewardRepository
       .createQueryBuilder('reward')
       .where('reward.status NOT IN (:...status)', {
-        status: [RewardStatus.CANCELED, RewardStatus.NEW],
+        status: [RewardStatus.CANCELED],
       })
       .andWhere('reward.user.id = :userId', { userId: auth.id })
+      .andWhere('order.status NOT IN(:...orderStatus)', {
+        orderStatus: [
+          OrderStatus.CANCELED,
+          OrderStatus.PENDING,
+          OrderStatus.NEW,
+          OrderStatus.COMPLAINT,
+        ],
+      })
       .leftJoin('reward.order_item', 'order_item')
       .leftJoin('order_item.order', 'order')
       .addSelect([

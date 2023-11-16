@@ -531,7 +531,9 @@ export class UserService {
 
               SELECT u.id, u.parent_id, u.name, uh.level + 1
               FROM user u
-              INNER JOIN UserHierarchy uh ON u.parent_id = uh.id
+              INNER JOIN UserHierarchy uh ON u.parent_id = uh.id AND u.status = '${
+                UserStatus.ACTIVE
+              }'
               WHERE uh.level < ${level}
           )
           SELECT uh.id as user_id, uh.name as name, uh.level, SUM(IF(o.status = 'completed', o.amount, 0)) AS order_amount, 
