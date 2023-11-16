@@ -26,6 +26,7 @@ import { PaginationResultType } from 'src/shared/types/pagination-result.type';
 import { customPagination } from 'src/shared/utils/pagination';
 import { AdminLogService } from '../admin-log/admin-log.service';
 import { UpdateUserDto } from './update-user.dto';
+import { Order } from 'src/entities/order.entity';
 
 @ApiBearerAuth()
 @ApiTags('User')
@@ -78,6 +79,31 @@ export class UserController {
     };
 
     return modifyResult;
+  }
+
+  @Get('order/:id')
+  @HttpCode(HttpStatus.OK)
+  @ApiQuery({ name: 'page', required: true, example: 1 })
+  @ApiQuery({ name: 'limit', required: true, example: 10 })
+  async findUserOrder(
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
+    @Param('id') id: string,
+  ): Promise<InfinityPaginationResultType<Order>> {
+    if (limit > 50) {
+      limit = 50;
+    }
+
+    return infinityPagination(
+      await this.userService.findOrderUserWithPagination(
+        {
+          page,
+          limit,
+        },
+        id,
+      ),
+      { page, limit },
+    );
   }
 
   @Get('/membership')

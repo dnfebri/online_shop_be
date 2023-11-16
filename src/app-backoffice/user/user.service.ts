@@ -8,7 +8,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { User } from 'src/entities/user.entity';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
-import { Between, Repository, SelectQueryBuilder } from 'typeorm';
+import { Between, In, Not, Repository, SelectQueryBuilder } from 'typeorm';
 import { MembershipStatus, OrderStatus, UserStatus } from 'src/enums';
 import { UserMembership } from 'src/entities/user-membership.entity';
 import { NewCustomer } from 'src/entities/new-customer.entity';
@@ -17,6 +17,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { MembershipActivatedEvent } from 'src/auth/events';
 import { IShortOptions } from 'src/shared/types/short-options';
 import { UpdateUserDto } from './update-user.dto';
+import { Order } from 'src/entities/order.entity';
 
 @Injectable()
 export class UserService {
@@ -28,7 +29,35 @@ export class UserService {
     @InjectRepository(NewCustomer)
     private newCustomerRepository: Repository<NewCustomer>,
     private eventEmitter: EventEmitter2,
+    @InjectRepository(Order)
+    private orderRepository: Repository<Order>,
   ) {}
+
+  async findOrderUserWithPagination(
+    paginationOptions: IPaginationOptions,
+    id: string,
+  ): Promise<Order[]> {
+    const orderUser = await this.orderRepository.find({
+      where: { user: { id: id } },
+      skip: (paginationOptions.page - 1) * paginationOptions.limit,
+      take: paginationOptions.limit,
+      select: {
+        shipping: {
+          id: true,
+          is_insurance: true,
+          insurance_fee: true,
+          fee: true,
+        },
+      },
+      relations: {
+        order_items: true,
+        payment: true,
+        shipping: true,
+      },
+      order: { audit_trail: { created_at: 'DESC' } },
+    });
+    return orderUser;
+  }
 
   async findManyWithPagination(
     paginationOptions: IPaginationOptions,
@@ -205,7 +234,14 @@ export class UserService {
     const user = await this.userRepository.find({
       where: {
         orders: {
-          status: OrderStatus.COMPLETED,
+          status: Not(
+            In([
+              OrderStatus.CANCELED,
+              OrderStatus.NEW,
+              OrderStatus.COMPLAINT,
+              OrderStatus.PENDING,
+            ]),
+          ),
           audit_trail: { updated_at: Between(startDateTime, endDateTime) },
         },
       },
@@ -265,7 +301,14 @@ export class UserService {
       where: {
         membership: { status: MembershipStatus.ACTIVE },
         orders: {
-          status: OrderStatus.COMPLETED,
+          status: Not(
+            In([
+              OrderStatus.CANCELED,
+              OrderStatus.COMPLAINT,
+              OrderStatus.PENDING,
+              OrderStatus.NEW,
+            ]),
+          ),
           audit_trail: { updated_at: Between(startDateTime, endDateTime) },
         },
       },
@@ -355,8 +398,8 @@ export class UserService {
       relations: [
         'membership',
         'address',
-        'orders',
-        'orders.order_items',
+        // 'orders',
+        // 'orders.order_items',
         'parent',
       ],
     });
