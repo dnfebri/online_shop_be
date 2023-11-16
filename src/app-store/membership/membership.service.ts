@@ -223,7 +223,15 @@ export class MembershipService {
     const queryBuilder = this.rewardRepository
       .createQueryBuilder('reward')
       .where('reward.status NOT IN (:...status)', {
-        status: [RewardStatus.CANCELED, RewardStatus.NEW],
+        status: [RewardStatus.CANCELED],
+      })
+      .andWhere('order.status NOT IN(:...orderStatus)', {
+        orderStatus: [
+          OrderStatus.CANCELED,
+          OrderStatus.PENDING,
+          OrderStatus.NEW,
+          OrderStatus.COMPLAINT,
+        ],
       })
       .andWhere('reward.user.id = :userId', { userId: auth.id })
       .leftJoin('reward.order_item', 'order_item')
@@ -258,7 +266,15 @@ export class MembershipService {
     const queryBuilder = this.rewardRepository
       .createQueryBuilder('reward')
       .where('reward.status NOT IN (:...status)', {
-        status: [RewardStatus.CANCELED, RewardStatus.NEW],
+        status: [RewardStatus.CANCELED],
+      })
+      .andWhere('order.status NOT IN(:...orderStatus)', {
+        orderStatus: [
+          OrderStatus.CANCELED,
+          OrderStatus.PENDING,
+          OrderStatus.NEW,
+          OrderStatus.COMPLAINT,
+        ],
       })
       .andWhere('reward.user.id = :userId', { userId: auth.id })
       .leftJoin('reward.order_item', 'order_item')
@@ -487,7 +503,11 @@ export class MembershipService {
             WHERE uh.level < ${level}
         ),
         OrderCounts AS (
-          SELECT user_id, COUNT(CASE WHEN status = 'completed' THEN id END) AS order_count
+          SELECT user_id, COUNT(CASE WHEN status NOT IN('${
+            OrderStatus.CANCELED
+          }', '${OrderStatus.NEW}', '${OrderStatus.PENDING}', '${
+        OrderStatus.COMPLAINT
+      }') THEN id END) AS order_count
           FROM \`order\`
           WHERE user_id != '${user.id}'
           GROUP BY user_id
@@ -496,11 +516,17 @@ export class MembershipService {
           SELECT o.user_id, SUM(oi.qty) AS order_item_qty
           FROM \`order\` o
           LEFT JOIN order_item oi ON o.id = oi.order_id
-          AND o.status = 'completed'
+          AND o.status NOT IN('${OrderStatus.CANCELED}', '${
+        OrderStatus.NEW
+      }', '${OrderStatus.PENDING}', '${OrderStatus.COMPLAINT}')
           GROUP BY o.user_id
         )
         SELECT uh.id as user_id, uh.name as name, uh.level,
-        SUM(IF(o.status = 'completed', o.amount, 0)) AS order_amount, 
+        SUM(IF(o.status NOT IN('${OrderStatus.CANCELED}', '${
+        OrderStatus.NEW
+      }', '${OrderStatus.PENDING}', '${
+        OrderStatus.COMPLAINT
+      }'), o.amount, 0)) AS order_amount, 
         COALESCE(oc.order_count, 0) AS order_count,
         COALESCE(oic.order_item_qty, 0) AS order_item_qty
         FROM UserHierarchy uh
