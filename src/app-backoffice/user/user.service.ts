@@ -536,8 +536,16 @@ export class UserService {
               }'
               WHERE uh.level < ${level}
           )
-          SELECT uh.id as user_id, uh.name as name, uh.level, SUM(IF(o.status = 'completed', o.amount, 0)) AS order_amount, 
-          COUNT(CASE WHEN o.status = 'completed' THEN o.id END) AS order_count
+          SELECT uh.id as user_id, uh.name as name, uh.level, SUM(IF(o.status NOT IN('${
+            OrderStatus.CANCELED
+          }', '${OrderStatus.COMPLAINT}', '${OrderStatus.NEW}', '${
+        OrderStatus.PENDING
+      }'), o.amount, 0)) AS order_amount, 
+          COUNT(CASE WHEN o.status NOT IN('${OrderStatus.CANCELED}', '${
+        OrderStatus.COMPLAINT
+      }', '${OrderStatus.NEW}', '${
+        OrderStatus.PENDING
+      }') THEN o.id END) AS order_count
           FROM UserHierarchy uh
           LEFT JOIN \`order\` o ON uh.id = o.user_id
           WHERE uh.id != '${user.id}'
