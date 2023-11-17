@@ -152,7 +152,7 @@ export class WidgetTopAffiliateService {
       FROM user
       JOIN reward ON user.id = reward.user_id
       CROSS JOIN ${this.db}.widget_top_affiliate w
-      WHERE reward.status = '${RewardStatus.DISBURSE}' AND reward.updated_at >= w.start AND reward.updated_at <= w.end
+      WHERE reward.status NOT IN('${RewardStatus.CANCELED}', '${RewardStatus.NEW}') AND reward.created_at >= w.start AND reward.created_at <= w.end
       GROUP BY user.id
       ORDER BY omset DESC;
     `);
