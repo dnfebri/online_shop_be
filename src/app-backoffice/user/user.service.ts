@@ -180,7 +180,10 @@ export class UserService {
     endDateTime.setHours(23, 59, 59, 999);
 
     const user = await this.userRepository.find({
-      where: { status: UserStatus.ACTIVE },
+      where: {
+        status: UserStatus.ACTIVE,
+        audit_trail: { created_at: Between(startDateTime, endDateTime) },
+      },
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
       select: { membership: { status: true }, orders: { status: true } },
