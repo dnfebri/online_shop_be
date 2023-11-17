@@ -350,6 +350,25 @@ export class UserService {
     return user;
   }
 
+  async fillterUserByPhone(
+    paginationOptions: IPaginationOptions,
+    context: string,
+  ): Promise<User[]> {
+    try {
+      const user = await this.userRepository
+        .createQueryBuilder('user')
+        .leftJoinAndSelect('user.membership', 'membership')
+        .leftJoinAndSelect('user.orders', 'orders')
+        .where('user.phone like :phone', { phone: `%${context}%` })
+        .skip((paginationOptions.page - 1) * paginationOptions.limit)
+        .take(paginationOptions.limit)
+        .getMany();
+      if (!user) throw new NotFoundException();
+      return user;
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
   async fillterUserByName(
     paginationOptions: IPaginationOptions,
     context: string,
