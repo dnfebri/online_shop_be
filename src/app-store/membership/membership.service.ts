@@ -290,7 +290,7 @@ export class MembershipService {
       .addSelect(['user_referral.name'])
       .leftJoin('reward.user_referral', 'user_referral');
 
-    const [data, count] = await queryBuilder
+    const [data] = await queryBuilder
       .orderBy('reward.id', 'DESC')
       .getManyAndCount();
 
@@ -321,7 +321,7 @@ export class MembershipService {
     const endIndex = startIndex + limit;
     const pagedData = invoiceFromReward.slice(startIndex, endIndex);
 
-    return [pagedData, count];
+    return [pagedData, invoiceFromReward.length];
   }
 
   async rewardItems(
