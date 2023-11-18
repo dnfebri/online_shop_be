@@ -12,6 +12,7 @@ import { User } from '../../entities/user.entity';
 import { NullableType } from '../../shared/types/nullable.type';
 import { generateRandomString } from 'src/shared/utils/random-string';
 import { MembershipStatus, UserStatus } from 'src/enums';
+import { ErrorException } from 'src/shared/exceptions/error.exception';
 
 @Injectable()
 export class UsersService {
@@ -101,6 +102,11 @@ export class UsersService {
   }
 
   update(id: string, payload: DeepPartial<User>): Promise<User> {
+    if (payload.referral_code?.toLowerCase().includes('magner')) {
+      throw new ErrorException({
+        referral_code: "referral code can't contain magnercare",
+      });
+    }
     return this.usersRepository.save(
       this.usersRepository.create({
         id,
