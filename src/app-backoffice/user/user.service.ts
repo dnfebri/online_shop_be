@@ -59,6 +59,48 @@ export class UserService {
     return orderUser;
   }
 
+  async findUserWithoutOrderWithPagination(
+    paginationOptions: IPaginationOptions,
+  ): Promise<User[]> {
+    const user = await this.userRepository
+      .createQueryBuilder('user')
+      .leftJoinAndSelect('user.membership', 'membership')
+      .leftJoinAndSelect('user.orders', 'orders')
+      .where('orders.id IS NULL')
+      .skip((paginationOptions.page - 1) * paginationOptions.limit)
+      .take(paginationOptions.limit)
+      .select(['user', 'membership.status', 'orders.status', 'orders.id'])
+      .getMany();
+    return user;
+  }
+
+  async findOneMonthUserWithoutOrdersWithPagination(
+    paginationOptions: IPaginationOptions,
+  ): Promise<User[]> {
+    const users = await this.userRepository
+      .createQueryBuilder('user')
+      .leftJoinAndSelect('user.orders', 'orders')
+      .leftJoinAndSelect('user.membership', 'membership')
+      .innerJoin(
+        (subQuery) => {
+          return subQuery
+            .from(Order, 'order')
+            .select('user_id, MAX(created_at) AS last_order_date')
+            .groupBy('user_id');
+        },
+        'last_orders',
+        'user.id = last_orders.user_id',
+      )
+      .where('last_orders.last_order_date < :date', {
+        date: new Date(new Date().getTime() - 30 * 24 * 60 * 60 * 1000),
+      })
+      .skip((paginationOptions.page - 1) * paginationOptions.limit)
+      .take(paginationOptions.limit)
+      .getMany();
+
+    return users;
+  }
+
   async findManyWithPagination(
     paginationOptions: IPaginationOptions,
     sort: IShortOptions,
@@ -194,6 +236,7 @@ export class UserService {
     });
     return user;
   }
+
   async findCustomerWithPagination(
     paginationOptions: IPaginationOptions,
   ): Promise<User[]> {
@@ -240,7 +283,6 @@ export class UserService {
           status: Not(
             In([
               OrderStatus.CANCELED,
-              OrderStatus.NEW,
               OrderStatus.COMPLAINT,
               OrderStatus.PENDING,
             ]),
@@ -372,6 +414,7 @@ export class UserService {
       throw new InternalServerErrorException();
     }
   }
+
   async fillterUserByName(
     paginationOptions: IPaginationOptions,
     context: string,
