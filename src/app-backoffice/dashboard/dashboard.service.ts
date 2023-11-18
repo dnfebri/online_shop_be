@@ -252,9 +252,13 @@ export class DashboardService {
           )
         ) AS total_users_without_orders,
         (SELECT COUNT(*)
-          FROM ${this.db}.user u
-          LEFT JOIN ${this.db}.order o ON u.id = o.user_id
-          WHERE o.updated_at < DATE_SUB(NOW(), INTERVAL 1 MONTH)) AS users_without_orders_permont,
+          FROM ${this.db}.user
+          JOIN (
+              SELECT user_id, MAX(created_at) AS last_order_date
+              FROM ${this.db}.order
+              GROUP BY user_id
+          ) AS last_orders ON user.id = last_orders.user_id
+          WHERE last_orders.last_order_date < CURDATE() - INTERVAL 1 MONTH) AS users_without_orders_permont,
         (SELECT COUNT(*) FROM ${this.db}.product) AS product,
         (SELECT COUNT(*) FROM ${this.db}.user_membership WHERE status = '${MembershipStatus.ACTIVE}' ${day_condition_and} ${date_condition_and}) AS total_membership,
         (SELECT COUNT(*) FROM ${this.db}.new_customer WHERE user_id IS NOT NULL ${day_condition_created} ${date_condition_created}) AS new_customer,
