@@ -81,6 +81,29 @@ export class UserController {
     return modifyResult;
   }
 
+  @Get('one-month-without-orders')
+  @HttpCode(HttpStatus.OK)
+  @ApiQuery({ name: 'page', required: true, example: 1 })
+  @ApiQuery({ name: 'limit', required: true, example: 10 })
+  async findUserOneMonthWithoutOrders(
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
+  ): Promise<InfinityPaginationResultType<User>> {
+    if (limit > 50) {
+      limit = 50;
+    }
+
+    const user = infinityPagination(
+      await this.userService.findOneMonthUserWithoutOrdersWithPagination({
+        page,
+        limit,
+      }),
+      { page: page, limit: limit },
+    );
+
+    return user;
+  }
+
   @Get('order/:id')
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'page', required: true, example: 1 })
@@ -160,6 +183,27 @@ export class UserController {
 
     return infinityPagination(
       await this.userService.findNewRegisterWithPagination({
+        page,
+        limit,
+      }),
+      { page, limit },
+    );
+  }
+
+  @Get('/without-orders')
+  @HttpCode(HttpStatus.OK)
+  @ApiQuery({ name: 'page', required: true, example: 1 })
+  @ApiQuery({ name: 'limit', required: true, example: 10 })
+  async findUserWithoutOrders(
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
+  ): Promise<InfinityPaginationResultType<User>> {
+    if (limit > 50) {
+      limit = 50;
+    }
+
+    return infinityPagination(
+      await this.userService.findUserWithoutOrderWithPagination({
         page,
         limit,
       }),
