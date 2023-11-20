@@ -260,6 +260,7 @@ export class MembershipService {
     option: {
       limit: number;
       page: number;
+      keyword?: string;
     },
     auth: User,
   ): Promise<[IInvoiceFromRewardsOrder[], number]> {
@@ -290,6 +291,12 @@ export class MembershipService {
       .addSelect(['user_referral.name'])
       .leftJoin('reward.user_referral', 'user_referral');
 
+    // if (option.keyword != undefined) {
+    //   queryBuilder.andWhere('order_item.order LIKE :keyword', {
+    //     keyword: `%${option.keyword}%`,
+    //   });
+    // }
+
     const [data] = await queryBuilder
       .orderBy('reward.id', 'DESC')
       .getManyAndCount();
@@ -313,8 +320,13 @@ export class MembershipService {
         groupedData[invoice].amount += row.amount;
       }
     });
-    const invoiceFromReward: IInvoiceFromRewardsOrder[] =
+    const groupedDataToArray: IInvoiceFromRewardsOrder[] =
       Object.values(groupedData);
+    const invoiceFromReward: IInvoiceFromRewardsOrder[] = option.keyword
+      ? groupedDataToArray.filter((item) =>
+          item.name.includes(String(option.keyword)),
+        )
+      : groupedDataToArray;
 
     const { limit, page } = option;
     const startIndex = (page - 1) * limit;
