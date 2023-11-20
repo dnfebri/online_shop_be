@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { RewardStatus } from 'src/enums';
+import { Not, Repository } from 'typeorm';
+import { OrderStatus, RewardStatus } from 'src/enums';
 import { Reward } from 'src/entities/reward.entity';
 
 @Injectable()
@@ -44,6 +44,7 @@ export class RewardService {
         balance_mutation: { reference: option.reference },
         status: option.status,
         user: { id: option.user_id },
+        order_item: { order: { status: Not(OrderStatus.PENDING) } },
       },
       relations: {
         user: true,
