@@ -149,7 +149,7 @@ export class MembershipController {
   @Get('/rewards/sales')
   @ApiQuery({ name: 'page', required: false })
   @ApiQuery({ name: 'limit', required: false })
-  async rewarsdSales(
+  async rewardsSales(
     @SessionUser() user: User,
     @Query('page') page?: number,
     @Query('limit') limit?: number,
@@ -168,16 +168,18 @@ export class MembershipController {
   @Get('/rewards/order')
   @ApiQuery({ name: 'page', required: false })
   @ApiQuery({ name: 'limit', required: false })
+  @ApiQuery({ name: 'keyword', required: false })
   async rewardsOrder(
     @SessionUser() user: User,
     @Query('page') page?: number,
     @Query('limit') limit?: number,
+    @Query('keyword') keyword?: string,
   ): Promise<PaginationResultType<IInvoiceFromRewardsOrder>> {
     page = page ? Number(page) : 1;
     limit = limit ? Number(limit) : 10;
 
     const [data, total] = await this.membershipService.rewardsOrder(
-      { page, limit },
+      { page, limit, keyword },
       user,
     );
 

@@ -260,6 +260,7 @@ export class MembershipService {
     option: {
       limit: number;
       page: number;
+      keyword?: string;
     },
     auth: User,
   ): Promise<[IInvoiceFromRewardsOrder[], number]> {
@@ -313,8 +314,13 @@ export class MembershipService {
         groupedData[invoice].amount += row.amount;
       }
     });
-    const invoiceFromReward: IInvoiceFromRewardsOrder[] =
+    const groupedDataToArray: IInvoiceFromRewardsOrder[] =
       Object.values(groupedData);
+    const invoiceFromReward: IInvoiceFromRewardsOrder[] = option.keyword
+      ? groupedDataToArray.filter((item) =>
+          item.name.includes(String(option.keyword)),
+        )
+      : groupedDataToArray;
 
     const { limit, page } = option;
     const startIndex = (page - 1) * limit;
