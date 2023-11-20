@@ -291,12 +291,6 @@ export class MembershipService {
       .addSelect(['user_referral.name'])
       .leftJoin('reward.user_referral', 'user_referral');
 
-    // if (option.keyword != undefined) {
-    //   queryBuilder.andWhere('order_item.order LIKE :keyword', {
-    //     keyword: `%${option.keyword}%`,
-    //   });
-    // }
-
     const [data] = await queryBuilder
       .orderBy('reward.id', 'DESC')
       .getManyAndCount();
