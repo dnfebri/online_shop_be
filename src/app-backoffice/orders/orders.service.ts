@@ -39,7 +39,9 @@ export class OrdersService {
     private datasource: DataSource,
   ) {}
 
-  async findManyWithPagination(filter: OrderFilter): Promise<Order[]> {
+  async findManyWithPagination(
+    filter: OrderFilter,
+  ): Promise<[Order[], number]> {
     let startDate;
     let endDate;
     if (filter.created_at) {
@@ -73,7 +75,7 @@ export class OrdersService {
     }
 
     try {
-      return await this.ordersRepository.find({
+      const [data, count] = await this.ordersRepository.findAndCount({
         skip: (filter.page - 1) * filter.limit,
         take: filter.limit,
         select: {
@@ -107,6 +109,7 @@ export class OrdersService {
         },
         order: { id: 'desc' },
       });
+      return [data, count];
     } catch (error) {
       throw new InternalServerErrorException();
     }
