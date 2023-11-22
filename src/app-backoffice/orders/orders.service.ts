@@ -9,6 +9,7 @@ import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { Between, DataSource, Like, Repository } from 'typeorm';
 import { OrderFilter } from './order.interface';
 import {
+  BalanceName,
   BalanceType,
   OrderStatus,
   PaymentStatus,
@@ -18,11 +19,12 @@ import { OrderLog } from 'src/entities/order-log.entity';
 import { ProductVariant } from 'src/entities/product-variant.entity';
 import { Product } from 'src/entities/product.entity';
 import { OrderPayment } from 'src/entities/order-payment.entity';
-import { BalanceService } from '../balance/balance.service';
+// import { BalanceService } from '../balance/balance.service';
 import { OrderItem } from 'src/entities/order-item.entity';
 import { ShipperService } from 'src/vendor/shipper/shipper.service';
 import { OrderShipping } from 'src/entities/order-shipping.entity';
 import { Reward } from 'src/entities/reward.entity';
+import { BalanceService } from 'src/app-store/balance/balance.service';
 
 @Injectable()
 export class OrdersService {
@@ -37,7 +39,9 @@ export class OrdersService {
     private datasource: DataSource,
   ) {}
 
-  async findManyWithPagination(filter: OrderFilter): Promise<Order[]> {
+  async findManyWithPagination(
+    filter: OrderFilter,
+  ): Promise<[Order[], number]> {
     let startDate;
     let endDate;
     if (filter.created_at) {
@@ -71,7 +75,7 @@ export class OrdersService {
     }
 
     try {
-      return await this.ordersRepository.find({
+      const [data, count] = await this.ordersRepository.findAndCount({
         skip: (filter.page - 1) * filter.limit,
         take: filter.limit,
         select: {
@@ -105,6 +109,7 @@ export class OrdersService {
         },
         order: { id: 'desc' },
       });
+      return [data, count];
     } catch (error) {
       throw new InternalServerErrorException();
     }
@@ -207,6 +212,7 @@ export class OrdersService {
             {
               reference,
               type: BalanceType.CREDIT,
+              name: BalanceName.ORDER_BALANCE,
               amount: order.total_amount - order.payment_fee,
               description: 'Refund Order #' + order.invoice,
             },

@@ -10,7 +10,7 @@ import {
   PrimaryGeneratedColumn,
 } from 'typeorm';
 import { BalanceMutation } from './balance-mutation.entity';
-import { WithdrawStatus } from 'src/enums/withdraw.enum';
+import { WithdrawStatus, WithdrawType } from 'src/enums/withdraw.enum';
 import { Expose } from 'class-transformer';
 import { DashboardNotification } from './dashboard-notification.entity';
 
@@ -24,6 +24,9 @@ export class Withdraw extends EntityHelper {
 
   @Column()
   amount: number;
+
+  @Column({ type: 'enum', enum: WithdrawType, default: WithdrawType.BANK })
+  type: WithdrawType;
 
   @Column({ nullable: true })
   file: string;
