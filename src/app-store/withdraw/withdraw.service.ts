@@ -128,7 +128,6 @@ export class WithdrawService {
       return wihtdraw;
     } catch (error) {
       await queryRunner.rollbackTransaction();
-      console.log(error);
 
       if (error.code == 'ER_WARN_DATA_OUT_OF_RANGE')
         throw new BadRequestException('insufficient balance');

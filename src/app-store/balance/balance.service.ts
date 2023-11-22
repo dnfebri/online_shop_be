@@ -94,8 +94,6 @@ export class BalanceService {
     } else before = user.balance;
     let after: number;
 
-    console.log(before);
-
     if (payload.type == BalanceType.CREDIT) {
       after = before + amount;
     } else {
