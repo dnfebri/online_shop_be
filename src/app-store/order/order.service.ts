@@ -7,6 +7,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Order } from 'src/entities/order.entity';
 import { DataSource, In, Not, Repository } from 'typeorm';
 import {
+  BalanceName,
   BalanceType,
   OrderStatus,
   PaymentStatus,
@@ -252,6 +253,7 @@ export class OrderService {
             {
               reference,
               type: BalanceType.CREDIT,
+              name: BalanceName.ORDER_BALANCE,
               amount: order.total_amount - order.payment_fee,
               description: 'Refund Order #' + order.invoice,
             },

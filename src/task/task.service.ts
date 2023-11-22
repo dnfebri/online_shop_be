@@ -7,7 +7,7 @@ import { OrderItem } from 'src/entities/order-item.entity';
 import { Order } from 'src/entities/order.entity';
 import { Reward } from 'src/entities/reward.entity';
 import { User } from 'src/entities/user.entity';
-import { BalanceType, OrderStatus, RewardStatus } from 'src/enums';
+import { BalanceName, BalanceType, OrderStatus, RewardStatus } from 'src/enums';
 import { DataSource, LessThan, QueryRunner } from 'typeorm';
 
 @Injectable()
@@ -158,6 +158,7 @@ export class TasksService {
               {
                 reference,
                 type: BalanceType.CREDIT,
+                name: BalanceName.COMITION_BALANCE,
                 amount: reward.amount,
                 description: 'Reward #' + reward.id,
               },
