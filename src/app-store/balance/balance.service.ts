@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { BalanceMutation } from 'src/entities/balance-mutation.entity';
 import { User } from 'src/entities/user.entity';
 import { Repository, DataSource, QueryRunner } from 'typeorm';
-import { BalanceType } from 'src/enums';
+import { BalanceName, BalanceType } from 'src/enums';
 import { CreateBalanceDto } from './dto/create-balance.dto';
 import { ulid } from 'ulid';
 
@@ -43,6 +43,8 @@ export class BalanceService {
   async test(auth: User): Promise<void> {
     for (let i = 0; i < 100; i++) {
       const type = i % 2 === 0 ? BalanceType.CREDIT : BalanceType.DEBIT;
+      const name =
+        i % 2 === 0 ? BalanceName.COMITION_BALANCE : BalanceName.ORDER_BALANCE;
       const queryRunner = this.datasource.createQueryRunner();
 
       try {
@@ -55,6 +57,7 @@ export class BalanceService {
             reference: ulid(),
             type: type,
             amount: 1,
+            name: name,
             description: 'race condition test',
           },
           auth,
@@ -82,20 +85,26 @@ export class BalanceService {
       where: { id: auth.id },
       lock: { mode: 'pessimistic_write' },
     });
+    const amount = Number(payload.amount);
 
-    const before = user.balance;
+    let before: number;
+
+    if (payload.name === BalanceName.ORDER_BALANCE) {
+      before = user.order_balance;
+    } else before = user.balance;
     let after: number;
 
     if (payload.type == BalanceType.CREDIT) {
-      after = before + payload.amount;
+      after = before + amount;
     } else {
-      after = before - payload.amount;
+      after = before - amount;
     }
 
     const balance = await queryRunner.manager.save(BalanceMutation, {
+      name: payload.name,
       reference: payload.reference,
       type: payload.type,
-      amount: payload.amount,
+      amount: amount,
       before,
       after,
       description: payload.description,
@@ -103,7 +112,9 @@ export class BalanceService {
     });
 
     //unlock balance
-    Object.assign(user, { balance: after });
+    if (payload.name == BalanceName.ORDER_BALANCE) {
+      Object.assign(user, { order_balance: after });
+    } else Object.assign(user, { balance: after });
     await queryRunner.manager.save(user);
 
     return balance;
