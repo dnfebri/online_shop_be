@@ -18,11 +18,11 @@ import { OrdersService } from './orders.service';
 import { Order } from 'src/entities/order.entity';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { ApiBearerAuth, ApiBody, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
-import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { OrderStatus } from 'src/enums';
 import { AdminLogService } from '../admin-log/admin-log.service';
+import { PaginationResultType } from 'src/shared/types/pagination-result.type';
+import { customPagination } from 'src/shared/utils/pagination';
 
 @ApiTags('Orders')
 @ApiBearerAuth()
@@ -53,22 +53,20 @@ export class OrdersController {
     @Query('invoice') invoice: string,
     @Query('status') status: OrderStatus,
     @Query('created_at') created_at: Date[],
-  ): Promise<InfinityPaginationResultType<Order>> {
+  ): Promise<PaginationResultType<Order>> {
     if (limit > 50) {
       limit = 50;
     }
 
-    return infinityPagination(
-      await this.ordersService.findManyWithPagination({
-        page,
-        limit,
-        user,
-        invoice,
-        status,
-        created_at,
-      }),
-      { page, limit },
-    );
+    const [data, count] = await this.ordersService.findManyWithPagination({
+      page,
+      limit,
+      user,
+      invoice,
+      status,
+      created_at,
+    });
+    return customPagination(data, count, { page, limit });
   }
 
   @HttpCode(HttpStatus.OK)
