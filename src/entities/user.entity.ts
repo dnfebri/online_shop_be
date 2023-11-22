@@ -75,6 +75,9 @@ export class User extends EntityHelper {
   @Column({ type: 'int', default: 0, unsigned: true })
   balance: number;
 
+  @Column({ type: 'int', default: 0, unsigned: true })
+  order_balance: number;
+
   @Expose({ groups: ['me', 'admin'] })
   @Column({ unique: true })
   referral_code: string;

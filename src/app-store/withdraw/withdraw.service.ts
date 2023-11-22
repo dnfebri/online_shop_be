@@ -7,7 +7,12 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Withdraw } from 'src/entities/withdraw.entity';
 import { DataSource, Repository } from 'typeorm';
 import { User } from 'src/entities/user.entity';
-import { BalanceType, WithdrawStatus } from 'src/enums';
+import {
+  BalanceName,
+  BalanceType,
+  WithdrawStatus,
+  WithdrawType,
+} from 'src/enums';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { CreateWithdrawDto } from './dto/create-withdraw.dto';
@@ -45,6 +50,10 @@ export class WithdrawService {
     const count: number = await this.withdrawRepository.count();
     const reference = `#WD-${auth.id.split('-')[1].toUpperCase()}-${count + 1}`;
 
+    const referenceTopup = `#TUP-${auth.id.split('-')[1].toUpperCase()}-${
+      count + 1
+    }`;
+
     const queryRunner = this.datasource.createQueryRunner();
 
     try {
@@ -57,22 +66,47 @@ export class WithdrawService {
         {
           reference,
           type: BalanceType.DEBIT,
+          name: BalanceName.COMITION_BALANCE,
           amount: payload.amount,
-          description: 'Penarikan Saldo',
+          description: 'Penarikan Komisi',
         },
         user,
         queryRunner,
       );
 
+      //create topup mutation
+      if (payload.type === WithdrawType.WALLET) {
+        await this.balanceService.mutation(
+          {
+            reference: referenceTopup,
+            type: BalanceType.CREDIT,
+            name: BalanceName.ORDER_BALANCE,
+            amount: payload.amount,
+            description: 'Top Up Saldo Belanja',
+          },
+          user,
+          queryRunner,
+        );
+      }
+
       //create withdraw
       const wihtdraw = await queryRunner.manager.save(
         queryRunner.manager.create(Withdraw, {
-          status: WithdrawStatus.PENDING,
+          type: payload.type,
+          status:
+            payload.type === WithdrawType.WALLET
+              ? WithdrawStatus.COMPLETED
+              : WithdrawStatus.PENDING,
           amount: payload.amount,
           balance_mutation: { id: balance.id },
           user: { id: user.id },
         }),
       );
+
+      if (payload.type === WithdrawType.WALLET) {
+        await queryRunner.commitTransaction();
+        return wihtdraw;
+      }
 
       // create notification
       const newRecord = await queryRunner.manager.save(

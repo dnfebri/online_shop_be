@@ -9,7 +9,7 @@ import {
 } from 'typeorm';
 
 import { Withdraw } from './withdraw.entity';
-import { BalanceType } from 'src/enums';
+import { BalanceName, BalanceType } from 'src/enums';
 import { Reward } from './reward.entity';
 
 @Entity()
@@ -22,6 +22,13 @@ export class BalanceMutation extends EntityHelper {
 
   @Column({ type: 'enum', enum: BalanceType })
   type: BalanceType;
+
+  @Column({
+    type: 'enum',
+    enum: BalanceName,
+    default: BalanceName.COMITION_BALANCE,
+  })
+  name: BalanceName;
 
   @Column({ type: 'int', default: 0, unsigned: true })
   amount: number;

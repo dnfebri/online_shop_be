@@ -12,6 +12,7 @@ import { UsersService } from '../user/users.service';
 import { PaymentService } from '../payment/payment.service';
 import { CreateCheckoutDto } from './dto/create-checkout.dto';
 import {
+  BalanceName,
   BalanceType,
   OrderStatus,
   PaymentGroup,
@@ -282,7 +283,7 @@ export class CheckoutService {
     const total_amount = amount + shipping_fee + payment_fee;
 
     if (payment.provider == PaymentProvider.BALANCE)
-      if (total_amount > user.balance)
+      if (total_amount > user.order_balance)
         throw new BadRequestException('Insufficient balance');
     //end validation
 
@@ -459,6 +460,7 @@ export class CheckoutService {
           {
             reference,
             type: BalanceType.DEBIT,
+            name: BalanceName.ORDER_BALANCE,
             amount: order.total_amount,
             description: 'Purchase Order #' + order.invoice,
           },

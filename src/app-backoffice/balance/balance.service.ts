@@ -2,9 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { BalanceMutation } from 'src/entities/balance-mutation.entity';
 import { User } from 'src/entities/user.entity';
-import { Repository, QueryRunner } from 'typeorm';
+import { Repository } from 'typeorm';
 import { BalanceType } from 'src/enums';
-import { CreateBalanceDto } from './dto/create-balance.dto';
+// import { CreateBalanceDto } from './dto/create-balance.dto';
 
 @Injectable()
 export class BalanceService {
@@ -40,42 +40,42 @@ export class BalanceService {
     });
   }
 
-  async mutation(
-    payload: CreateBalanceDto,
-    auth: User,
-    queryRunner: QueryRunner,
-  ): Promise<BalanceMutation> {
-    //lock balance
-    const user = await queryRunner.manager.findOneOrFail(User, {
-      where: { id: auth.id },
-      lock: { mode: 'pessimistic_write' },
-    });
+  // async mutation(
+  //   payload: CreateBalanceDto,
+  //   auth: User,
+  //   queryRunner: QueryRunner,
+  // ): Promise<BalanceMutation> {
+  //   //lock balance
+  //   const user = await queryRunner.manager.findOneOrFail(User, {
+  //     where: { id: auth.id },
+  //     lock: { mode: 'pessimistic_write' },
+  //   });
 
-    const before = user.balance;
-    let after: number;
+  //   const before = user.balance;
+  //   let after: number;
 
-    if (payload.type == BalanceType.CREDIT) {
-      after = before + payload.amount;
-    } else {
-      after = before - payload.amount;
-    }
+  //   if (payload.type == BalanceType.CREDIT) {
+  //     after = before + payload.amount;
+  //   } else {
+  //     after = before - payload.amount;
+  //   }
 
-    const balance = await queryRunner.manager.save(BalanceMutation, {
-      reference: payload.reference,
-      type: payload.type,
-      amount: payload.amount,
-      before,
-      after,
-      description: payload.description,
-      user: { id: user.id },
-    });
+  //   const balance = await queryRunner.manager.save(BalanceMutation, {
+  //     reference: payload.reference,
+  //     type: payload.type,
+  //     amount: payload.amount,
+  //     before,
+  //     after,
+  //     description: payload.description,
+  //     user: { id: user.id },
+  //   });
 
-    //unlock balance
-    Object.assign(user, { balance: after });
-    await queryRunner.manager.save(user);
+  //   //unlock balance
+  //   Object.assign(user, { balance: after });
+  //   await queryRunner.manager.save(user);
 
-    return balance;
-  }
+  //   return balance;
+  // }
 
   find(user: User): Promise<BalanceMutation[]> {
     return this.balanceMutationRepository.find({
