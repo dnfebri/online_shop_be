@@ -514,13 +514,13 @@ export class MembershipService {
     const data = await this.membershipRepository.query(
       `
         WITH RECURSIVE UserHierarchy AS (
-            SELECT id, parent_id, name, 0 AS level
+            SELECT id, parent_id, name, phone, 0 AS level
             FROM user
             WHERE id = ?
 
             UNION ALL
 
-            SELECT u.id, u.parent_id, u.name, uh.level + 1
+            SELECT u.id, u.parent_id, u.name, u.phone, uh.level + 1
             FROM user u
             INNER JOIN UserHierarchy uh ON u.parent_id = uh.id
             WHERE uh.level < ${level}
@@ -544,7 +544,7 @@ export class MembershipService {
       }', '${OrderStatus.PENDING}', '${OrderStatus.COMPLAINT}')
           GROUP BY o.user_id
         )
-        SELECT uh.id as user_id, uh.name as name, uh.level,
+        SELECT uh.id as user_id, uh.phone, uh.name as name, uh.level,
         SUM(IF(o.status NOT IN('${OrderStatus.CANCELED}', '${
         OrderStatus.NEW
       }', '${OrderStatus.PENDING}', '${
@@ -557,7 +557,7 @@ export class MembershipService {
         LEFT JOIN OrderCounts oc ON uh.id = oc.user_id
         LEFT JOIN OrderItemCounts oic ON uh.id = oic.user_id
         WHERE uh.id != '${user.id}'
-        GROUP BY uh.id, uh.name, uh.level, oc.order_count, oic.order_item_qty
+        GROUP BY uh.id, uh.phone, uh.name, uh.level, oc.order_count, oic.order_item_qty
         LIMIT ${option.limit} OFFSET ${(option.page - 1) * option.limit}
         ;
       `,
