@@ -146,14 +146,12 @@ export class UserController {
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
     @Query('sort') sort: 'ASC' | 'DESC' | undefined,
     @Query('orderBy') orderBy: string,
-  ): Promise<
-    InfinityPaginationResultType<User> & { total_membership: number }
-  > {
+  ): Promise<PaginationResultType<User> & { total_membership: number }> {
     if (limit > 50) {
       limit = 50;
     }
 
-    const membership = await this.userService.findMembershipWithPagination(
+    const [data, count] = await this.userService.findMembershipWithPagination(
       {
         page,
         limit,
@@ -163,13 +161,13 @@ export class UserController {
 
     const total_membership: number =
       await this.userService.getTotalMembership();
+    const result = customPagination(data, count, { page, limit });
 
-    const modifyResult: InfinityPaginationResultType<User> & {
+    const modifyResult: PaginationResultType<User> & {
       total_membership: number;
     } = {
-      data: membership,
+      ...result,
       total_membership: total_membership,
-      hasNextPage: membership.length === limit,
     };
 
     return modifyResult;
@@ -285,63 +283,80 @@ export class UserController {
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'page', required: true, example: 1 })
   @ApiQuery({ name: 'limit', required: true, example: 10 })
+  @ApiQuery({ name: 'orderBy', required: true, example: 'balance' })
+  @ApiQuery({ name: 'sort', required: true, example: 'DESC' })
   async findNewMembership(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
-  ): Promise<InfinityPaginationResultType<User>> {
+    @Query('sort') sort: 'ASC' | 'DESC' | undefined,
+    @Query('orderBy') orderBy: string,
+  ): Promise<PaginationResultType<User>> {
     if (limit > 50) {
       limit = 50;
     }
 
-    return infinityPagination(
-      await this.userService.findNewMembershipWithPagination({
-        page,
-        limit,
-      }),
-      { page, limit },
-    );
+    const [data, count] =
+      await this.userService.findNewMembershipWithPagination(
+        {
+          page,
+          limit,
+        },
+        { sort, orderBy },
+      );
+    return customPagination(data, count, { page, limit });
   }
 
   @Get('/active-membership')
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'page', required: true, example: 1 })
   @ApiQuery({ name: 'limit', required: true, example: 10 })
+  @ApiQuery({ name: 'orderBy', required: true, example: 'balance' })
+  @ApiQuery({ name: 'sort', required: true, example: 'DESC' })
   async findActiveMembership(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
-  ): Promise<InfinityPaginationResultType<User>> {
+    @Query('sort') sort: 'ASC' | 'DESC' | undefined,
+    @Query('orderBy') orderBy: string,
+  ): Promise<PaginationResultType<User>> {
     if (limit > 50) {
       limit = 50;
     }
 
-    return infinityPagination(
-      await this.userService.findActiveMembershipWithPagination({
-        page,
-        limit,
-      }),
-      { page, limit },
-    );
+    const [data, count] =
+      await this.userService.findActiveMembershipWithPagination(
+        {
+          page,
+          limit,
+        },
+        { sort, orderBy },
+      );
+    return customPagination(data, count, { page, limit });
   }
 
   @Get('/leaders')
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'page', required: true, example: 1 })
   @ApiQuery({ name: 'limit', required: true, example: 10 })
+  @ApiQuery({ name: 'orderBy', required: true, example: 'balance' })
+  @ApiQuery({ name: 'sort', required: true, example: 'DESC' })
   async findLeaders(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
-  ): Promise<InfinityPaginationResultType<User>> {
+    @Query('sort') sort: 'ASC' | 'DESC' | undefined,
+    @Query('orderBy') orderBy: string,
+  ): Promise<PaginationResultType<User>> {
     if (limit > 50) {
       limit = 50;
     }
 
-    return infinityPagination(
-      await this.userService.findLeaders({
+    const [data, count] = await this.userService.findLeaders(
+      {
         page,
         limit,
-      }),
-      { page, limit },
+      },
+      { sort, orderBy },
     );
+    return customPagination(data, count, { page, limit });
   }
 
   @Get('/membership-review')
@@ -423,18 +438,48 @@ export class UserController {
     groups: ['admin', 'user'],
   })
   @HttpCode(HttpStatus.OK)
-  @Get('/search/membership/:name')
+  @Get('/search/membership-name/:name')
   @ApiQuery({ name: 'page', required: true, example: 1 })
   @ApiQuery({ name: 'limit', required: true, example: 10 })
+  @ApiQuery({ name: 'orderBy', required: true, example: 'balance' })
+  @ApiQuery({ name: 'sort', required: true, example: 'DESC' })
   async fillterMembershipByName(
     @Param('name') name: string,
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
-  ): Promise<InfinityPaginationResultType<User>> {
-    return infinityPagination(
-      await this.userService.fillterMembershipByName({ page, limit }, name),
+    @Query('sort') sort: 'ASC' | 'DESC' | undefined,
+    @Query('orderBy') orderBy: string,
+  ): Promise<PaginationResultType<User>> {
+    const [data, count] = await this.userService.fillterMembershipByName(
       { page, limit },
+      name,
+      { sort, orderBy },
     );
+    return customPagination(data, count, { page, limit });
+  }
+
+  @SerializeOptions({
+    groups: ['admin', 'user'],
+  })
+  @HttpCode(HttpStatus.OK)
+  @Get('/search/membership-phone/:phone')
+  @ApiQuery({ name: 'page', required: true, example: 1 })
+  @ApiQuery({ name: 'limit', required: true, example: 10 })
+  @ApiQuery({ name: 'orderBy', required: true, example: 'balance' })
+  @ApiQuery({ name: 'sort', required: true, example: 'DESC' })
+  async fillterMembershipByPhone(
+    @Param('phone') phone: string,
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
+    @Query('sort') sort: 'ASC' | 'DESC' | undefined,
+    @Query('orderBy') orderBy: string,
+  ): Promise<PaginationResultType<User>> {
+    const [data, count] = await this.userService.fillterMembershipByPhone(
+      { page, limit },
+      phone,
+      { sort, orderBy },
+    );
+    return customPagination(data, count, { page, limit });
   }
 
   @Get(':id')

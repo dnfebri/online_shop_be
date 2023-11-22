@@ -8,7 +8,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { User } from 'src/entities/user.entity';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
-import { Between, In, Not, Repository, SelectQueryBuilder } from 'typeorm';
+import { Between, Repository, SelectQueryBuilder } from 'typeorm';
 import { MembershipStatus, OrderStatus, UserStatus } from 'src/enums';
 import { UserMembership } from 'src/entities/user-membership.entity';
 import { NewCustomer } from 'src/entities/new-customer.entity';
@@ -158,9 +158,9 @@ export class UserService {
   async findMembershipWithPagination(
     paginationOptions: IPaginationOptions,
     sort: IShortOptions,
-  ): Promise<User[]> {
+  ): Promise<[User[], number]> {
     if (sort.orderBy != 'order') {
-      const user = await this.userRepository.find({
+      const [data, count] = await this.userRepository.findAndCount({
         skip: (paginationOptions.page - 1) * paginationOptions.limit,
         take: paginationOptions.limit,
         select: {
@@ -178,9 +178,9 @@ export class UserService {
         },
         order: { [sort.orderBy]: sort.sort },
       });
-      return user;
+      return [data, count];
     } else if (sort.orderBy == 'order') {
-      const users = await this.userRepository
+      const [data, count] = await this.userRepository
         .createQueryBuilder('user')
         .leftJoinAndSelect('user.membership', 'membership')
         .leftJoinAndSelect('user.orders', 'orders')
@@ -205,9 +205,9 @@ export class UserService {
         .orderBy('orderCount', sort.sort)
         .skip((paginationOptions.page - 1) * paginationOptions.limit)
         .take(paginationOptions.limit)
-        .getMany();
+        .getManyAndCount();
 
-      return users;
+      return [data, count];
     } else {
       throw new InternalServerErrorException();
     }
@@ -384,6 +384,7 @@ export class UserService {
             OrderStatus.CANCELED,
             OrderStatus.COMPLAINT,
             OrderStatus.PENDING,
+            OrderStatus.NEW,
           ],
         })
         .innerJoin(
@@ -391,6 +392,14 @@ export class UserService {
             return subQuery
               .from(Order, 'order')
               .select('user_id, MAX(created_at) AS last_order_date')
+              .where('order.status NOT IN (:...orderStatus)', {
+                orderStatus: [
+                  OrderStatus.CANCELED,
+                  OrderStatus.COMPLAINT,
+                  OrderStatus.PENDING,
+                  OrderStatus.NEW,
+                ],
+              })
               .groupBy('user_id');
           },
           'last_orders',
@@ -415,6 +424,7 @@ export class UserService {
             OrderStatus.CANCELED,
             OrderStatus.COMPLAINT,
             OrderStatus.PENDING,
+            OrderStatus.NEW,
           ],
         })
         .addSelect((subQuery: SelectQueryBuilder<any>) => {
@@ -457,7 +467,8 @@ export class UserService {
 
   async findNewMembershipWithPagination(
     paginationOptions: IPaginationOptions,
-  ): Promise<User[]> {
+    sort: IShortOptions,
+  ): Promise<[User[], number]> {
     const today = new Date();
 
     const startDateTime = new Date(today);
@@ -466,24 +477,61 @@ export class UserService {
     const endDateTime = new Date(today);
     endDateTime.setHours(23, 59, 59, 999);
 
-    const user = await this.userRepository.find({
-      skip: (paginationOptions.page - 1) * paginationOptions.limit,
-      take: paginationOptions.limit,
-      select: { membership: { status: true }, orders: { status: true } },
-      relations: { membership: true, orders: true },
-      where: {
-        membership: {
-          status: MembershipStatus.ACTIVE,
-          audit_trail: { updated_at: Between(startDateTime, endDateTime) },
+    if (sort.orderBy != 'order') {
+      const [data, count] = await this.userRepository.findAndCount({
+        skip: (paginationOptions.page - 1) * paginationOptions.limit,
+        take: paginationOptions.limit,
+        select: { membership: { status: true }, orders: { status: true } },
+        relations: { membership: true, orders: true },
+        where: {
+          membership: {
+            status: MembershipStatus.ACTIVE,
+            audit_trail: { created_at: Between(startDateTime, endDateTime) },
+          },
         },
-      },
-    });
-    return user;
+        order: { [sort.orderBy]: sort.sort },
+      });
+      return [data, count];
+    } else if (sort.orderBy == 'order') {
+      const [data, count] = await this.userRepository
+        .createQueryBuilder('user')
+        .leftJoinAndSelect('user.membership', 'membership')
+        .leftJoinAndSelect('user.orders', 'orders')
+        .addSelect((subQuery: SelectQueryBuilder<any>) => {
+          return subQuery
+            .select('COUNT(subOrders.id)', 'orderCount')
+            .from('order', 'subOrders')
+            .where('subOrders.user_id = user.id')
+            .andWhere(`subOrders.status NOT IN (:...statusOrder)`, {
+              statusOrder: [
+                OrderStatus.CANCELED,
+                OrderStatus.COMPLAINT,
+                OrderStatus.NEW,
+                OrderStatus.PENDING,
+              ],
+            })
+            .groupBy('subOrders.user_id');
+        }, 'orderCount')
+        .where('membership.status = :status', {
+          status: MembershipStatus.ACTIVE,
+        })
+        .andWhere('membership.created_at BETWEEN :startDate AND :endDate', {
+          startDate: startDateTime,
+          endDate: endDateTime,
+        })
+        .orderBy('orderCount', sort.sort)
+        .skip((paginationOptions.page - 1) * paginationOptions.limit)
+        .take(paginationOptions.limit)
+        .getManyAndCount();
+
+      return [data, count];
+    } else throw new NotFoundException();
   }
 
   async findActiveMembershipWithPagination(
     paginationOptions: IPaginationOptions,
-  ): Promise<User[]> {
+    sort: IShortOptions,
+  ): Promise<[User[], number]> {
     const today = new Date();
 
     const startDateTime = new Date(today);
@@ -492,41 +540,158 @@ export class UserService {
     const endDateTime = new Date(today);
     endDateTime.setHours(23, 59, 59, 999);
 
-    const user = await this.userRepository.find({
-      skip: (paginationOptions.page - 1) * paginationOptions.limit,
-      take: paginationOptions.limit,
-      select: { membership: { status: true }, orders: { status: true } },
-      relations: { membership: true, orders: true },
-      where: {
-        membership: { status: MembershipStatus.ACTIVE },
-        orders: {
-          status: Not(
-            In([
-              OrderStatus.CANCELED,
-              OrderStatus.COMPLAINT,
-              OrderStatus.PENDING,
-              OrderStatus.NEW,
-            ]),
-          ),
-          audit_trail: { updated_at: Between(startDateTime, endDateTime) },
-        },
-      },
-    });
-    return user;
+    if (sort.orderBy != 'order') {
+      const [data, count] = await this.userRepository
+        .createQueryBuilder('user')
+        .leftJoinAndSelect('user.membership', 'membership')
+        .leftJoinAndSelect('user.orders', 'o')
+        .where('o.status NOT IN (:...orderStatus)', {
+          orderStatus: [
+            OrderStatus.CANCELED,
+            OrderStatus.COMPLAINT,
+            OrderStatus.PENDING,
+            OrderStatus.NEW,
+          ],
+        })
+        .andWhere('membership.status = :membershipStatus', {
+          membershipStatus: MembershipStatus.ACTIVE,
+        })
+        .innerJoin(
+          (subQuery) => {
+            return subQuery
+              .from(Order, 'order')
+              .select('user_id, MAX(created_at) AS last_order_date')
+              .where('order.status NOT IN (:...orderStatus)', {
+                orderStatus: [
+                  OrderStatus.CANCELED,
+                  OrderStatus.COMPLAINT,
+                  OrderStatus.PENDING,
+                  OrderStatus.NEW,
+                ],
+              })
+              .groupBy('user_id');
+          },
+          'last_orders',
+          'user.id = last_orders.user_id',
+        )
+        .andWhere('last_order_date BETWEEN :startDate AND :endDate', {
+          startDate: startDateTime,
+          endDate: endDateTime,
+        })
+        .orderBy(`user.${sort.orderBy}`, sort.sort)
+        .skip((paginationOptions.page - 1) * paginationOptions.limit)
+        .take(paginationOptions.limit)
+        .getManyAndCount();
+      return [data, count];
+    } else if (sort.orderBy == 'order') {
+      const [data, count] = await this.userRepository
+        .createQueryBuilder('user')
+        .leftJoinAndSelect('user.membership', 'membership')
+        .leftJoinAndSelect('user.orders', 'o')
+        .where('o.status NOT IN (:...orderStatus)', {
+          orderStatus: [
+            OrderStatus.CANCELED,
+            OrderStatus.COMPLAINT,
+            OrderStatus.PENDING,
+            OrderStatus.NEW,
+          ],
+        })
+        .andWhere('membership.status = :membershipStatus', {
+          membershipStatus: MembershipStatus.ACTIVE,
+        })
+        .addSelect((subQuery: SelectQueryBuilder<any>) => {
+          return subQuery
+            .select('COUNT(subOrders.id)', 'orderCount')
+            .from('order', 'subOrders')
+            .where('subOrders.user_id = user.id')
+            .andWhere(`subOrders.status NOT IN (:...statusOrder)`, {
+              statusOrder: [
+                OrderStatus.CANCELED,
+                OrderStatus.COMPLAINT,
+                OrderStatus.NEW,
+                OrderStatus.PENDING,
+              ],
+            })
+            .groupBy('subOrders.user_id');
+        }, 'orderCount')
+        .innerJoin(
+          (subQuery) => {
+            return subQuery
+              .from(Order, 'order')
+              .select('user_id, MAX(created_at) AS last_order_date')
+              .where('order.status NOT IN (:...orderStatus)', {
+                orderStatus: [
+                  OrderStatus.CANCELED,
+                  OrderStatus.COMPLAINT,
+                  OrderStatus.PENDING,
+                  OrderStatus.NEW,
+                ],
+              })
+              .groupBy('user_id');
+          },
+          'last_orders',
+          'user.id = last_orders.user_id',
+        )
+        .andWhere('last_order_date BETWEEN :startDate AND :endDate', {
+          startDate: startDateTime,
+          endDate: endDateTime,
+        })
+        .orderBy('orderCount', sort.sort)
+        .skip((paginationOptions.page - 1) * paginationOptions.limit)
+        .take(paginationOptions.limit)
+        .getManyAndCount();
+
+      return [data, count];
+    } else throw new NotFoundException();
   }
 
-  async findLeaders(paginationOptions: IPaginationOptions): Promise<User[]> {
-    const user = await this.userRepository.find({
-      skip: (paginationOptions.page - 1) * paginationOptions.limit,
-      take: paginationOptions.limit,
-      select: { membership: { status: true }, orders: { status: true } },
-      relations: { membership: true, orders: true },
-      where: {
-        membership: { status: MembershipStatus.ACTIVE },
-        is_leader: true,
-      },
-    });
-    return user;
+  async findLeaders(
+    paginationOptions: IPaginationOptions,
+    sort: IShortOptions,
+  ): Promise<[User[], number]> {
+    if (sort.orderBy != 'order') {
+      const [data, count] = await this.userRepository.findAndCount({
+        skip: (paginationOptions.page - 1) * paginationOptions.limit,
+        take: paginationOptions.limit,
+        select: { membership: { status: true }, orders: { status: true } },
+        relations: { membership: true, orders: true },
+        where: {
+          membership: { status: MembershipStatus.ACTIVE },
+          is_leader: true,
+        },
+        order: { [sort.orderBy]: sort.sort },
+      });
+      return [data, count];
+    } else if (sort.orderBy == 'order') {
+      const [data, count] = await this.userRepository
+        .createQueryBuilder('user')
+        .leftJoinAndSelect('user.membership', 'membership')
+        .leftJoinAndSelect('user.orders', 'orders')
+        .addSelect((subQuery: SelectQueryBuilder<any>) => {
+          return subQuery
+            .select('COUNT(subOrders.id)', 'orderCount')
+            .from('order', 'subOrders')
+            .where('subOrders.user_id = user.id')
+            .andWhere(`subOrders.status NOT IN (:...statusOrder)`, {
+              statusOrder: [
+                OrderStatus.CANCELED,
+                OrderStatus.COMPLAINT,
+                OrderStatus.NEW,
+                OrderStatus.PENDING,
+              ],
+            })
+            .groupBy('subOrders.user_id');
+        }, 'orderCount')
+        .where('membership.status = :status', {
+          status: MembershipStatus.ACTIVE,
+        })
+        .andWhere('user.is_leader = :isLeader', { isLeader: true })
+        .orderBy('orderCount', sort.sort)
+        .skip((paginationOptions.page - 1) * paginationOptions.limit)
+        .take(paginationOptions.limit)
+        .getManyAndCount();
+      return [data, count];
+    } else throw new NotFoundException();
   }
 
   async findMembershipReviewWithPagination(
@@ -654,19 +819,111 @@ export class UserService {
   async fillterMembershipByName(
     paginationOptions: IPaginationOptions,
     context: string,
-  ): Promise<User[]> {
+    sort: IShortOptions,
+  ): Promise<[User[], number]> {
     try {
-      const membership = await this.userRepository
-        .createQueryBuilder('user')
-        .leftJoinAndSelect('user.membership', 'membership')
-        .leftJoinAndSelect('user.orders', 'orders')
-        .where('user.name like :name', { name: `%${context}%` })
-        .andWhere('membership.status = :status', { status: 'active' })
-        .skip((paginationOptions.page - 1) * paginationOptions.limit)
-        .take(paginationOptions.limit)
-        .getMany();
-      if (!membership) throw new NotFoundException();
-      return membership;
+      if (sort.orderBy != 'order') {
+        const [data, count] = await this.userRepository
+          .createQueryBuilder('user')
+          .leftJoinAndSelect('user.membership', 'membership')
+          .leftJoinAndSelect('user.orders', 'orders')
+          .where('user.name like :name', { name: `%${context}%` })
+          .andWhere('membership.status = :status', {
+            status: MembershipStatus.ACTIVE,
+          })
+          .orderBy(`user.${sort.orderBy}`, sort.sort)
+          .skip((paginationOptions.page - 1) * paginationOptions.limit)
+          .take(paginationOptions.limit)
+          .getManyAndCount();
+        if (!data) throw new NotFoundException();
+        return [data, count];
+      } else if (sort.orderBy == 'order') {
+        const [data, count] = await this.userRepository
+          .createQueryBuilder('user')
+          .leftJoinAndSelect('user.membership', 'membership')
+          .leftJoinAndSelect('user.orders', 'orders')
+          .where('user.name like :name', { name: `%${context}%` })
+          .andWhere('membership.status = :status', {
+            status: MembershipStatus.ACTIVE,
+          })
+          .addSelect((subQuery: SelectQueryBuilder<any>) => {
+            return subQuery
+              .select('COUNT(subOrders.id)', 'orderCount')
+              .from('order', 'subOrders')
+              .where('subOrders.user_id = user.id')
+              .andWhere(`subOrders.status NOT IN (:...statusOrder)`, {
+                statusOrder: [
+                  OrderStatus.CANCELED,
+                  OrderStatus.COMPLAINT,
+                  OrderStatus.NEW,
+                  OrderStatus.PENDING,
+                ],
+              })
+              .groupBy('subOrders.user_id');
+          }, 'orderCount')
+          .orderBy('orderCount', sort.sort)
+          .skip((paginationOptions.page - 1) * paginationOptions.limit)
+          .take(paginationOptions.limit)
+          .getManyAndCount();
+        if (!data) throw new NotFoundException();
+        return [data, count];
+      } else throw new NotFoundException();
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
+  async fillterMembershipByPhone(
+    paginationOptions: IPaginationOptions,
+    context: string,
+    sort: IShortOptions,
+  ): Promise<[User[], number]> {
+    try {
+      if (sort.orderBy != 'order') {
+        const [data, count] = await this.userRepository
+          .createQueryBuilder('user')
+          .leftJoinAndSelect('user.membership', 'membership')
+          .leftJoinAndSelect('user.orders', 'orders')
+          .where('user.phone like :phone', { phone: `%${context}%` })
+          .andWhere('membership.status = :status', {
+            status: MembershipStatus.ACTIVE,
+          })
+          .orderBy(`user.${sort.orderBy}`, sort.sort)
+          .skip((paginationOptions.page - 1) * paginationOptions.limit)
+          .take(paginationOptions.limit)
+          .getManyAndCount();
+        if (!data) throw new NotFoundException();
+        return [data, count];
+      } else if (sort.orderBy == 'order') {
+        const [data, count] = await this.userRepository
+          .createQueryBuilder('user')
+          .leftJoinAndSelect('user.membership', 'membership')
+          .leftJoinAndSelect('user.orders', 'orders')
+          .where('user.phone like :phone', { phone: `%${context}%` })
+          .andWhere('membership.status = :status', {
+            status: MembershipStatus.ACTIVE,
+          })
+          .addSelect((subQuery: SelectQueryBuilder<any>) => {
+            return subQuery
+              .select('COUNT(subOrders.id)', 'orderCount')
+              .from('order', 'subOrders')
+              .where('subOrders.user_id = user.id')
+              .andWhere(`subOrders.status NOT IN (:...statusOrder)`, {
+                statusOrder: [
+                  OrderStatus.CANCELED,
+                  OrderStatus.COMPLAINT,
+                  OrderStatus.NEW,
+                  OrderStatus.PENDING,
+                ],
+              })
+              .groupBy('subOrders.user_id');
+          }, 'orderCount')
+          .orderBy('orderCount', sort.sort)
+          .skip((paginationOptions.page - 1) * paginationOptions.limit)
+          .take(paginationOptions.limit)
+          .getManyAndCount();
+        if (!data) throw new NotFoundException();
+        return [data, count];
+      } else throw new NotFoundException();
     } catch (error) {
       throw new InternalServerErrorException();
     }
