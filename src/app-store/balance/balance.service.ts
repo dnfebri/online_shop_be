@@ -6,14 +6,12 @@ import { Repository, DataSource, QueryRunner } from 'typeorm';
 import { BalanceName, BalanceType } from 'src/enums';
 import { CreateBalanceDto } from './dto/create-balance.dto';
 import { ulid } from 'ulid';
-import { UsersService } from '../user/users.service';
 
 @Injectable()
 export class BalanceService {
   constructor(
     @InjectRepository(BalanceMutation)
     private balanceMutationRepository: Repository<BalanceMutation>,
-    private userService: UsersService,
     private datasource: DataSource,
   ) {}
 

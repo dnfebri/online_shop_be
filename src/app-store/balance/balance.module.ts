@@ -3,10 +3,9 @@ import { BalanceService } from './balance.service';
 import { BalanceController } from './balance.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { BalanceMutation } from 'src/entities/balance-mutation.entity';
-import { UsersModule } from '../user/user.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([BalanceMutation]), UsersModule],
+  imports: [TypeOrmModule.forFeature([BalanceMutation])],
   providers: [BalanceService],
   controllers: [BalanceController],
   exports: [BalanceService],
