@@ -318,7 +318,7 @@ export class MembershipService {
       Object.values(groupedData);
     const invoiceFromReward: IInvoiceFromRewardsOrder[] = option.keyword
       ? groupedDataToArray.filter((item) =>
-          item.name.includes(String(option.keyword)),
+          item.name.toLowerCase().includes(String(option.keyword)),
         )
       : groupedDataToArray;
 

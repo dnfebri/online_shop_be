@@ -177,6 +177,7 @@ export class MembershipController {
   ): Promise<PaginationResultType<IInvoiceFromRewardsOrder>> {
     page = page ? Number(page) : 1;
     limit = limit ? Number(limit) : 10;
+    keyword = keyword ? keyword.toLowerCase() : undefined;
 
     const [data, total] = await this.membershipService.rewardsOrder(
       { page, limit, keyword },
