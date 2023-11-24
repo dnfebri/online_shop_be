@@ -22,12 +22,12 @@ import { WidgetTopAffiliateService } from './widget-top-affiliate.service';
 import { CreateWdigetTopAffiliateDTO } from './create-widget-top-affiliate.dto';
 import { WidgetTopAffiliate } from 'src/entities/widget-top-affiliate.entity';
 import { ApiBearerAuth, ApiConsumes, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
-import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { UpdateWidgetTopAffiliateDTO } from './update-widget-top-affiliate.dto';
 import { AdminLogService } from '../admin-log/admin-log.service';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
+import { customPagination } from 'src/shared/utils/pagination';
+import { PaginationResultType } from 'src/shared/types/pagination-result.type';
 
 @ApiBearerAuth()
 @ApiTags('Widget Top Affiliate')
@@ -53,18 +53,18 @@ export class WidgetTopAffiliateController {
   async findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
-  ): Promise<InfinityPaginationResultType<WidgetTopAffiliate>> {
+  ): Promise<PaginationResultType<WidgetTopAffiliate>> {
     if (limit > 50) {
       limit = 50;
     }
 
-    return infinityPagination(
+    const [data, count] =
       await this.widgetTopAffiliateService.findManyWithPagination({
         page,
         limit,
-      }),
-      { page, limit },
-    );
+      });
+
+    return customPagination(data, count, { page, limit });
   }
 
   @Get(':id')

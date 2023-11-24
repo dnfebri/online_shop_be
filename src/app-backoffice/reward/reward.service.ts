@@ -17,8 +17,8 @@ export class RewardService {
     user_id?: string;
     reference?: string;
     status?: RewardStatus;
-  }): Promise<Reward[]> {
-    return await this.rewardRepository.find({
+  }): Promise<[Reward[], number]> {
+    const [data, count] = await this.rewardRepository.findAndCount({
       skip: (option.page - 1) * option.limit,
       take: option.limit,
       select: {
@@ -54,5 +54,6 @@ export class RewardService {
       },
       order: { id: 'DESC' },
     });
+    return [data, count];
   }
 }
