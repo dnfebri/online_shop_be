@@ -108,7 +108,8 @@ export class UserService {
   async findManyWithPagination(
     paginationOptions: IPaginationOptions,
     sort: IShortOptions,
-  ): Promise<[User[], number]> {
+  ): Promise<[User[], number, number]> {
+    const total_user: number = await this.getTotalUser();
     if (sort.orderBy != 'order') {
       const [data, count] = await this.userRepository.findAndCount({
         skip: (paginationOptions.page - 1) * paginationOptions.limit,
@@ -123,7 +124,7 @@ export class UserService {
         },
         order: { [sort.orderBy]: sort.sort },
       });
-      return [data, count];
+      return [data, count, total_user];
     } else if (sort.orderBy == 'order') {
       const [data, count] = await this.userRepository
         .createQueryBuilder('user')
@@ -149,7 +150,7 @@ export class UserService {
         .take(paginationOptions.limit)
         .getManyAndCount();
 
-      return [data, count];
+      return [data, count, total_user];
     } else {
       throw new InternalServerErrorException();
     }

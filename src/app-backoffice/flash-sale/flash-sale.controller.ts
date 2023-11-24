@@ -20,12 +20,12 @@ import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { CreateFlashSaleDTO } from './create-flash-sale.dto';
 import { FlashSale } from 'src/entities/flash-sale.entity';
 import { FlashSaleService } from './flash-sale.service';
-import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
-import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { UpdateFlashSaleDTO } from './update-flash-sale.dto';
 import { AdminLogService } from '../admin-log/admin-log.service';
 import { ProductService } from '../product/products.service';
+import { PaginationResultType } from 'src/shared/types/pagination-result.type';
+import { customPagination } from 'src/shared/utils/pagination';
 
 @ApiTags('Flash Sale')
 @ApiBearerAuth()
@@ -66,18 +66,16 @@ export class FlashSaleController {
   async findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
-  ): Promise<InfinityPaginationResultType<FlashSale>> {
+  ): Promise<PaginationResultType<FlashSale>> {
     if (limit > 50) {
       limit = 50;
     }
 
-    return infinityPagination(
-      await this.flashSaleService.findManyWithPagination({
-        page,
-        limit,
-      }),
-      { page, limit },
-    );
+    const [data, count] = await this.flashSaleService.findManyWithPagination({
+      page,
+      limit,
+    });
+    return customPagination(data, count, { page, limit });
   }
 
   @SerializeOptions({
