@@ -177,6 +177,7 @@ export class MembershipController {
   ): Promise<PaginationResultType<IInvoiceFromRewardsOrder>> {
     page = page ? Number(page) : 1;
     limit = limit ? Number(limit) : 10;
+    keyword = keyword ? keyword.toLowerCase() : undefined;
 
     const [data, total] = await this.membershipService.rewardsOrder(
       { page, limit, keyword },
@@ -235,18 +236,38 @@ export class MembershipController {
   @Get('/referrals/v2/')
   @ApiQuery({ name: 'page', required: true, example: 1 })
   @ApiQuery({ name: 'limit', required: true, example: 10 })
-  async referralsv2(
+  @ApiQuery({ name: 'keyword', required: false })
+  @ApiQuery({
+    name: 'ob',
+    required: false,
+    example: 'level | order_amount | order_count | order_item_qty',
+  })
+  @ApiQuery({ name: 'sort', required: false, example: 'ASC | DESC' })
+  async referralsV2(
     @SessionUser() user: User,
     @Query('page') page?: number,
     @Query('limit') limit?: number,
+    @Query('keyword') keyword?: string,
+    @Query('ob') ob?: string,
+    @Query('sort') sort?: string,
   ) {
     page = page ? Number(page) : 1;
     limit = limit ? Number(limit) : 10;
-    const [data, total] = await this.membershipService.referralsv2(
-      { page, limit },
+    keyword = keyword ? keyword : '';
+    ob = ob ? ob : '';
+    sort = sort ? sort : undefined;
+    const [data, total] = await this.membershipService.referralsV2(
+      { page, limit, keyword, ob, sort },
       user.id,
     );
 
     return customPagination(data, total, { page, limit });
+  }
+
+  @Get('/referrals/summary')
+  async referralsSummary(@SessionUser() user: User): Promise<OkResponse<any>> {
+    return okTransform(
+      await this.membershipService.referralsV2Summary(user.id),
+    );
   }
 }
