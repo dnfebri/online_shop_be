@@ -29,14 +29,19 @@ export class ProductService {
     private subSubCategoryService: SubSubCategoryService,
   ) {}
 
+  async getAllActiveProduct(): Promise<Product[]> {
+    return await this.productRepository.find({ where: { is_active: true } });
+  }
+
   async findManyWithPagination(
     paginationOptions: IPaginationOptions,
-  ): Promise<Product[]> {
-    return await this.productRepository.find({
+  ): Promise<[Product[], number]> {
+    const [data, count] = await this.productRepository.findAndCount({
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
       order: { id: 'DESC' },
     });
+    return [data, count];
   }
 
   async searchProduct(context: string): Promise<Product[]> {

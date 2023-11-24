@@ -23,8 +23,8 @@ export class FlashSaleService {
 
   async findManyWithPagination(
     paginationOptions: IPaginationOptions,
-  ): Promise<FlashSale[]> {
-    return await this.flashSaleRepository.find({
+  ): Promise<[FlashSale[], number]> {
+    const [data, count] = await this.flashSaleRepository.findAndCount({
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
       relations: { product: true },
@@ -39,6 +39,7 @@ export class FlashSaleService {
         },
       },
     });
+    return [data, count];
   }
 
   async findOne(condition: EntityCondition<FlashSale>): Promise<FlashSale> {

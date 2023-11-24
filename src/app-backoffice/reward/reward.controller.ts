@@ -9,9 +9,9 @@ import { RewardService } from './reward.service';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { RewardStatus } from 'src/enums';
-import { infinityPagination } from 'src/shared/utils/infinity-pagination';
-import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
 import { Reward } from 'src/entities/reward.entity';
+import { PaginationResultType } from 'src/shared/types/pagination-result.type';
+import { customPagination } from 'src/shared/utils/pagination';
 
 @ApiBearerAuth()
 @UseGuards(AuthAdminGuard)
@@ -36,7 +36,7 @@ export class RewardController {
     @Query('user_id') user_id?: string,
     @Query('status') status?: RewardStatus,
     @Query('reference') reference?: string,
-  ): Promise<InfinityPaginationResultType<Reward>> {
+  ): Promise<PaginationResultType<Reward>> {
     page = page ? Number(page) : 1;
     limit = limit ? Number(limit) : 10;
 
@@ -44,15 +44,13 @@ export class RewardController {
       limit = 50;
     }
 
-    return infinityPagination(
-      await this.rewardService.findAll({
-        page,
-        limit,
-        user_id,
-        status,
-        reference,
-      }),
-      { page, limit },
-    );
+    const [data, count] = await this.rewardService.findAll({
+      page,
+      limit,
+      user_id,
+      status,
+      reference,
+    });
+    return customPagination(data, count, { page, limit });
   }
 }

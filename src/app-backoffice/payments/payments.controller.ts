@@ -23,12 +23,12 @@ import { ApiBearerAuth, ApiConsumes, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { CreatePaymentDto } from './dto/create-payments.dto';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { UpdatePaymentDto } from './dto/update-payments.dto';
-import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
-import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { Payment } from 'src/entities/payment.entity';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { AdminLogService } from '../admin-log/admin-log.service';
+import { customPagination } from 'src/shared/utils/pagination';
+import { PaginationResultType } from 'src/shared/types/pagination-result.type';
 
 @ApiTags('Payments')
 @ApiBearerAuth()
@@ -75,18 +75,16 @@ export class PaymentsController {
   async findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
-  ): Promise<InfinityPaginationResultType<Payment>> {
+  ): Promise<PaginationResultType<Payment>> {
     if (limit > 50) {
       limit = 50;
     }
 
-    return infinityPagination(
-      await this.paymentService.findManyWithPagination({
-        page,
-        limit,
-      }),
-      { page, limit },
-    );
+    const [data, count] = await this.paymentService.findManyWithPagination({
+      page,
+      limit,
+    });
+    return customPagination(data, count, { page, limit });
   }
 
   @SerializeOptions({

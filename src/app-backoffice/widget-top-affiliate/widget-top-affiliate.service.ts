@@ -35,11 +35,13 @@ export class WidgetTopAffiliateService {
 
   async findManyWithPagination(
     paginationOptions: IPaginationOptions,
-  ): Promise<WidgetTopAffiliate[]> {
-    return await this.topAffiliateRepository.find({
+  ): Promise<[WidgetTopAffiliate[], number]> {
+    const [data, count] = await this.topAffiliateRepository.findAndCount({
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
+      order: { id: 'DESC' },
     });
+    return [data, count];
   }
 
   async findOne(condition: EntityCondition<WidgetTopAffiliate>) {

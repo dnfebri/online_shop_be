@@ -83,12 +83,13 @@ export class PaymentsService {
 
   async findManyWithPagination(
     paginationOptions: IPaginationOptions,
-  ): Promise<Payment[]> {
+  ): Promise<[Payment[], number]> {
     try {
-      return await this.paymentRepository.find({
+      const [data, count] = await this.paymentRepository.findAndCount({
         skip: (paginationOptions.page - 1) * paginationOptions.limit,
         take: paginationOptions.limit,
       });
+      return [data, count];
     } catch (error) {
       throw new InternalServerErrorException();
     }

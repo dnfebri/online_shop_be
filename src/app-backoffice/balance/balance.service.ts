@@ -19,8 +19,8 @@ export class BalanceService {
     user_id?: string;
     reference?: string;
     type?: BalanceType;
-  }): Promise<BalanceMutation[]> {
-    return await this.balanceMutationRepository.find({
+  }): Promise<[BalanceMutation[], number]> {
+    const [data, count] = await this.balanceMutationRepository.findAndCount({
       skip: (option.page - 1) * option.limit,
       take: option.limit,
       select: {
@@ -38,6 +38,7 @@ export class BalanceService {
       relations: { withdraw: true, reward: true, user: true },
       order: { id: 'DESC' },
     });
+    return [data, count];
   }
 
   // async mutation(
