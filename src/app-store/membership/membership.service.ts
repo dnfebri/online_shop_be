@@ -505,7 +505,102 @@ export class MembershipService {
     return [data, count];
   }
 
-  async referralsv2(option: IPaginationOptions, id: string) {
+  async referralsV2(
+    option: { keyword: string; ob: string; sort?: string } & IPaginationOptions,
+    id: string,
+  ) {
+    let orderBy: string | undefined;
+    const user = await this.userService.findOne({ id });
+
+    if (!user) throw new NotFoundException();
+    const level = 5;
+
+    switch (option.ob) {
+      case 'level':
+        orderBy = `uh.level ${option.sort ? option.sort : 'ASC'}`;
+        break;
+      case 'order_amount':
+        orderBy = `order_amount ${option.sort ? option.sort : 'ASC'}`;
+        break;
+      case 'order_count':
+        orderBy = `oc.order_count ${option.sort ? option.sort : 'ASC'}`;
+        break;
+      case 'order_item_qty':
+        orderBy = `oic.order_item_qty ${option.sort ? option.sort : 'ASC'}`;
+        break;
+      default:
+        orderBy = undefined;
+        break;
+    }
+    const data = await this.membershipRepository.query(
+      `
+        WITH RECURSIVE UserHierarchy AS (
+            SELECT id, parent_id, name, phone, 0 AS level
+            FROM user
+            WHERE id = ?
+
+            UNION ALL
+
+            SELECT u.id, u.parent_id, u.name, u.phone, uh.level + 1
+            FROM user u
+            INNER JOIN UserHierarchy uh ON u.parent_id = uh.id
+            WHERE uh.level < ${level}
+        ),
+        OrderCounts AS (
+          SELECT user_id, COUNT(CASE WHEN status NOT IN(
+            '${OrderStatus.CANCELED}', 
+            '${OrderStatus.NEW}', 
+            '${OrderStatus.PENDING}', 
+            '${OrderStatus.COMPLAINT}'
+          ) 
+          THEN id END) AS order_count
+          FROM \`order\`
+          WHERE user_id != '${user.id}'
+          GROUP BY user_id
+        ),
+        OrderItemCounts AS (
+          SELECT o.user_id, SUM(oi.qty) AS order_item_qty
+          FROM \`order\` o
+          LEFT JOIN order_item oi ON o.id = oi.order_id
+          AND o.status NOT IN(
+            '${OrderStatus.CANCELED}', 
+            '${OrderStatus.NEW}', 
+            '${OrderStatus.PENDING}', 
+            '${OrderStatus.COMPLAINT}'
+          )
+          GROUP BY o.user_id
+        )
+        SELECT uh.id as user_id, uh.phone, uh.name as name, uh.level,
+        SUM(IF(o.status NOT IN(
+          '${OrderStatus.CANCELED}', 
+          '${OrderStatus.NEW}', 
+          '${OrderStatus.PENDING}', 
+          '${OrderStatus.COMPLAINT}'
+        ), o.amount, 0)) AS order_amount, 
+        COALESCE(oc.order_count, 0) AS order_count,
+        COALESCE(oic.order_item_qty, 0) AS order_item_qty
+        FROM UserHierarchy uh
+        LEFT JOIN \`order\` o ON uh.id = o.user_id
+        LEFT JOIN OrderCounts oc ON uh.id = oc.user_id
+        LEFT JOIN OrderItemCounts oic ON uh.id = oic.user_id
+        WHERE uh.id != '${user.id}'
+        AND name LIKE '%${option.keyword}%'
+        GROUP BY uh.id, uh.phone, uh.name, uh.level, oc.order_count, oic.order_item_qty
+        ${orderBy ? 'ORDER BY ' + orderBy : ''}
+        LIMIT ${option.limit} OFFSET ${(option.page - 1) * option.limit}
+        ;
+      `,
+      [user.id],
+    );
+
+    const count = await this.referralsV2Count(
+      { keyword: option.keyword },
+      user.id,
+    );
+    return [data, count];
+  }
+
+  async referralsV2Count(option: { keyword: string }, id: string) {
     const user = await this.userService.findOne({ id });
 
     if (!user) throw new NotFoundException();
@@ -526,11 +621,13 @@ export class MembershipService {
             WHERE uh.level < ${level}
         ),
         OrderCounts AS (
-          SELECT user_id, COUNT(CASE WHEN status NOT IN('${
-            OrderStatus.CANCELED
-          }', '${OrderStatus.NEW}', '${OrderStatus.PENDING}', '${
-        OrderStatus.COMPLAINT
-      }') THEN id END) AS order_count
+          SELECT user_id, COUNT(CASE WHEN status NOT IN(
+            '${OrderStatus.CANCELED}', 
+            '${OrderStatus.NEW}', 
+            '${OrderStatus.PENDING}', 
+            '${OrderStatus.COMPLAINT}'
+          ) 
+          THEN id END) AS order_count
           FROM \`order\`
           WHERE user_id != '${user.id}'
           GROUP BY user_id
@@ -539,32 +636,88 @@ export class MembershipService {
           SELECT o.user_id, SUM(oi.qty) AS order_item_qty
           FROM \`order\` o
           LEFT JOIN order_item oi ON o.id = oi.order_id
-          AND o.status NOT IN('${OrderStatus.CANCELED}', '${
-        OrderStatus.NEW
-      }', '${OrderStatus.PENDING}', '${OrderStatus.COMPLAINT}')
+          AND o.status NOT IN(
+            '${OrderStatus.CANCELED}', 
+            '${OrderStatus.NEW}', 
+            '${OrderStatus.PENDING}', 
+            '${OrderStatus.COMPLAINT}'
+          )
           GROUP BY o.user_id
         )
-        SELECT uh.id as user_id, uh.phone, uh.name as name, uh.level,
-        SUM(IF(o.status NOT IN('${OrderStatus.CANCELED}', '${
-        OrderStatus.NEW
-      }', '${OrderStatus.PENDING}', '${
-        OrderStatus.COMPLAINT
-      }'), o.amount, 0)) AS order_amount, 
-        COALESCE(oc.order_count, 0) AS order_count,
-        COALESCE(oic.order_item_qty, 0) AS order_item_qty
+        SELECT COUNT(*) as count
         FROM UserHierarchy uh
         LEFT JOIN \`order\` o ON uh.id = o.user_id
         LEFT JOIN OrderCounts oc ON uh.id = oc.user_id
         LEFT JOIN OrderItemCounts oic ON uh.id = oic.user_id
         WHERE uh.id != '${user.id}'
-        GROUP BY uh.id, uh.phone, uh.name, uh.level, oc.order_count, oic.order_item_qty
-        LIMIT ${option.limit} OFFSET ${(option.page - 1) * option.limit}
-        ;
+        AND name LIKE '%${option.keyword}%';
       `,
       [user.id],
     );
 
-    const count = await this.referralService.countNestedTree(user.id);
-    return [data, count];
+    return Number(data[0].count) ?? 0;
+  }
+
+  async referralsV2Summary(id: string) {
+    const user = await this.userService.findOne({ id });
+
+    if (!user) throw new NotFoundException();
+    const level = 5;
+
+    const data = await this.membershipRepository.query(
+      `
+        WITH RECURSIVE UserHierarchy AS (
+            SELECT id, parent_id, name, phone, 0 AS level
+            FROM user
+            WHERE id = ?
+
+            UNION ALL
+
+            SELECT u.id, u.parent_id, u.name, u.phone, uh.level + 1
+            FROM user u
+            INNER JOIN UserHierarchy uh ON u.parent_id = uh.id
+            WHERE uh.level < ${level}
+        ),
+        OrderCounts AS (
+          SELECT user_id, COUNT(CASE WHEN status NOT IN(
+            '${OrderStatus.CANCELED}', 
+            '${OrderStatus.NEW}', 
+            '${OrderStatus.PENDING}', 
+            '${OrderStatus.COMPLAINT}'
+          ) 
+          THEN id END) AS order_count
+          FROM \`order\`
+          WHERE user_id != '${user.id}'
+          GROUP BY user_id
+        ),
+        OrderItemCounts AS (
+          SELECT o.user_id, SUM(oi.qty) AS order_item_qty
+          FROM \`order\` o
+          LEFT JOIN order_item oi ON o.id = oi.order_id
+          AND o.status NOT IN(
+            '${OrderStatus.CANCELED}', 
+            '${OrderStatus.NEW}', 
+            '${OrderStatus.PENDING}', 
+            '${OrderStatus.COMPLAINT}'
+          )
+          GROUP BY o.user_id
+        )
+        SELECT 
+          uh.level as level,
+          COUNT(uh.id) as total_users,
+          SUM(IF(o.status NOT IN ('canceled', 'new', 'pending', 'complaint'), o.amount, 0)) AS order_amount,
+          SUM(oc.order_count) as total_order_count,
+          SUM(oic.order_item_qty) as total_order_item_qty
+        FROM UserHierarchy uh
+        LEFT JOIN \`order\` o ON uh.id = o.user_id
+        LEFT JOIN OrderCounts oc ON uh.id = oc.user_id
+        LEFT JOIN OrderItemCounts oic ON uh.id = oic.user_id
+        WHERE uh.id != '${user.id}'
+        GROUP BY uh.level;
+      `,
+      [user.id],
+    );
+
+    return data;
   }
 }
