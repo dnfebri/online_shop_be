@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty } from 'class-validator';
+import { IsNotEmpty, IsOptional } from 'class-validator';
 
 export class CreateCheckoutDto {
   @ApiProperty({ example: 1 })
@@ -22,4 +22,8 @@ export class CreateCheckoutDto {
 
   @ApiProperty({ example: '+628123123456' })
   phone_number?: string;
+
+  @ApiProperty({ example: 'Note' })
+  @IsOptional()
+  shipping_note?: string;
 }
