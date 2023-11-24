@@ -569,6 +569,7 @@ export class CheckoutService {
         fee: courier.total_price,
         insurance_fee: courier.insurance_fee,
         order,
+        note: payload.shipping_note,
       });
       //end create shipping info
 

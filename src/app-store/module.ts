@@ -15,6 +15,7 @@ import { PaymentModule } from './payment/payment.module';
 import { FlashSaleModule } from './flash-sale/flash-sale.module';
 import { SliderBannersModule } from './slider-banners/slider-banners.module';
 import { DashboardModule } from './dashboard/dashboard.module';
+import { UpdateFeaturesModule } from './update-features/update-features.module';
 
 export const StoreModules = [
   RegionModule,
@@ -37,4 +38,5 @@ export const StoreModules = [
   SliderBannersModule,
 
   DashboardModule,
+  UpdateFeaturesModule,
 ];

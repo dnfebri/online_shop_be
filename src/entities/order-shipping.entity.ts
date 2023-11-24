@@ -28,6 +28,9 @@ export class OrderShipping extends EntityHelper {
   @Column({ nullable: true })
   insurance_fee: number;
 
+  @Column({ nullable: true })
+  note: string;
+
   @Column('json', { nullable: true })
   consignee: {
     name: string;
