@@ -20,8 +20,6 @@ import {
 } from '@nestjs/common';
 import { ProductService } from './products.service';
 import { ApiBearerAuth, ApiConsumes, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
-import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
@@ -31,6 +29,8 @@ import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { UpdateProductImgDto } from './dto/update-product-img.dto';
 import { AdminLogService } from '../admin-log/admin-log.service';
 import { UpdateProductStatusDto } from './dto/update-product-status.dto';
+import { customPagination } from 'src/shared/utils/pagination';
+import { PaginationResultType } from 'src/shared/types/pagination-result.type';
 
 @ApiTags('Products')
 @ApiBearerAuth()
@@ -46,6 +46,15 @@ export class ProductsController {
   ) {}
 
   @SerializeOptions({
+    groups: ['admin'],
+  })
+  @Get('/all-active-product')
+  @HttpCode(HttpStatus.OK)
+  async getAllActiveProduct(): Promise<Product[]> {
+    return await this.productService.getAllActiveProduct();
+  }
+
+  @SerializeOptions({
     groups: ['admin', 'product'],
   })
   @Get()
@@ -55,18 +64,16 @@ export class ProductsController {
   async findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
-  ): Promise<InfinityPaginationResultType<Product>> {
+  ): Promise<PaginationResultType<Product>> {
     if (limit > 50) {
       limit = 50;
     }
 
-    return infinityPagination(
-      await this.productService.findManyWithPagination({
-        page,
-        limit,
-      }),
-      { page, limit },
-    );
+    const [data, count] = await this.productService.findManyWithPagination({
+      page,
+      limit,
+    });
+    return customPagination(data, count, { page, limit });
   }
 
   @SerializeOptions({
