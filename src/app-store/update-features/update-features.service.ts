@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { UpdateFeatures } from 'src/entities/update-features.entity';
 import { NullableType } from 'src/shared/types/nullable.type';
@@ -29,9 +29,11 @@ export class UpdateFeaturesService {
     const end = new Date();
     end.setHours(23, 59, 59, 0);
 
-    return await this.updateFeaturesRepository.findOne({
+    const current = await this.updateFeaturesRepository.findOne({
       select: ['name', 'messages'],
       where: { start: MoreThanOrEqual(start), end: LessThanOrEqual(end) },
     });
+    if (!this.curent) throw new NotFoundException();
+    return current;
   }
 }

@@ -29,7 +29,9 @@ export class AdminLogService {
     );
   }
 
-  async findManyWithPagination(condition: LogFilter): Promise<AdminLog[]> {
+  async findManyWithPagination(
+    condition: LogFilter,
+  ): Promise<[AdminLog[], number]> {
     let startDate;
     let endDate;
     if (condition.created_at) {
@@ -63,7 +65,7 @@ export class AdminLogService {
     }
 
     try {
-      const data = await this.adminLogRepository.find({
+      const [data, count] = await this.adminLogRepository.findAndCount({
         skip: (condition.page - 1) * condition.limit,
         take: condition.limit,
         where: {
@@ -74,8 +76,9 @@ export class AdminLogService {
           role: condition.role,
           name: condition.name && Like(`%${condition.name}%`),
         },
+        order: { id: 'DESC' },
       });
-      return data;
+      return [data, count];
     } catch (error) {
       throw new InternalServerErrorException();
     }

@@ -13,10 +13,10 @@ import {
 import { AdminLogService } from './admin-log.service';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { AdminLog } from 'src/entities/admin-log.entity';
-import { InfinityPaginationResultType } from 'src/shared/types/infinity-pagination-result.type';
-import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { ACTION_TYPE } from 'src/enums/log.enum';
+import { customPagination } from 'src/shared/utils/pagination';
+import { PaginationResultType } from 'src/shared/types/pagination-result.type';
 
 @ApiTags('Admin Log')
 @ApiBearerAuth()
@@ -43,22 +43,20 @@ export class AdminLogController {
     @Query('role') role?: string,
     @Query('created_at') created_at?: Date[],
     @Query('name') name?: string,
-  ): Promise<InfinityPaginationResultType<AdminLog>> {
+  ): Promise<PaginationResultType<AdminLog>> {
     if (limit > 50) {
       limit = 50;
     }
 
-    return infinityPagination(
-      await this.adminLogService.findManyWithPagination({
-        page,
-        limit,
-        action_type,
-        created_at,
-        role,
-        name,
-      }),
-      { page, limit },
-    );
+    const [data, count] = await this.adminLogService.findManyWithPagination({
+      page,
+      limit,
+      action_type,
+      created_at,
+      role,
+      name,
+    });
+    return customPagination(data, count, { page, limit });
   }
 
   @SerializeOptions({
