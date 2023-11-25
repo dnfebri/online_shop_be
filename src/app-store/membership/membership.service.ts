@@ -704,7 +704,7 @@ export class MembershipService {
         )
         SELECT 
           uh.level as level,
-          COUNT(uh.id) as total_users,
+          COUNT(DISTINCT uh.id) as total_users,
           SUM(IF(o.status NOT IN ('canceled', 'new', 'pending', 'complaint'), o.amount, 0)) AS order_amount,
           SUM(oc.order_count) as total_order_count,
           SUM(oic.order_item_qty) as total_order_item_qty
