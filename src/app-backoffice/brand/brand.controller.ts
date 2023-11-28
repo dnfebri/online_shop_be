@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Post,
   Put,
   UseGuards,
 } from '@nestjs/common';
@@ -13,6 +14,9 @@ import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { BrandService } from './brand.service';
 import { Brand } from 'src/entities/brand.entity';
 import { UpdateRewardByCategoryDto } from './dto/update-reward.dto';
+import { CreateBrandDto } from './dto/create-brand.dto';
+import { NullableType } from 'src/shared/types/nullable.type';
+import { UpdateBrandDto } from './dto/update-brand.dto';
 
 @ApiBearerAuth()
 @UseGuards(AuthAdminGuard)
@@ -23,11 +27,31 @@ import { UpdateRewardByCategoryDto } from './dto/update-reward.dto';
 })
 export class BrandController {
   constructor(private brandService: BrandService) {}
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  async createBrand(@Body() payload: CreateBrandDto): Promise<Brand> {
+    return await this.brandService.create(payload);
+  }
 
   @Get()
   @HttpCode(HttpStatus.OK)
   async getAll(): Promise<Brand[]> {
     return await this.brandService.getAllBrand();
+  }
+
+  @Get(':id')
+  @HttpCode(HttpStatus.OK)
+  async findOne(@Param('id') id: number): Promise<NullableType<Brand>> {
+    return await this.brandService.findOne({ id: id });
+  }
+
+  @Put(':id')
+  @HttpCode(HttpStatus.OK)
+  async updateBrand(
+    @Param('id') id: number,
+    payload: UpdateBrandDto,
+  ): Promise<Brand> {
+    return await this.brandService.update(id, payload);
   }
 
   @Get('/reward-brand/:brand_id')
