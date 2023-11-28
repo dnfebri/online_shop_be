@@ -33,6 +33,12 @@ export class UserService {
     private orderRepository: Repository<Order>,
   ) {}
 
+  async findAllStatusActive(): Promise<User[]> {
+    return await this.userRepository.find({
+      where: { status: UserStatus.ACTIVE },
+    });
+  }
+
   async findOrderUserWithPagination(
     paginationOptions: IPaginationOptions,
     id: string,
