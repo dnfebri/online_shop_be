@@ -18,6 +18,7 @@ import slugify from 'slugify';
 import { SubCategory } from './sub-category.entity';
 import { SubSubCategory } from './sub-sub-category.entity';
 import { FlashSale } from './flash-sale.entity';
+import { Brand } from './brand.entity';
 
 @Entity()
 export class Product extends EntityHelper {
@@ -94,6 +95,10 @@ export class Product extends EntityHelper {
 
   @OneToMany(() => FlashSale, (flashSale) => flashSale.product)
   flash_sale: FlashSale[];
+
+  @Expose({ groups: ['admin'] })
+  @ManyToOne(() => Brand, (brand) => brand.products)
+  brand: Brand;
 
   @OneToMany(() => ProductVariant, (variant) => variant.product)
   variants: ProductVariant[];

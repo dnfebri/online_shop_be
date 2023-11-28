@@ -1,0 +1,18 @@
+import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
+import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from 'typeorm';
+import { Product } from './product.entity';
+
+@Entity()
+export class Brand extends EntityHelper {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column()
+  name: string;
+
+  @Column(() => AuditTrail, { prefix: false })
+  audit_trail: AuditTrail;
+
+  @OneToMany(() => Product, (product) => product.brand)
+  products: Product[];
+}
