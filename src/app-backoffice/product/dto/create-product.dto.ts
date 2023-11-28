@@ -112,5 +112,5 @@ export class CreateProductDto {
     required: true,
   })
   @IsNotEmpty()
-  reward: number[];
+  reward: string[];
 }

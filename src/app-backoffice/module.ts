@@ -23,6 +23,7 @@ import { FlashSaleModule } from './flash-sale/flash-sale.module';
 import { WidgetTopAffiliateModule } from './widget-top-affiliate/widget-top-affiliate.module';
 import { SliderBannerModule } from './slider-banner/slider-banner.module';
 import { UpdateFeaturesModule } from './update-features/update-features.module';
+import { BrandModule } from './brand/brand.module';
 
 export const BackofficeModules = [
   AuthAdminModule,
@@ -51,4 +52,5 @@ export const BackofficeModules = [
   WidgetTopAffiliateModule,
   SliderBannerModule,
   UpdateFeaturesModule,
+  BrandModule,
 ];

@@ -55,6 +55,7 @@
     "class-transformer": "0.5.1",
     "class-validator": "0.14.0",
     "dayjs": "^1.11.8",
+    "deep-diff": "^1.0.2",
     "express-basic-auth": "^1.2.1",
     "fb": "2.0.0",
     "google-auth-library": "8.8.0",
