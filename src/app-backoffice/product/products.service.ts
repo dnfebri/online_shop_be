@@ -17,6 +17,7 @@ import { UpdateProductImgDto } from './dto/update-product-img.dto';
 import { SubCategoryService } from '../sub-category/sub-category.service';
 import { SubSubCategoryService } from '../sub-sub-category/sub-sub-category.service';
 import { UpdateProductStatusDto } from './dto/update-product-status.dto';
+import { UpdateRewardByCategoryDto } from '../brand/dto/update-reward.dto';
 
 @Injectable()
 export class ProductService {
@@ -77,6 +78,7 @@ export class ProductService {
     if (!payload.imgs?.length) {
       throw new BadRequestException('Need minimum 1 image for product');
     }
+
     const category = await this.categoryService.findOne({
       id: payload.category_id,
     });
@@ -92,13 +94,27 @@ export class ProductService {
       ),
     );
 
-    const reward: { [key: string]: number } = {
-      lvl1: payload.reward[0],
-      lvl2: payload.reward[1],
-      lvl3: payload.reward[2],
-      lvl4: payload.reward[3],
-      lvl5: payload.reward[4],
-    };
+    const rewardArray: string[] = String(payload.reward).split(',');
+
+    const rewardFloatArray: number[] = rewardArray.map((value: string) =>
+      parseFloat(value),
+    );
+
+    const reward: { [key: string]: number } = {};
+
+    for (let i = 0; i <= 20; i++) {
+      Object.assign(reward, {
+        [`lvl${i + 1}`]: rewardFloatArray[i],
+      });
+    }
+
+    // const reward: { [key: string]: number } = {
+    //   lvl1: payload.reward[0],
+    //   lvl2: payload.reward[1],
+    //   lvl3: payload.reward[2],
+    //   lvl4: payload.reward[3],
+    //   lvl5: payload.reward[4],
+    // };
 
     return await this.productRepository.save(
       this.productRepository.create({
@@ -119,6 +135,28 @@ export class ProductService {
     const product = await this.findOne({ id });
     Object.assign(product, { is_active: data.is_active });
     return await this.productRepository.save(product);
+  }
+
+  async updateRewardByBrand(
+    brand_id: number,
+    payload: UpdateRewardByCategoryDto,
+  ) {
+    // const rewardArray: string[] = String(payload).split(',');
+
+    // const rewardFloatArray: number[] = rewardArray.map((value: string) =>
+    //   parseFloat(value),
+    // );
+    console.log('payload', payload);
+    const reward: { [key: string]: number } = {};
+
+    payload.reward.map((data, i) => {
+      Object.assign(reward, { [`lvl${i + 1}`]: data });
+    });
+
+    const query = `update product set reward = '${JSON.stringify(
+      reward,
+    )}' where brand_id = ${brand_id}`;
+    return await this.productRepository.query(query);
   }
 
   async update(payload: UpdateProductDto, id: number): Promise<Product> {
@@ -153,15 +191,19 @@ export class ProductService {
         id: payload.sub_sub_category_id,
       });
     }
+    const newReward = payload.reward.map((data, i) => ({
+      [`lvl${i + 1}`]: data,
+    }));
 
     if (payload.reward) {
-      product.reward = {
-        lvl1: payload.reward[0],
-        lvl2: payload.reward[1],
-        lvl3: payload.reward[2],
-        lvl4: payload.reward[3],
-        lvl5: payload.reward[4],
-      };
+      product.reward = Object.assign(product.reward, ...newReward);
+      // product.reward = {
+      //   lvl1: payload.reward[0],
+      //   lvl2: payload.reward[1],
+      //   lvl3: payload.reward[2],
+      //   lvl4: payload.reward[3],
+      //   lvl5: payload.reward[4],
+      // };
     }
 
     return await product.save();
