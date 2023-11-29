@@ -11,6 +11,7 @@ import {
   LessThanOrEqual,
   MoreThan,
   MoreThanOrEqual,
+  QueryRunner,
   Repository,
 } from 'typeorm';
 import { CreateWdigetTopAffiliateDTO } from './create-widget-top-affiliate.dto';
@@ -139,10 +140,15 @@ export class WidgetTopAffiliateService {
     }
   }
 
-  async updateTopAffiliate(payload: any, thisPeriode: any) {
+  async updateTopAffiliate(
+    payload: any,
+    thisPeriode: any,
+    queryRunner: QueryRunner,
+  ) {
     try {
       thisPeriode.top_ten = payload;
-      return await thisPeriode.save();
+      return queryRunner.manager.save(thisPeriode);
+      // return await thisPeriode.save();
     } catch (error) {
       throw new InternalServerErrorException();
     }
@@ -240,12 +246,12 @@ export class WidgetTopAffiliateService {
     } catch (error) {}
   }
 
-  async updateSocketAffiliateData(thisPeriode: any) {
-    const rank_affiliate = await this.sumRankAffiliate();
-    await this.updateTopAffiliate(rank_affiliate, thisPeriode);
-    const top_ten = await this.getTopTenAffiliate(rank_affiliate);
-    this.socketGateway.server.emit('NewTopAffiliate', {
-      data: top_ten,
-    });
+  async updateSocketAffiliateData() {
+    return await this.sumRankAffiliate();
+    // await this.updateTopAffiliate(rank_affiliate, thisPeriode, queryRunner);
+    // const top_ten = await this.getTopTenAffiliate(rank_affiliate);
+    // this.socketGateway.server.emit('NewTopAffiliate', {
+    //   data: top_ten,
+    // });
   }
 }
