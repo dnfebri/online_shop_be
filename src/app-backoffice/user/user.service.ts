@@ -1070,26 +1070,15 @@ export class UserService {
 
               SELECT u.id, u.parent_id, u.name, uh.level + 1
               FROM user u
-              INNER JOIN UserHierarchy uh ON u.parent_id = uh.id AND u.status = '${
-                UserStatus.ACTIVE
-              }'
+              INNER JOIN UserHierarchy uh ON u.parent_id = uh.id AND u.status = '${UserStatus.ACTIVE}'
               WHERE uh.level < ${level}
           )
-          SELECT uh.id as user_id, uh.name as name, uh.level, SUM(IF(o.status NOT IN('${
-            OrderStatus.CANCELED
-          }', '${OrderStatus.COMPLAINT}', '${OrderStatus.NEW}', '${
-        OrderStatus.PENDING
-      }'), o.amount, 0)) AS order_amount, 
-          COUNT(CASE WHEN o.status NOT IN('${OrderStatus.CANCELED}', '${
-        OrderStatus.COMPLAINT
-      }', '${OrderStatus.NEW}', '${
-        OrderStatus.PENDING
-      }') THEN o.id END) AS order_count
+          SELECT uh.id as user_id, uh.name as name, uh.level, SUM(IF(o.status NOT IN('${OrderStatus.CANCELED}', '${OrderStatus.COMPLAINT}', '${OrderStatus.NEW}', '${OrderStatus.PENDING}'), o.amount, 0)) AS order_amount, 
+          COUNT(CASE WHEN o.status NOT IN('${OrderStatus.CANCELED}', '${OrderStatus.COMPLAINT}', '${OrderStatus.NEW}', '${OrderStatus.PENDING}') THEN o.id END) AS order_count
           FROM UserHierarchy uh
           LEFT JOIN \`order\` o ON uh.id = o.user_id
           WHERE uh.id != '${user.id}'
           GROUP BY uh.id, uh.name, uh.level
-          LIMIT ${option.limit} OFFSET ${(option.page - 1) * option.limit}
       `,
       [user.id],
     );
