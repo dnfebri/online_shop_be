@@ -25,6 +25,7 @@ import { ShipperService } from 'src/vendor/shipper/shipper.service';
 import { OrderShipping } from 'src/entities/order-shipping.entity';
 import { Reward } from 'src/entities/reward.entity';
 import { BalanceService } from 'src/app-store/balance/balance.service';
+import { WidgetTopAffiliateService } from '../widget-top-affiliate/widget-top-affiliate.service';
 
 @Injectable()
 export class OrdersService {
@@ -37,6 +38,7 @@ export class OrdersService {
     private readonly balanceService: BalanceService,
     private shipperService: ShipperService,
     private datasource: DataSource,
+    private widgeTopAffiliateService: WidgetTopAffiliateService,
   ) {}
 
   async findManyWithPagination(
@@ -254,6 +256,11 @@ export class OrdersService {
       const update = await queryRunner.manager.save(order);
 
       await queryRunner.commitTransaction();
+      const thisPeriode = await this.widgeTopAffiliateService.findThisPeriode();
+      if (thisPeriode != null)
+        await this.widgeTopAffiliateService.updateSocketAffiliateData(
+          thisPeriode,
+        );
 
       return update;
     } catch (error) {

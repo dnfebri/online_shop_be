@@ -8,10 +8,12 @@ import { OrderLog } from 'src/entities/order-log.entity';
 import { OrderShipping } from 'src/entities/order-shipping.entity';
 import { AdminLogModule } from '../admin-log/admin-log.module';
 import { BalanceModule } from 'src/app-store/balance/balance.module';
+import { WidgetTopAffiliateModule } from '../widget-top-affiliate/widget-top-affiliate.module';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([Order, OrderLog, OrderShipping]),
+    WidgetTopAffiliateModule,
     BalanceModule,
     AdminLogModule,
   ],
