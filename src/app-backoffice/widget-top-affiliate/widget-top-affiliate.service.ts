@@ -154,9 +154,9 @@ export class WidgetTopAffiliateService {
       FROM user
       JOIN reward ON user.id = reward.user_id
        JOIN order_item ON reward.order_item_id = order_item.id
-       JOIN magnercare.order ON order_item.order_id = magnercare.order.id
+       JOIN ${process.env.DATABASE_NAME}.order ON order_item.order_id = ${process.env.DATABASE_NAME}.order.id
       CROSS JOIN ${this.db}.widget_top_affiliate w
-      WHERE reward.status NOT IN('${RewardStatus.CANCELED}') AND reward.created_at >= w.start AND reward.created_at <= w.end AND magnercare.order.status NOT IN('${OrderStatus.PENDING}', '${OrderStatus.NEW}')
+      WHERE reward.status NOT IN('${RewardStatus.CANCELED}') AND reward.created_at >= w.start AND reward.created_at <= w.end AND ${process.env.DATABASE_NAME}.order.status NOT IN('${OrderStatus.PENDING}', '${OrderStatus.NEW}')
       GROUP BY user.id
       ORDER BY omset DESC;
     `);
