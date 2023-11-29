@@ -160,7 +160,6 @@ export class WidgetTopAffiliateService {
       GROUP BY user.id
       ORDER BY omset DESC;
     `);
-    console.log('sum', data);
 
     // const data = await this.entityManager.query(`
     //     SELECT

@@ -1012,7 +1012,7 @@ export class UserService {
     id: string,
   ) {
     const user = await this.findOne({ id });
-    const level = 5;
+    const level = 20;
     const data = await this.userMembershipRepository
       .query(`WITH RECURSIVE tree AS (
               SELECT id, parent_id, 0 AS lvl
@@ -1057,7 +1057,7 @@ export class UserService {
     id: string,
   ) {
     const user = await this.findOne({ id });
-    const level = 5;
+    const level = 20;
 
     const data = await this.userMembershipRepository.query(
       `
@@ -1108,6 +1108,7 @@ export class UserService {
   }
 
   private async sumOmsetOfUser(id: string) {
+    const level = 20;
     return await this.userMembershipRepository.query(
       `
           WITH RECURSIVE UserHierarchy AS (
@@ -1120,7 +1121,7 @@ export class UserService {
               SELECT u.id, u.parent_id, uh.level + 1
               FROM user u
               INNER JOIN UserHierarchy uh ON u.parent_id = uh.id
-              WHERE uh.level < 5
+              WHERE uh.level < ${level}
           )
 
           SELECT SUM(o.amount) AS omset
