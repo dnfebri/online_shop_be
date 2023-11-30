@@ -67,10 +67,18 @@ export class UserService {
       .createQueryBuilder('user')
       .leftJoinAndSelect('user.membership', 'membership')
       .leftJoinAndSelect('user.orders', 'orders')
+      .leftJoinAndSelect('user.parent', 'parent')
       .where('orders.id IS NULL')
       .skip((paginationOptions.page - 1) * paginationOptions.limit)
       .take(paginationOptions.limit)
-      .select(['user', 'membership.status', 'orders.status', 'orders.id'])
+      .select([
+        'user',
+        'membership.status',
+        'orders.status',
+        'orders.id',
+        'parent.name',
+        'parent.phone',
+      ])
       .orderBy(`user.${sort.orderBy}`, sort.sort)
       .getManyAndCount();
     return [data, count];
@@ -84,6 +92,7 @@ export class UserService {
       .createQueryBuilder('user')
       .leftJoinAndSelect('user.orders', 'orders')
       .leftJoinAndSelect('user.membership', 'membership')
+      .leftJoinAndSelect('user.parent', 'parent')
       .innerJoin(
         (subQuery) => {
           return subQuery
@@ -97,6 +106,15 @@ export class UserService {
       .where('last_orders.last_order_date < :date', {
         date: new Date(new Date().getTime() - 30 * 24 * 60 * 60 * 1000),
       })
+      .select([
+        'user',
+        'membership.status',
+        'orders.status',
+        'orders.id',
+        'orders.amount',
+        'parent.name',
+        'parent.phone',
+      ])
       .skip((paginationOptions.page - 1) * paginationOptions.limit)
       .take(paginationOptions.limit)
       .orderBy(`user.${sort.orderBy}`, sort.sort)
@@ -256,6 +274,7 @@ export class UserService {
         relations: {
           membership: true,
           orders: true,
+          parent: true,
         },
         order: { [sort.orderBy]: sort.sort },
       });
@@ -265,6 +284,7 @@ export class UserService {
         .createQueryBuilder('user')
         .leftJoinAndSelect('user.membership', 'membership')
         .leftJoinAndSelect('user.orders', 'orders')
+        .leftJoinAndSelect('user.parent', 'parent')
         .where('user.status = :userStatus', { userStatus: UserStatus.ACTIVE })
         .andWhere('user.created_at BETWEEN :startDateTime AND :endDateTime', {
           startDateTime: startDateTime,
@@ -310,7 +330,7 @@ export class UserService {
       const [data, count] = await this.newCustomerRepository.findAndCount({
         skip: (paginationOptions.page - 1) * paginationOptions.limit,
         take: paginationOptions.limit,
-        relations: ['user', 'user.membership', 'user.orders'],
+        relations: ['user', 'user.membership', 'user.orders', 'user.parent'],
         where: {
           audit_trail: { created_at: Between(startDateTime, endDateTime) },
         },
@@ -379,6 +399,7 @@ export class UserService {
       const [data, count] = await this.userRepository
         .createQueryBuilder('user')
         .leftJoinAndSelect('user.membership', 'membership')
+        .leftJoinAndSelect('user.parent', 'parent')
         .leftJoinAndSelect('user.orders', 'o')
         .where('o.status NOT IN (:...orderStatus)', {
           orderStatus: [
@@ -419,6 +440,7 @@ export class UserService {
       const [data, count] = await this.userRepository
         .createQueryBuilder('user')
         .leftJoinAndSelect('user.membership', 'membership')
+        .leftJoinAndSelect('user.parent', 'parent')
         .leftJoinAndSelect('user.orders', 'o')
         .where('o.status NOT IN (:...orderStatus)', {
           orderStatus: [

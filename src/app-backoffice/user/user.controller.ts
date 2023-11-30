@@ -93,9 +93,9 @@ export class UserController {
     @Query('sort') sort: 'ASC' | 'DESC' | undefined,
     @Query('orderBy') orderBy: string,
   ): Promise<PaginationResultType<User>> {
-    if (limit > 50) {
-      limit = 50;
-    }
+    // if (limit > 50) {
+    //   limit = 50;
+    // }
 
     const [data, count] =
       await this.userService.findOneMonthUserWithoutOrdersWithPagination(
@@ -184,9 +184,9 @@ export class UserController {
     @Query('sort') sort: 'ASC' | 'DESC' | undefined,
     @Query('orderBy') orderBy: string,
   ): Promise<PaginationResultType<User>> {
-    if (limit > 50) {
-      limit = 50;
-    }
+    // if (limit > 50) {
+    //   limit = 50;
+    // }
 
     const [data, count] = await this.userService.findNewRegisterWithPagination(
       {
@@ -210,9 +210,9 @@ export class UserController {
     @Query('sort') sort: 'ASC' | 'DESC' | undefined,
     @Query('orderBy') orderBy: string,
   ): Promise<PaginationResultType<User>> {
-    if (limit > 50) {
-      limit = 50;
-    }
+    // if (limit > 50) {
+    //   limit = 50;
+    // }
 
     const [data, count] =
       await this.userService.findUserWithoutOrderWithPagination(
@@ -237,9 +237,9 @@ export class UserController {
     @Query('sort') sort: 'ASC' | 'DESC' | undefined,
     @Query('orderBy') orderBy: string,
   ): Promise<PaginationResultType<User>> {
-    if (limit > 50) {
-      limit = 50;
-    }
+    // if (limit > 50) {
+    //   limit = 50;
+    // }
 
     const [data, count] = await this.userService.findCustomerWithPagination(
       {
@@ -263,9 +263,9 @@ export class UserController {
     @Query('sort') sort: 'ASC' | 'DESC' | undefined,
     @Query('orderBy') orderBy: string,
   ): Promise<PaginationResultType<User>> {
-    if (limit > 50) {
-      limit = 50;
-    }
+    // if (limit > 50) {
+    //   limit = 50;
+    // }
 
     const [data, count] =
       await this.userService.findActiveCustomerWithPagination(
