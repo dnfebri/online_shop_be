@@ -603,7 +603,7 @@ export class MembershipService {
     const user = await this.userService.findOne({ id });
 
     if (!user) throw new NotFoundException();
-    const level = 5;
+    const level = 20;
 
     const data = await this.membershipRepository.query(
       `
@@ -661,7 +661,7 @@ export class MembershipService {
     const user = await this.userService.findOne({ id });
 
     if (!user) throw new NotFoundException();
-    const level = 5;
+    const level = 20;
 
     const data = await this.membershipRepository.query(
       `
