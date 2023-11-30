@@ -11,6 +11,7 @@ import {
   LessThanOrEqual,
   MoreThan,
   MoreThanOrEqual,
+  QueryRunner,
   Repository,
 } from 'typeorm';
 import { CreateWdigetTopAffiliateDTO } from './create-widget-top-affiliate.dto';
@@ -20,7 +21,7 @@ import { User } from 'src/entities/user.entity';
 import { UpdateWidgetTopAffiliateDTO } from './update-widget-top-affiliate.dto';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { FileService } from 'src/core/file/file.service';
-import { RewardStatus } from 'src/enums';
+import { OrderStatus, RewardStatus } from 'src/enums';
 
 @Injectable()
 export class WidgetTopAffiliateService {
@@ -139,10 +140,15 @@ export class WidgetTopAffiliateService {
     }
   }
 
-  async updateTopAffiliate(payload: any, thisPeriode: any) {
+  async updateTopAffiliate(
+    payload: any,
+    thisPeriode: any,
+    queryRunner: QueryRunner,
+  ) {
     try {
       thisPeriode.top_ten = payload;
-      return await thisPeriode.save();
+      return queryRunner.manager.save(thisPeriode);
+      // return await thisPeriode.save();
     } catch (error) {
       throw new InternalServerErrorException();
     }
@@ -153,8 +159,10 @@ export class WidgetTopAffiliateService {
       SELECT user.id, user.name, user.avatar as img, COALESCE(SUM(reward.amount), 0) AS omset 
       FROM user
       JOIN reward ON user.id = reward.user_id
+       JOIN order_item ON reward.order_item_id = order_item.id
+       JOIN ${process.env.DATABASE_NAME}.order ON order_item.order_id = ${process.env.DATABASE_NAME}.order.id
       CROSS JOIN ${this.db}.widget_top_affiliate w
-      WHERE reward.status NOT IN('${RewardStatus.CANCELED}', '${RewardStatus.NEW}') AND reward.created_at >= w.start AND reward.created_at <= w.end
+      WHERE reward.status NOT IN('${RewardStatus.CANCELED}') AND reward.created_at >= w.start AND reward.created_at <= w.end AND ${process.env.DATABASE_NAME}.order.status NOT IN('${OrderStatus.PENDING}', '${OrderStatus.NEW}')
       GROUP BY user.id
       ORDER BY omset DESC;
     `);
@@ -238,12 +246,12 @@ export class WidgetTopAffiliateService {
     } catch (error) {}
   }
 
-  async updateSocketAffiliateData(thisPeriode: any) {
-    const rank_affiliate = await this.sumRankAffiliate();
-    await this.updateTopAffiliate(rank_affiliate, thisPeriode);
-    const top_ten = await this.getTopTenAffiliate(rank_affiliate);
-    this.socketGateway.server.emit('NewTopAffiliate', {
-      data: top_ten,
-    });
+  async updateSocketAffiliateData() {
+    return await this.sumRankAffiliate();
+    // await this.updateTopAffiliate(rank_affiliate, thisPeriode, queryRunner);
+    // const top_ten = await this.getTopTenAffiliate(rank_affiliate);
+    // this.socketGateway.server.emit('NewTopAffiliate', {
+    //   data: top_ten,
+    // });
   }
 }

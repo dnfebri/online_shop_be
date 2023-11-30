@@ -146,7 +146,6 @@ export class ProductService {
     // const rewardFloatArray: number[] = rewardArray.map((value: string) =>
     //   parseFloat(value),
     // );
-    console.log('payload', payload);
     const reward: { [key: string]: number } = {};
 
     payload.reward.map((data, i) => {

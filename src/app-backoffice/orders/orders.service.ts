@@ -6,7 +6,14 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Order } from 'src/entities/order.entity';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
-import { Between, DataSource, Like, Repository } from 'typeorm';
+import {
+  Between,
+  DataSource,
+  LessThanOrEqual,
+  Like,
+  MoreThan,
+  Repository,
+} from 'typeorm';
 import { OrderFilter } from './order.interface';
 import {
   BalanceName,
@@ -25,6 +32,7 @@ import { ShipperService } from 'src/vendor/shipper/shipper.service';
 import { OrderShipping } from 'src/entities/order-shipping.entity';
 import { Reward } from 'src/entities/reward.entity';
 import { BalanceService } from 'src/app-store/balance/balance.service';
+import { WidgetTopAffiliate } from 'src/entities/widget-top-affiliate.entity';
 
 @Injectable()
 export class OrdersService {
@@ -252,6 +260,38 @@ export class OrdersService {
       //update status order
       order.status = status;
       const update = await queryRunner.manager.save(order);
+
+      /**
+       * SUM LEADERBOARD
+       */
+      const getAllRankQuery = `SELECT user.id, user.name, user.avatar as img, COALESCE(SUM(reward.amount), 0) AS omset 
+                               FROM user
+                               JOIN reward ON user.id = reward.user_id
+                               JOIN order_item ON reward.order_item_id = order_item.id
+                               JOIN ${process.env.DATABASE_NAME}.order ON order_item.order_id = ${process.env.DATABASE_NAME}.order.id
+                               CROSS JOIN ${process.env.DATABASE_NAME}.widget_top_affiliate w
+                               WHERE reward.status NOT IN('${RewardStatus.CANCELED}') AND reward.created_at >= w.start AND reward.created_at <= w.end AND ${process.env.DATABASE_NAME}.order.status NOT IN('${OrderStatus.PENDING}', '${OrderStatus.NEW}')
+                               GROUP BY user.id
+                               ORDER BY omset DESC;`;
+
+      const thisPeriode = await queryRunner.manager.findOne(
+        WidgetTopAffiliate,
+        {
+          where: {
+            start: LessThanOrEqual(new Date()),
+            end: MoreThan(new Date()),
+          },
+        },
+      );
+
+      if (thisPeriode != null) {
+        const leaderboard = await queryRunner.manager.query(getAllRankQuery);
+        thisPeriode.top_ten = leaderboard;
+        await queryRunner.manager.save(thisPeriode);
+      }
+      /**
+       * END SUM LEADERBOARD
+       */
 
       await queryRunner.commitTransaction();
 

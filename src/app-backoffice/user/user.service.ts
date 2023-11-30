@@ -1012,7 +1012,7 @@ export class UserService {
     id: string,
   ) {
     const user = await this.findOne({ id });
-    const level = 5;
+    const level = 20;
     const data = await this.userMembershipRepository
       .query(`WITH RECURSIVE tree AS (
               SELECT id, parent_id, 0 AS lvl
@@ -1057,7 +1057,7 @@ export class UserService {
     id: string,
   ) {
     const user = await this.findOne({ id });
-    const level = 5;
+    const level = 20;
 
     const data = await this.userMembershipRepository.query(
       `
@@ -1070,26 +1070,15 @@ export class UserService {
 
               SELECT u.id, u.parent_id, u.name, uh.level + 1
               FROM user u
-              INNER JOIN UserHierarchy uh ON u.parent_id = uh.id AND u.status = '${
-                UserStatus.ACTIVE
-              }'
+              INNER JOIN UserHierarchy uh ON u.parent_id = uh.id AND u.status = '${UserStatus.ACTIVE}'
               WHERE uh.level < ${level}
           )
-          SELECT uh.id as user_id, uh.name as name, uh.level, SUM(IF(o.status NOT IN('${
-            OrderStatus.CANCELED
-          }', '${OrderStatus.COMPLAINT}', '${OrderStatus.NEW}', '${
-        OrderStatus.PENDING
-      }'), o.amount, 0)) AS order_amount, 
-          COUNT(CASE WHEN o.status NOT IN('${OrderStatus.CANCELED}', '${
-        OrderStatus.COMPLAINT
-      }', '${OrderStatus.NEW}', '${
-        OrderStatus.PENDING
-      }') THEN o.id END) AS order_count
+          SELECT uh.id as user_id, uh.name as name, uh.level, SUM(IF(o.status NOT IN('${OrderStatus.CANCELED}', '${OrderStatus.COMPLAINT}', '${OrderStatus.NEW}', '${OrderStatus.PENDING}'), o.amount, 0)) AS order_amount, 
+          COUNT(CASE WHEN o.status NOT IN('${OrderStatus.CANCELED}', '${OrderStatus.COMPLAINT}', '${OrderStatus.NEW}', '${OrderStatus.PENDING}') THEN o.id END) AS order_count
           FROM UserHierarchy uh
           LEFT JOIN \`order\` o ON uh.id = o.user_id
           WHERE uh.id != '${user.id}'
           GROUP BY uh.id, uh.name, uh.level
-          LIMIT ${option.limit} OFFSET ${(option.page - 1) * option.limit}
       `,
       [user.id],
     );
@@ -1108,6 +1097,7 @@ export class UserService {
   }
 
   private async sumOmsetOfUser(id: string) {
+    const level = 20;
     return await this.userMembershipRepository.query(
       `
           WITH RECURSIVE UserHierarchy AS (
@@ -1120,7 +1110,7 @@ export class UserService {
               SELECT u.id, u.parent_id, uh.level + 1
               FROM user u
               INNER JOIN UserHierarchy uh ON u.parent_id = uh.id
-              WHERE uh.level < 5
+              WHERE uh.level < ${level}
           )
 
           SELECT SUM(o.amount) AS omset
