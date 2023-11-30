@@ -29,11 +29,11 @@ export class UpdateFeaturesService {
     const end = new Date();
     end.setHours(23, 59, 59, 0);
 
-    const current = await this.updateFeaturesRepository.findOne({
+    const curent = await this.updateFeaturesRepository.findOne({
       select: ['name', 'messages'],
       where: { start: MoreThanOrEqual(start), end: LessThanOrEqual(end) },
     });
-    if (!this.curent) throw new NotFoundException();
-    return current;
+    if (!curent) throw new NotFoundException();
+    return curent;
   }
 }
