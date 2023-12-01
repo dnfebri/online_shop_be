@@ -148,13 +148,15 @@ export class ProductsController {
           width: (await product).width,
           height: (await product).height,
           length: (await product).length,
-          reward: [
-            (await product).reward.lvl1,
-            (await product).reward.lvl2,
-            (await product).reward.lvl3,
-            (await product).reward.lvl4,
-            (await product).reward.lvl5,
-          ],
+          // reward: [
+          //   (await product).reward.lvl1,
+          //   (await product).reward.lvl2,
+          //   (await product).reward.lvl3,
+          //   (await product).reward.lvl4,
+          //   (await product).reward.lvl5,
+          // ],
+          reward:
+            product.reward && Object.values(product.reward).map((data) => data),
           weight: (await product).weight,
           is_active: (await product).is_active,
           category_id: (await product).category.id,

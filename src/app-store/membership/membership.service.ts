@@ -470,6 +470,7 @@ export class MembershipService {
     const user = await this.userService.findOne({ id: auth.id });
 
     if (!user) throw new BadRequestException('invalid user');
+    const level = 20;
 
     const data = await this.orderItemRepository.query(`WITH RECURSIVE tree AS (
               SELECT id, parent_id, 0 AS lvl
@@ -481,7 +482,7 @@ export class MembershipService {
               SELECT t1.id, t1.parent_id, t2.lvl + 1
               FROM user t1
               JOIN tree t2 ON t1.parent_id = t2.id 
-              WHERE t2.lvl < ${5}
+              WHERE t2.lvl < ${level}
           ) 
       
           SELECT 
@@ -494,9 +495,7 @@ export class MembershipService {
           SUM(IF (reward.status = 'pending' OR reward.status = 'completed', reward.amount, 0)) AS total
           FROM tree 
           JOIN user ON user.id = tree.id
-          LEFT JOIN (SELECT * FROM reward WHERE reward.user_id = '${
-            user.id
-          }') AS reward ON reward.user_referral_id = user.id 
+          LEFT JOIN (SELECT * FROM reward WHERE reward.user_id = '${user.id}') AS reward ON reward.user_referral_id = user.id 
           WHERE user.id != '${user.id}'
           GROUP BY tree.lvl, user.id;
       `);
@@ -513,7 +512,7 @@ export class MembershipService {
     const user = await this.userService.findOne({ id });
 
     if (!user) throw new NotFoundException();
-    const level = 5;
+    const level = 20;
 
     switch (option.ob) {
       case 'level':
@@ -604,7 +603,7 @@ export class MembershipService {
     const user = await this.userService.findOne({ id });
 
     if (!user) throw new NotFoundException();
-    const level = 5;
+    const level = 20;
 
     const data = await this.membershipRepository.query(
       `
@@ -662,7 +661,7 @@ export class MembershipService {
     const user = await this.userService.findOne({ id });
 
     if (!user) throw new NotFoundException();
-    const level = 5;
+    const level = 20;
 
     const data = await this.membershipRepository.query(
       `

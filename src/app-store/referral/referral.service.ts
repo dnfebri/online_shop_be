@@ -12,7 +12,7 @@ export class ReferralService {
     private userRepository: Repository<User>,
   ) {}
 
-  async nestedTree(id: string, level = 5): Promise<nestedTreeInterface[]> {
+  async nestedTree(id: string, level = 20): Promise<nestedTreeInterface[]> {
     return await this.userRepository.query(`WITH RECURSIVE tree AS (
           SELECT id, parent_id, 0 AS lvl
           FROM user
@@ -27,7 +27,7 @@ export class ReferralService {
       ) SELECT * from tree WHERE id != '${id}'`);
   }
 
-  async countNestedTree(id: string, level = 5): Promise<number> {
+  async countNestedTree(id: string, level = 20): Promise<number> {
     const data = await this.userRepository.query(`WITH RECURSIVE tree AS (
       SELECT id, parent_id, 0 AS lvl
       FROM user
@@ -44,7 +44,7 @@ export class ReferralService {
     return Number(data[0].count) ?? 0;
   }
 
-  async rootTree(id: string, level = 5): Promise<rootTreeInterface[]> {
+  async rootTree(id: string, level = 20): Promise<rootTreeInterface[]> {
     return await this.userRepository.query(`WITH RECURSIVE tree AS (
         SELECT id, parent_id, 0 AS lvl
         FROM ${this.db}.user

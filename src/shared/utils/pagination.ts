@@ -6,7 +6,7 @@ export const customPagination = <T>(
   total: number,
   options: IPaginationOptions,
 ): PaginationResultType<T> => {
-  if (options.limit > 50) options.limit = 50;
+  // if (options.limit > 50) options.limit = 50;
 
   const total_pages = Math.ceil(total / options.limit);
   const has_previous_page = options.page > 1;
