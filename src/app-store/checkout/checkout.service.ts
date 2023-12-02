@@ -476,6 +476,7 @@ export class CheckoutService {
             external_id: order.invoice,
             expected_amount: order.total_amount,
             bank_code: payload.bank_code,
+            is_single_use: true,
             name: 'Magner Care',
             is_closed: true,
             expiration_date: formattedExpiredDate,
