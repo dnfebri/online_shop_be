@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { UpdateFeatures } from 'src/entities/update-features.entity';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
-import { LessThanOrEqual, MoreThanOrEqual, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 
 @Injectable()
 export class UpdateFeaturesService {
@@ -31,7 +31,8 @@ export class UpdateFeaturesService {
 
     const curent = await this.updateFeaturesRepository.findOne({
       select: ['name', 'messages'],
-      where: { start: MoreThanOrEqual(start), end: LessThanOrEqual(end) },
+      where: {},
+      order: { id: 'DESC' },
     });
     if (!curent) throw new NotFoundException();
     return curent;
