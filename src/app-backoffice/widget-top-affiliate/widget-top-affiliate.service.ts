@@ -14,14 +14,19 @@ import {
   QueryRunner,
   Repository,
 } from 'typeorm';
-import { CreateWdigetTopAffiliateDTO } from './create-widget-top-affiliate.dto';
+import { CreateWdigetTopAffiliateDTO } from './dto/create-widget-top-affiliate.dto';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { SocketService } from 'src/socket/socket.service';
 import { User } from 'src/entities/user.entity';
-import { UpdateWidgetTopAffiliateDTO } from './update-widget-top-affiliate.dto';
+import { UpdateWidgetTopAffiliateDTO } from './dto/update-widget-top-affiliate.dto';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { FileService } from 'src/core/file/file.service';
 import { OrderStatus, RewardStatus } from 'src/enums';
+import { ErrorException } from 'src/shared/exceptions/error.exception';
+import { CreateNewRewardDTO } from './dto/create-new-reward.dto';
+import { UpdateRewardDTO } from './dto/update-reward.dto';
+import { UpdateBannerDTO } from './dto/update-banner.dto';
+import { UpdatePeriodeDTO } from './dto/update-periode.dto';
 
 @Injectable()
 export class WidgetTopAffiliateService {
@@ -48,7 +53,9 @@ export class WidgetTopAffiliateService {
   async findOne(condition: EntityCondition<WidgetTopAffiliate>) {
     try {
       return await this.topAffiliateRepository.findOne({ where: condition });
-    } catch (error) {}
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
   }
 
   async getTopTenByID(id: number) {
@@ -106,6 +113,69 @@ export class WidgetTopAffiliateService {
     }
   }
 
+  async updateReward(id: number, pyaload: UpdateRewardDTO) {
+    const leaderboard = await this.findOne({ id: id });
+    if (!leaderboard) throw new NotFoundException();
+    if (!pyaload.index) throw new BadRequestException('index is required');
+    try {
+      leaderboard.reward[pyaload.index] = {
+        ...pyaload,
+        img: !pyaload.file
+          ? leaderboard.reward[pyaload.index].img
+          : (await this.fileService.upload(pyaload.file)).key,
+      };
+      return leaderboard.save();
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
+
+  async createReward(id: number, reward: CreateNewRewardDTO) {
+    const leaderboard = await this.findOne({ id: id });
+    if (!leaderboard) throw new NotFoundException();
+    if (!reward.file)
+      throw new ErrorException({
+        img: 'Need minimum 1 Image',
+      });
+    try {
+      const imgPath = (await this.fileService.upload(reward.file)).key;
+      delete reward.file;
+      Object.assign(reward, { img: imgPath });
+      leaderboard.reward = [...leaderboard.reward, reward];
+      return await leaderboard.save();
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
+
+  async updateBanner(id: number, payload: UpdateBannerDTO) {
+    const leaderboard = await this.findOne({ id: id });
+    if (!leaderboard) throw new NotFoundException();
+    if (!payload.file)
+      throw new ErrorException({ img: 'Need minimum 1 image' });
+    try {
+      const imgPath = (await this.fileService.upload(payload.file)).key;
+      leaderboard.banner = imgPath;
+      return await leaderboard.save();
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
+
+  async updatePeriode(id: number, payload: UpdatePeriodeDTO) {
+    const leaderboard = await this.findOne({ id: id });
+    if (!leaderboard) {
+      throw new NotFoundException();
+    }
+
+    try {
+      Object.assign(leaderboard, payload);
+      return await leaderboard.save();
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
+
   async update(data: UpdateWidgetTopAffiliateDTO, id: number) {
     try {
       const topAff = await this.topAffiliateRepository.findOne({
@@ -122,6 +192,22 @@ export class WidgetTopAffiliateService {
   async delete(id: number) {
     try {
       await this.topAffiliateRepository.delete(id);
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
+
+  async deleteReward(id: number, rewardNo: string) {
+    const leaderboard = await this.findOne({ id: id });
+    if (!leaderboard) throw new NotFoundException();
+    if (leaderboard.reward.length <= 1)
+      throw new ErrorException({ reward: 'Need minimum 1 reward' });
+    try {
+      const newReward = leaderboard.reward.filter(
+        (reward) => reward.no !== rewardNo,
+      );
+      leaderboard.reward = newReward;
+      return await leaderboard.save();
     } catch (error) {
       throw new InternalServerErrorException();
     }
