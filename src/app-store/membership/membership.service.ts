@@ -690,27 +690,27 @@ export class MembershipService {
           GROUP BY user_id
         ),
         OrderItemCounts AS (
-          SELECT o.user_id, SUM(oi.qty) AS order_item_qty
-          FROM \`order\` o
-          LEFT JOIN order_item oi ON o.id = oi.order_id
-          AND o.status NOT IN(
-            '${OrderStatus.CANCELED}', 
-            '${OrderStatus.NEW}', 
-            '${OrderStatus.PENDING}', 
-            '${OrderStatus.COMPLAINT}'
-          )
-          GROUP BY o.user_id
+          SELECT o.user_id, o.invoice, SUM(oi.qty) as order_item_qty 
+          FROM order_item oi 
+          LEFT JOIN \`order\` o ON oi.order_id = o.id
+          GROUP BY o.invoice
         )
         SELECT 
           uh.level as level,
           COUNT(DISTINCT uh.id) as total_users,
-          SUM(IF(o.status NOT IN ('canceled', 'new', 'pending', 'complaint'), o.amount, 0)) AS order_amount,
-          SUM(oc.order_count) as total_order_count,
+          SUM(IF(o.status NOT IN(
+            '${OrderStatus.CANCELED}', 
+            '${OrderStatus.NEW}', 
+            '${OrderStatus.PENDING}', 
+            '${OrderStatus.COMPLAINT}'
+          ), o.amount, 0)) 
+          AS order_amount,
+          COUNT(oc.order_count) as total_order_count,
           SUM(oic.order_item_qty) as total_order_item_qty
         FROM UserHierarchy uh
         LEFT JOIN \`order\` o ON uh.id = o.user_id
         LEFT JOIN OrderCounts oc ON uh.id = oc.user_id
-        LEFT JOIN OrderItemCounts oic ON uh.id = oic.user_id
+        LEFT JOIN OrderItemCounts oic ON o.invoice = oic.invoice
         WHERE uh.id != '${user.id}'
         GROUP BY uh.level;
       `,
