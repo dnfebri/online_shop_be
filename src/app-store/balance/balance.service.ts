@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { BalanceMutation } from 'src/entities/balance-mutation.entity';
 import { User } from 'src/entities/user.entity';
 import { Repository, DataSource, QueryRunner, EntityManager } from 'typeorm';
-import { BalanceName, BalanceType } from 'src/enums';
+import { BalanceName, BalanceType, RewardStatus } from 'src/enums';
 import { CreateBalanceDto } from './dto/create-balance.dto';
 import { ulid } from 'ulid';
 
@@ -161,8 +161,8 @@ export class BalanceService {
     const query = `
       SELECT 
         (SELECT SUM(amount) FROM balance_mutation WHERE user_id = '${auth.id}' AND reference LIKE '#WD-%') as total_withdraw,
-        (SELECT SUM(amount) FROM reward WHERE user_id = '${auth.id}' AND status = 'pending') as pending_commission,
-        (SELECT SUM(amount) FROM reward WHERE user_id = '${auth.id}') as total_commission;
+        (SELECT SUM(amount) FROM reward WHERE user_id = '${auth.id}' AND status = '${RewardStatus.PENDING}') as pending_commission,
+        (SELECT SUM(amount) FROM reward WHERE user_id = '${auth.id}' AND status IN ('${RewardStatus.DISBURSE}', '${RewardStatus.PENDING}')) as total_commission;
     `;
     const result = await this.entityManager.query(query);
     return result[0];

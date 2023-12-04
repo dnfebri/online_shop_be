@@ -36,6 +36,8 @@ import { CreateNewRewardDTO } from './dto/create-new-reward.dto';
 import { UpdateRewardDTO } from './dto/update-reward.dto';
 import { UpdateBannerDTO } from './dto/update-banner.dto';
 import { UpdatePeriodeDTO } from './dto/update-periode.dto';
+import { UpdateTNCDTO } from './dto/update-tnc.dto';
+import { NullableType } from 'src/shared/types/nullable.type';
 
 @ApiBearerAuth()
 @ApiTags('Widget Top Affiliate')
@@ -77,7 +79,9 @@ export class WidgetTopAffiliateController {
 
   @Get(':id')
   @HttpCode(HttpStatus.OK)
-  async findOne(@Param('id') id: number) {
+  async findOne(
+    @Param('id') id: number,
+  ): Promise<NullableType<WidgetTopAffiliate>> {
     return await this.widgetTopAffiliateService.findOne({ id: id });
   }
 
@@ -92,11 +96,12 @@ export class WidgetTopAffiliateController {
   async update(
     @Param('id') id: number,
     @Body() data: UpdateWidgetTopAffiliateDTO,
-  ) {
+  ): Promise<WidgetTopAffiliate> {
     return this.widgetTopAffiliateService.update(data, id);
   }
 
   @Post('/')
+  @HttpCode(HttpStatus.CREATED)
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(
     FileFieldsInterceptor([
@@ -133,11 +138,12 @@ export class WidgetTopAffiliateController {
   @Put('/reward/:id')
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(FileInterceptor('file'))
+  @HttpCode(HttpStatus.OK)
   async updateReward(
     @Param('id') id: number,
     @Body() payload: UpdateRewardDTO,
     @UploadedFile() file: Express.Multer.File,
-  ) {
+  ): Promise<WidgetTopAffiliate> {
     payload.file = file;
     return await this.widgetTopAffiliateService.updateReward(id, payload);
   }
@@ -145,42 +151,54 @@ export class WidgetTopAffiliateController {
   @Put('/banner/:id')
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(FileInterceptor('file'))
+  @HttpCode(HttpStatus.OK)
   async updateBanner(
     @Param('id') id: number,
     @Body() payload: UpdateBannerDTO,
     @UploadedFile() file: Express.Multer.File,
-  ) {
+  ): Promise<WidgetTopAffiliate> {
     payload.file = file;
     return await this.widgetTopAffiliateService.updateBanner(id, payload);
   }
 
   @Put('/periode/:id')
+  @HttpCode(HttpStatus.OK)
   async updatePeriode(
     @Param('id') id: number,
     @Body() payload: UpdatePeriodeDTO,
-  ) {
+  ): Promise<WidgetTopAffiliate> {
     return await this.widgetTopAffiliateService.updatePeriode(id, payload);
+  }
+
+  @Put('/tnc/:id')
+  @HttpCode(HttpStatus.OK)
+  async updateTNC(
+    @Param('id') id: number,
+    @Body() payload: UpdateTNCDTO,
+  ): Promise<WidgetTopAffiliate> {
+    return await this.widgetTopAffiliateService.updateTNC(id, payload);
   }
 
   @Post('new-reward/:id')
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(FileInterceptor('file'))
+  @HttpCode(HttpStatus.OK)
   async createNewReward(
     @Param('id') id: number,
     @Body() payload: CreateNewRewardDTO,
     @UploadedFile() file: Express.Multer.File,
-  ) {
+  ): Promise<WidgetTopAffiliate> {
     payload.file = file;
     return await this.widgetTopAffiliateService.createReward(id, payload);
   }
 
   @Delete('/reward/:id')
-  // @HttpCode(HttpStatus.NO_CONTENT)
+  @HttpCode(HttpStatus.NO_CONTENT)
   async deleteReward(
     @Param('id') id: number,
     @Query('no') no: string,
     // @Request() req: any,
-  ) {
+  ): Promise<void> {
     // const season = await this.widgetTopAffiliateService.findOne({ id: id });
     // if (!season) {
     //   throw new NotFoundException();
@@ -191,12 +209,12 @@ export class WidgetTopAffiliateController {
     //   action_type: 'delete',
     //   action: `delete -> widget top affiliate -> season ${season.season}`,
     // });
-    return await this.widgetTopAffiliateService.deleteReward(id, no);
+    await this.widgetTopAffiliateService.deleteReward(id, no);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async delete(@Param('id') id: number, @Request() req: any) {
+  async delete(@Param('id') id: number, @Request() req: any): Promise<void> {
     const season = await this.widgetTopAffiliateService.findOne({ id: id });
     if (!season) {
       throw new NotFoundException();

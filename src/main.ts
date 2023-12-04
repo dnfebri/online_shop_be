@@ -20,6 +20,7 @@ import { AuthAppleModule } from './auth-socials/auth-apple/auth-apple.module';
 import { AuthGoogleModule } from './auth-socials/auth-google/auth-google.module';
 import * as basicAuth from 'express-basic-auth';
 import { AuthUserModule } from './auth/auth-user.module';
+import { json } from 'body-parser';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -48,6 +49,8 @@ async function bootstrap() {
       xPoweredBy: false,
     }),
   );
+
+  app.use(json({ limit: '5mb' }));
 
   // Swagger AUth
   if (process.env.NODE_ENV !== 'development') {
