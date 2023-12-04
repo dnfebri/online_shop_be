@@ -27,6 +27,8 @@ import { CreateNewRewardDTO } from './dto/create-new-reward.dto';
 import { UpdateRewardDTO } from './dto/update-reward.dto';
 import { UpdateBannerDTO } from './dto/update-banner.dto';
 import { UpdatePeriodeDTO } from './dto/update-periode.dto';
+import { UpdateTNCDTO } from './dto/update-tnc.dto';
+import { NullableType } from 'src/shared/types/nullable.type';
 
 @Injectable()
 export class WidgetTopAffiliateService {
@@ -50,7 +52,9 @@ export class WidgetTopAffiliateService {
     return [data, count];
   }
 
-  async findOne(condition: EntityCondition<WidgetTopAffiliate>) {
+  async findOne(
+    condition: EntityCondition<WidgetTopAffiliate>,
+  ): Promise<NullableType<WidgetTopAffiliate>> {
     try {
       return await this.topAffiliateRepository.findOne({ where: condition });
     } catch (error) {
@@ -73,7 +77,7 @@ export class WidgetTopAffiliateService {
     }
   }
 
-  async create(data: CreateWdigetTopAffiliateDTO) {
+  async create(data: CreateWdigetTopAffiliateDTO): Promise<WidgetTopAffiliate> {
     try {
       if (!data.imgs?.length) {
         throw new BadRequestException('Need image for reward');
@@ -113,7 +117,10 @@ export class WidgetTopAffiliateService {
     }
   }
 
-  async updateReward(id: number, pyaload: UpdateRewardDTO) {
+  async updateReward(
+    id: number,
+    pyaload: UpdateRewardDTO,
+  ): Promise<WidgetTopAffiliate> {
     const leaderboard = await this.findOne({ id: id });
     if (!leaderboard) throw new NotFoundException();
     if (!pyaload.index) throw new BadRequestException('index is required');
@@ -130,7 +137,10 @@ export class WidgetTopAffiliateService {
     }
   }
 
-  async createReward(id: number, reward: CreateNewRewardDTO) {
+  async createReward(
+    id: number,
+    reward: CreateNewRewardDTO,
+  ): Promise<WidgetTopAffiliate> {
     const leaderboard = await this.findOne({ id: id });
     if (!leaderboard) throw new NotFoundException();
     if (!reward.file)
@@ -148,7 +158,10 @@ export class WidgetTopAffiliateService {
     }
   }
 
-  async updateBanner(id: number, payload: UpdateBannerDTO) {
+  async updateBanner(
+    id: number,
+    payload: UpdateBannerDTO,
+  ): Promise<WidgetTopAffiliate> {
     const leaderboard = await this.findOne({ id: id });
     if (!leaderboard) throw new NotFoundException();
     if (!payload.file)
@@ -162,7 +175,10 @@ export class WidgetTopAffiliateService {
     }
   }
 
-  async updatePeriode(id: number, payload: UpdatePeriodeDTO) {
+  async updatePeriode(
+    id: number,
+    payload: UpdatePeriodeDTO,
+  ): Promise<WidgetTopAffiliate> {
     const leaderboard = await this.findOne({ id: id });
     if (!leaderboard) {
       throw new NotFoundException();
@@ -176,7 +192,24 @@ export class WidgetTopAffiliateService {
     }
   }
 
-  async update(data: UpdateWidgetTopAffiliateDTO, id: number) {
+  async updateTNC(
+    id: number,
+    payload: UpdateTNCDTO,
+  ): Promise<WidgetTopAffiliate> {
+    const leaderboard = await this.findOne({ id: id });
+    if (!leaderboard) throw new NotFoundException();
+    try {
+      leaderboard.term_and_condition = `${payload.tnc}`;
+      return await leaderboard.save();
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
+
+  async update(
+    data: UpdateWidgetTopAffiliateDTO,
+    id: number,
+  ): Promise<WidgetTopAffiliate> {
     try {
       const topAff = await this.topAffiliateRepository.findOne({
         where: { id: id },
@@ -189,7 +222,7 @@ export class WidgetTopAffiliateService {
     }
   }
 
-  async delete(id: number) {
+  async delete(id: number): Promise<void> {
     try {
       await this.topAffiliateRepository.delete(id);
     } catch (error) {
@@ -197,7 +230,7 @@ export class WidgetTopAffiliateService {
     }
   }
 
-  async deleteReward(id: number, rewardNo: string) {
+  async deleteReward(id: number, rewardNo: string): Promise<void> {
     const leaderboard = await this.findOne({ id: id });
     if (!leaderboard) throw new NotFoundException();
     if (leaderboard.reward.length <= 1)
@@ -207,7 +240,7 @@ export class WidgetTopAffiliateService {
         (reward) => reward.no !== rewardNo,
       );
       leaderboard.reward = newReward;
-      return await leaderboard.save();
+      await leaderboard.save();
     } catch (error) {
       throw new InternalServerErrorException();
     }
