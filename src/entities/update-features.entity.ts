@@ -15,7 +15,7 @@ export class UpdateFeatures extends EntityHelper {
   @Column({ type: 'datetime', precision: 6 })
   end: Date;
 
-  @Column()
+  @Column({ type: 'text' })
   messages: string;
 
   @Column(() => AuditTrail, { prefix: false })
