@@ -69,6 +69,7 @@ export class UserService {
       .leftJoinAndSelect('user.orders', 'orders')
       .leftJoinAndSelect('user.parent', 'parent')
       .where('orders.id IS NULL')
+      .andWhere('user.status = :is_active', { is_active: UserStatus.ACTIVE })
       .skip((paginationOptions.page - 1) * paginationOptions.limit)
       .take(paginationOptions.limit)
       .select([
@@ -812,6 +813,60 @@ export class UserService {
           .leftJoinAndSelect('user.membership', 'membership')
           .leftJoinAndSelect('user.orders', 'orders')
           .where('user.name like :name', { name: `%${context}%` })
+          .addSelect((subQuery: SelectQueryBuilder<any>) => {
+            return subQuery
+              .select('COUNT(subOrders.id)', 'orderCount')
+              .from('order', 'subOrders')
+              .where('subOrders.user_id = user.id')
+              .andWhere(`subOrders.status NOT IN (:...statusOrder)`, {
+                statusOrder: [
+                  OrderStatus.CANCELED,
+                  OrderStatus.COMPLAINT,
+                  OrderStatus.NEW,
+                  OrderStatus.PENDING,
+                ],
+              })
+              .groupBy('subOrders.user_id');
+          }, 'orderCount')
+          .orderBy('orderCount', sort.sort)
+          .skip((paginationOptions.page - 1) * paginationOptions.limit)
+          .take(paginationOptions.limit)
+          .getManyAndCount();
+        if (!data) throw new NotFoundException();
+        return [data, count];
+      } else throw new InternalServerErrorException();
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
+  async fillterUserByReferral(
+    paginationOptions: IPaginationOptions,
+    context: string,
+    sort: IShortOptions,
+  ): Promise<[User[], number]> {
+    try {
+      if (sort.orderBy != 'order') {
+        const [data, count] = await this.userRepository
+          .createQueryBuilder('user')
+          .leftJoinAndSelect('user.membership', 'membership')
+          .leftJoinAndSelect('user.orders', 'orders')
+          .where('user.referral_code like :referral', {
+            referral: `%${context}%`,
+          })
+          .orderBy(`user.${sort.orderBy}`, sort.sort)
+          .skip((paginationOptions.page - 1) * paginationOptions.limit)
+          .take(paginationOptions.limit)
+          .getManyAndCount();
+        if (!data) throw new NotFoundException();
+        return [data, count];
+      } else if (sort.orderBy == 'order') {
+        const [data, count] = await this.userRepository
+          .createQueryBuilder('user')
+          .leftJoinAndSelect('user.membership', 'membership')
+          .leftJoinAndSelect('user.orders', 'orders')
+          .where('user.referral_code like :referral', {
+            referral: `%${context}%`,
+          })
           .addSelect((subQuery: SelectQueryBuilder<any>) => {
             return subQuery
               .select('COUNT(subOrders.id)', 'orderCount')

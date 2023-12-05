@@ -410,6 +410,33 @@ export class UserController {
     groups: ['admin', 'user'],
   })
   @HttpCode(HttpStatus.OK)
+  @Get('/search-referral/:referral')
+  @ApiQuery({ name: 'page', required: true, example: 1 })
+  @ApiQuery({ name: 'limit', required: true, example: 10 })
+  @ApiQuery({ name: 'orderBy', required: true, example: 'balance' })
+  @ApiQuery({ name: 'sort', required: true, example: 'DESC' })
+  async fillterByReferral(
+    @Param('referral') referral: string,
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
+    @Query('sort') sort: 'ASC' | 'DESC' | undefined,
+    @Query('orderBy') orderBy: string,
+  ): Promise<PaginationResultType<User>> {
+    if (limit > 50) {
+      limit = 50;
+    }
+    const [data, count] = await this.userService.fillterUserByReferral(
+      { page, limit },
+      referral,
+      { sort, orderBy },
+    );
+    return customPagination(data, count, { limit, page });
+  }
+
+  @SerializeOptions({
+    groups: ['admin', 'user'],
+  })
+  @HttpCode(HttpStatus.OK)
   @Get('/search-phone/:phone')
   @ApiQuery({ name: 'page', required: true, example: 1 })
   @ApiQuery({ name: 'limit', required: true, example: 10 })
