@@ -170,7 +170,12 @@ export class CheckoutService {
           obj['courier_hash'] = hash;
         });
       });
-      const objFil = obj.filter((item) => item.logistic.code !== 'RBS');
+      const objFil = obj.filter(
+        (item) =>
+          item.logistic.code !== 'RBS' &&
+          item.logistic.code !== 'JNT' &&
+          item.logistic.code !== 'NIN',
+      );
 
       return objFil;
     } else {
