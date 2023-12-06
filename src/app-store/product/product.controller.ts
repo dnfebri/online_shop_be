@@ -20,7 +20,7 @@ export class ProductController {
   async findFiltered(
     @Query() filter: FilterProductDto,
   ): Promise<PaginationResultType<Product>> {
-    const [data, total] = await this.productService.findFiltered(filter);
+    const [data, total] = await this.productService.findFilteredV2(filter);
 
     const page = filter.page ? Number(filter.page) : 1;
     const limit = filter.limit ? Number(filter.limit) : 10;
