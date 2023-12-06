@@ -140,7 +140,7 @@ export class OrderService {
   }
 
   async checkNewOrder(auth: User) {
-    const query = `SELECT COUNT(*) as order_total FROM ${this.db}.order WHERE order.user_id = '${auth.id}'`;
+    const query = `SELECT COUNT(*) as order_total FROM ${this.db}.order WHERE order.user_id = '${auth.id}' AND order.status NOT IN('${OrderStatus.NEW}','${OrderStatus.PENDING}','${OrderStatus.COMPLAINT}','${OrderStatus.CANCELED}')`;
     return this.orderRepository.query(query);
   }
 
