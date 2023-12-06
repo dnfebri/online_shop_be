@@ -343,6 +343,7 @@ export class WidgetTopAffiliateService {
         start: true,
         end: true,
         banner: true,
+        term_and_condition: true,
       },
       where: {
         start: LessThanOrEqual(new Date()),

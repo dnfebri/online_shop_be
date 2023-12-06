@@ -81,7 +81,9 @@ export class AdminService {
     }
     admin.name = payload.name;
     admin.email = payload.email;
-    if (payload.password) admin.password = payload.password;
+    if (payload.password) {
+      admin.password = payload.password;
+    }
     return await admin.save();
   }
 
