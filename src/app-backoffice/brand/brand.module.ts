@@ -9,5 +9,6 @@ import { ProductsModule } from '../product/products.module';
   imports: [TypeOrmModule.forFeature([Brand]), ProductsModule],
   controllers: [BrandController],
   providers: [BrandService],
+  exports: [BrandService],
 })
 export class BrandModule {}

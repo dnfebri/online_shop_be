@@ -108,14 +108,6 @@ export class ProductService {
       });
     }
 
-    // const reward: { [key: string]: number } = {
-    //   lvl1: payload.reward[0],
-    //   lvl2: payload.reward[1],
-    //   lvl3: payload.reward[2],
-    //   lvl4: payload.reward[3],
-    //   lvl5: payload.reward[4],
-    // };
-
     return await this.productRepository.save(
       this.productRepository.create({
         ...payload,
