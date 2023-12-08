@@ -209,6 +209,11 @@ export class ProductBundlingService {
     const brand = await this.brandService.findOne({
       id: +payload.brand_id,
     });
+    if (!brand) {
+      throw new ErrorException({
+        message: 'Cant Not Brand',
+      });
+    }
 
     const payloadBundling = payload.bundling.toString().split(',');
 
@@ -234,8 +239,6 @@ export class ProductBundlingService {
       await queryRunner.rollbackTransaction();
       throw new NotFoundException('Parent Product Not Found');
     }
-
-    console.log(payload);
 
     try {
       // Reduce Parent Product Stock
