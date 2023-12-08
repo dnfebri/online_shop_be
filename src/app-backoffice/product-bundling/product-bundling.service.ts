@@ -109,11 +109,14 @@ export class ProductBundlingService {
     });
 
     const bundling = payload.bundling.toString().split(',');
-    const countPayloadBundling = await this.productRepository.count({
+    const findPayloadBundling = await this.productRepository.find({
       where: { id: In(bundling), bundling: IsNull() },
     });
-    if (countPayloadBundling !== bundling.length) {
+    if (findPayloadBundling.length !== bundling.length) {
       throw new NotFoundException('Parent Product Not Found');
+    }
+    if (findPayloadBundling.some((data) => data.stock - payload.stock < 0)) {
+      throw new BadRequestException('Stock Product Parent Not Enough');
     }
 
     const queryRunner = this.dataSource.createQueryRunner();
@@ -122,7 +125,7 @@ export class ProductBundlingService {
 
     try {
       // Reduce Parent Product Stock
-      bundling.map(async (idx: string) => {
+      bundling.forEach(async (idx: string) => {
         const product = await queryRunner.manager.findOneOrFail(Product, {
           where: { id: +idx },
         });
@@ -232,12 +235,14 @@ export class ProductBundlingService {
     await queryRunner.connect();
     await queryRunner.startTransaction();
 
-    const countPayloadBundling = await this.productRepository.count({
-      where: { id: In(payloadBundling) },
+    const findPayloadBundling = await this.productRepository.find({
+      where: { id: In(payloadBundling), bundling: IsNull() },
     });
-    if (countPayloadBundling !== payloadBundling.length) {
-      await queryRunner.rollbackTransaction();
+    if (findPayloadBundling.length !== payloadBundling.length) {
       throw new NotFoundException('Parent Product Not Found');
+    }
+    if (findPayloadBundling.some((data) => data.stock - payload.stock < 0)) {
+      throw new BadRequestException('Stock Product Parent Not Enough');
     }
 
     try {
