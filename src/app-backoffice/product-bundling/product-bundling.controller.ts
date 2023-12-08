@@ -1,8 +1,11 @@
 import {
   Controller,
   UseGuards,
+  Request,
   Get,
   Post,
+  Put,
+  Delete,
   Param,
   SerializeOptions,
   HttpCode,
@@ -24,6 +27,8 @@ import { PaginationResultType } from 'src/shared/types/pagination-result.type';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { IsNull, Not } from 'typeorm';
+import { UpdateProductBundlingDto } from './dto/update-bundling.dto';
+import { AdminLogService } from '../admin-log/admin-log.service';
 
 @ApiTags('Products Bundling')
 @ApiBearerAuth()
@@ -34,7 +39,10 @@ import { IsNull, Not } from 'typeorm';
 })
 @Controller('product-bundling')
 export class ProductBundlingController {
-  constructor(private productBundlingService: ProductBundlingService) {}
+  constructor(
+    private productBundlingService: ProductBundlingService,
+    private adminLogService: AdminLogService,
+  ) {}
 
   @SerializeOptions({
     groups: ['admin'],
@@ -100,5 +108,31 @@ export class ProductBundlingController {
       id,
       bundling: Not(IsNull()),
     });
+  }
+
+  @SerializeOptions({
+    groups: ['admin'],
+  })
+  @HttpCode(HttpStatus.OK)
+  @Put(':id')
+  async update(
+    @Body() data: UpdateProductBundlingDto,
+    @Param('id') id: number,
+  ): Promise<Product> {
+    const result = await this.productBundlingService.update(data, id);
+    return result;
+  }
+
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Delete(':id')
+  async remove(@Param('id') id: number, @Request() req: any) {
+    const product = await this.productBundlingService.findById({ id });
+    await this.adminLogService.createLog({
+      name: req.user.name,
+      role: req.user.role.name,
+      action_type: 'delete',
+      action: `delete -> product -> ${product.name}`,
+    });
+    return await this.productBundlingService.remove(product.id);
   }
 }

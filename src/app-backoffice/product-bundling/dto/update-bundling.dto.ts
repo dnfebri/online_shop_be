@@ -5,7 +5,7 @@ import { IsNotEmpty, IsNumber, IsOptional, Min } from 'class-validator';
 export class UpdateProductBundlingDto {
   @ApiProperty({ example: 1, required: true })
   @IsNotEmpty()
-  category_id?: number;
+  category_id: number;
 
   @ApiProperty({ example: 1, required: true })
   @IsNotEmpty()
@@ -15,13 +15,13 @@ export class UpdateProductBundlingDto {
   @IsNotEmpty()
   sub_sub_category_id: number;
 
+  @ApiProperty({ example: 'Bundling Carburator Cleaner', required: true })
+  @IsNotEmpty()
+  name: string;
+
   @ApiProperty({ example: 1, required: true })
   @IsNotEmpty()
   brand_id: number;
-
-  @ApiProperty({ example: 'Bundling Petrol +', required: true })
-  @IsNotEmpty()
-  name: string;
 
   @ApiProperty({
     example: 'MG-UP-001',
@@ -107,7 +107,7 @@ export class UpdateProductBundlingDto {
   reward: string[];
 
   @ApiProperty({
-    example: ['8', '9', '21'],
+    example: ['8', '9', '10'],
     required: true,
   })
   @IsNotEmpty()

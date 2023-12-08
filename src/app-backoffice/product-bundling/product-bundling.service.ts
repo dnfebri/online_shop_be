@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Product } from 'src/entities/product.entity';
-import { DataSource, IsNull, Not, Repository } from 'typeorm';
+import { DataSource, In, IsNull, Not, Repository } from 'typeorm';
 import { CreateProductBundlingDto } from './dto/create-product-bundling.dto';
 import { CategoriesService } from '../categories/categories.service';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
@@ -16,8 +16,8 @@ import { FileService } from 'src/core/file/file.service';
 import { ProductService } from '../product/products.service';
 import { BrandService } from '../brand/brand.service';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
-import { UpdateProductBundlingDto } from './dto/update-bundling.dto';
 import { ErrorException } from 'src/shared/exceptions/error.exception';
+import { UpdateProductBundlingDto } from './dto/update-bundling.dto';
 
 @Injectable()
 export class ProductBundlingService {
@@ -109,23 +109,11 @@ export class ProductBundlingService {
     });
 
     const bundling = payload.bundling.toString().split(',');
-    const promisesProductId = bundling.map(async (idx) => {
-      try {
-        const product = await this.productService.findOne({ id: +idx });
-        if (product.stock - payload.stock < 0) {
-          return product.stock - payload.stock;
-        }
-        return product;
-      } catch (error) {
-        return false;
-      }
+    const countPayloadBundling = await this.productRepository.count({
+      where: { id: In(bundling), bundling: IsNull() },
     });
-    const resultProduct = await Promise.all(promisesProductId);
-    if (resultProduct.includes(false)) {
-      throw new BadRequestException('Parent Product Not Found');
-    }
-    if (resultProduct.some((data) => typeof data === 'number' && data < 0)) {
-      throw new BadRequestException('Stock Product Parent Not Enough');
+    if (countPayloadBundling !== bundling.length) {
+      throw new NotFoundException('Parent Product Not Found');
     }
 
     const queryRunner = this.dataSource.createQueryRunner();
@@ -134,9 +122,9 @@ export class ProductBundlingService {
 
     try {
       // Reduce Parent Product Stock
-      resultProduct.map(async (p: Product) => {
+      bundling.map(async (idx: string) => {
         const product = await queryRunner.manager.findOneOrFail(Product, {
-          where: { id: p.id },
+          where: { id: +idx },
         });
 
         product.stock -= payload.stock;
@@ -212,5 +200,141 @@ export class ProductBundlingService {
       throw new NotFoundException('cant find product');
     }
     return product;
+  }
+
+  async update(
+    payload: UpdateProductBundlingDto,
+    id: number,
+  ): Promise<Product> {
+    const brand = await this.brandService.findOne({
+      id: +payload.brand_id,
+    });
+
+    const payloadBundling = payload.bundling.toString().split(',');
+
+    const product = await this.productRepository.findOne({
+      where: { id, bundling: Not(IsNull()) },
+    });
+    if (!product) {
+      throw new ErrorException({
+        message: 'Cant Not Product Bundling',
+      });
+    }
+
+    const productStockReturn = product.stock;
+    const productBundlingReturn = product.bundling ?? [];
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    const countPayloadBundling = await this.productRepository.count({
+      where: { id: In(payloadBundling) },
+    });
+    if (countPayloadBundling !== payloadBundling.length) {
+      await queryRunner.rollbackTransaction();
+      throw new NotFoundException('Parent Product Not Found');
+    }
+
+    console.log(payload);
+
+    try {
+      // Reduce Parent Product Stock
+      payloadBundling.map(async (idx: string) => {
+        const productReduce = await queryRunner.manager.findOneOrFail(Product, {
+          where: { id: +idx },
+        });
+
+        productReduce.stock -= payload.stock;
+        if (productReduce.stock < 0) {
+          await queryRunner.rollbackTransaction();
+          throw new ErrorException({
+            message: 'Stock Product Parent Not Enough',
+          });
+        }
+        await queryRunner.manager.update(
+          Product,
+          { id: productReduce.id },
+          { stock: productReduce.stock },
+        );
+      });
+
+      Object.assign(product, {
+        name: payload.name,
+        sku: payload.sku,
+        description: payload.description,
+        stock: payload.stock,
+        weight: payload.weight,
+        price: payload.price,
+        height: payload.height,
+        length: payload.length,
+        is_active: payload.is_active,
+        brand: brand?.id,
+        bundling: payloadBundling,
+      });
+
+      if (payload.category_id) {
+        product.category = await this.categoryService.findOne({
+          id: payload.category_id,
+        });
+      }
+      if (payload.sub_category_id) {
+        product.sub_category = await this.subCategoryService.findOne({
+          id: payload.sub_category_id,
+        });
+      }
+      if (payload.sub_sub_category_id) {
+        product.sub_sub_category = await this.subSubCategoryService.findOne({
+          id: payload.sub_sub_category_id,
+        });
+      }
+      const newReward = payload.reward.map((data, i) => ({
+        [`lvl${i + 1}`]: data,
+      }));
+      if (payload.reward) {
+        product.reward = Object.assign(product.reward, ...newReward);
+      }
+
+      await queryRunner.manager.update(Product, product.id, {
+        ...product,
+        __typename: undefined,
+      });
+
+      await queryRunner.commitTransaction();
+
+      // Return stock product Parent
+      await queryRunner.startTransaction();
+      productBundlingReturn.map(async (idx) => {
+        const productReturn = await queryRunner.manager.findOneOrFail(Product, {
+          where: { id: +idx },
+        });
+
+        productReturn.stock += productStockReturn;
+        await queryRunner.manager.update(
+          Product,
+          { id: productReturn.id },
+          { stock: productReturn.stock },
+        );
+      });
+      await queryRunner.commitTransaction();
+      return product;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      console.error('Update Product-Bundling:', error);
+      throw new InternalServerErrorException('Update Bundling Product error');
+    } finally {
+      await queryRunner.release();
+    }
+  }
+
+  async remove(id: number): Promise<void> {
+    const product = await this.productRepository.findOne({
+      where: { id, bundling: Not(IsNull()) },
+    });
+    if (!product) {
+      throw new ErrorException({
+        message: 'Cant Not Product Bundling',
+      });
+    }
+    await product.remove();
   }
 }

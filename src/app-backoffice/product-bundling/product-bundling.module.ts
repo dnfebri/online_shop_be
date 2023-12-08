@@ -8,6 +8,7 @@ import { SubCategoryModule } from '../sub-category/sub-category.module';
 import { SubSubCategoryModule } from '../sub-sub-category/sub-sub-category.module';
 import { ProductsModule } from '../product/products.module';
 import { BrandModule } from '../brand/brand.module';
+import { AdminLogModule } from '../admin-log/admin-log.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { BrandModule } from '../brand/brand.module';
     ProductsModule,
     SubSubCategoryModule,
     BrandModule,
+    AdminLogModule,
     TypeOrmModule.forFeature([Product]),
   ],
   controllers: [ProductBundlingController],
