@@ -188,7 +188,7 @@ export class ProductService {
           ? 'p.price ASC'
           : filter.ob == 3
           ? 'p.price DESC'
-          : 'p.id ASC'
+          : 'p.id DESC'
       }
       LIMIT ${limit} OFFSET ${(page - 1) * limit};
     `);
