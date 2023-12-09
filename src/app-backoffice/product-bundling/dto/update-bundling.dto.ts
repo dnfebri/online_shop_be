@@ -24,6 +24,12 @@ export class UpdateProductBundlingDto {
   brand_id: number;
 
   @ApiProperty({
+    required: false,
+  })
+  @IsOptional()
+  imgs?: string[];
+
+  @ApiProperty({
     example: 'MG-UP-001',
     required: false,
   })
