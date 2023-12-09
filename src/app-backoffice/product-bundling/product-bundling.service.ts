@@ -355,12 +355,13 @@ export class ProductBundlingService {
       });
     }
 
+    const productBundlingReturn = product.bundling ?? [];
+
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
-    await queryRunner.startTransaction();
     // Return stock product Parent
     await queryRunner.startTransaction();
-    product.bundling?.map(async (idx) => {
+    productBundlingReturn.map(async (idx) => {
       const productReturn = await queryRunner.manager.findOneOrFail(Product, {
         where: { id: +idx },
       });

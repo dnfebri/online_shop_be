@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { CreateProductDto } from './dto/create-product.dto';
@@ -38,6 +38,7 @@ export class ProductService {
     paginationOptions: IPaginationOptions,
   ): Promise<[Product[], number]> {
     const [data, count] = await this.productRepository.findAndCount({
+      where: { bundling: IsNull() },
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
       order: { id: 'DESC' },
