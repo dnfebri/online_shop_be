@@ -343,6 +343,25 @@ export class ProductBundlingService {
         message: 'Cant Not Product Bundling',
       });
     }
+
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    // Return stock product Parent
+    await queryRunner.startTransaction();
+    product.bundling?.map(async (idx) => {
+      const productReturn = await queryRunner.manager.findOneOrFail(Product, {
+        where: { id: +idx },
+      });
+
+      productReturn.stock += product.stock;
+      await queryRunner.manager.update(
+        Product,
+        { id: productReturn.id },
+        { stock: productReturn.stock },
+      );
+    });
+    await queryRunner.commitTransaction();
     await product.remove();
   }
 }
