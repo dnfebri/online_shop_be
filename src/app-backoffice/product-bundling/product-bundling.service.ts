@@ -235,30 +235,56 @@ export class ProductBundlingService {
     await queryRunner.connect();
     await queryRunner.startTransaction();
 
-    const findPayloadBundling = await this.productRepository.find({
+    const parentProducts = await this.productRepository.find({
       where: { id: In(payloadBundling), bundling: IsNull() },
     });
-    if (findPayloadBundling.length !== payloadBundling.length) {
-      throw new NotFoundException('Parent Product Not Found');
+    if (parentProducts.length !== payloadBundling.length) {
+      throw new ErrorException({
+        message: 'Parent Product Not Found',
+      });
     }
-    if (findPayloadBundling.some((data) => data.stock - payload.stock < 0)) {
-      throw new BadRequestException('Stock Product Parent Not Enough');
-    }
+    parentProducts.forEach((item) => {
+      if (productBundlingReturn.includes(item.id.toString())) {
+        item.stock += product.stock;
+      }
+      if (item.stock - payload.stock < 0) {
+        throw new ErrorException({
+          message: 'Stock Product Parent Not Enough',
+        });
+      }
+    });
 
     try {
+      productBundlingReturn.map(async (idx) => {
+        if (!payloadBundling.includes(idx)) {
+          const productReturn = await queryRunner.manager.findOneOrFail(
+            Product,
+            {
+              where: { id: +idx },
+            },
+          );
+
+          productReturn.stock += productStockReturn;
+          await queryRunner.manager.update(
+            Product,
+            { id: productReturn.id },
+            { stock: productReturn.stock },
+          );
+        }
+      });
+
       // Reduce Parent Product Stock
       payloadBundling.map(async (idx: string) => {
         const productReduce = await queryRunner.manager.findOneOrFail(Product, {
           where: { id: +idx },
         });
 
-        productReduce.stock -= payload.stock;
-        if (productReduce.stock < 0) {
-          await queryRunner.rollbackTransaction();
-          throw new ErrorException({
-            message: 'Stock Product Parent Not Enough',
-          });
+        // condition Return stock product Parent
+        if (productBundlingReturn.includes(productReduce.id.toString())) {
+          productReduce.stock += productStockReturn;
         }
+
+        productReduce.stock -= payload.stock;
         await queryRunner.manager.update(
           Product,
           { id: productReduce.id },
@@ -309,21 +335,6 @@ export class ProductBundlingService {
 
       await queryRunner.commitTransaction();
 
-      // Return stock product Parent
-      await queryRunner.startTransaction();
-      productBundlingReturn.map(async (idx) => {
-        const productReturn = await queryRunner.manager.findOneOrFail(Product, {
-          where: { id: +idx },
-        });
-
-        productReturn.stock += productStockReturn;
-        await queryRunner.manager.update(
-          Product,
-          { id: productReturn.id },
-          { stock: productReturn.stock },
-        );
-      });
-      await queryRunner.commitTransaction();
       return product;
     } catch (error) {
       await queryRunner.rollbackTransaction();
