@@ -16,7 +16,7 @@ import {
 } from 'typeorm';
 import { CreateWdigetTopAffiliateDTO } from './dto/create-widget-top-affiliate.dto';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
-import { SocketService } from 'src/socket/socket.service';
+// import { SocketService } from 'src/socket/socket.service';
 import { User } from 'src/entities/user.entity';
 import { UpdateWidgetTopAffiliateDTO } from './dto/update-widget-top-affiliate.dto';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
@@ -37,7 +37,7 @@ export class WidgetTopAffiliateService {
     @InjectRepository(WidgetTopAffiliate)
     private topAffiliateRepository: Repository<WidgetTopAffiliate>,
     private readonly entityManager: EntityManager,
-    private readonly socketGateway: SocketService,
+    // private readonly socketGateway: SocketService,
     private readonly fileService: FileService,
   ) {}
 
@@ -281,7 +281,12 @@ export class WidgetTopAffiliateService {
        JOIN order_item ON reward.order_item_id = order_item.id
        JOIN ${process.env.DATABASE_NAME}.order ON order_item.order_id = ${process.env.DATABASE_NAME}.order.id
       CROSS JOIN ${this.db}.widget_top_affiliate w
-      WHERE reward.status NOT IN('${RewardStatus.CANCELED}') AND reward.created_at >= w.start AND reward.created_at <= w.end AND ${process.env.DATABASE_NAME}.order.status NOT IN('${OrderStatus.PENDING}', '${OrderStatus.NEW}')
+      WHERE reward.status NOT IN('${RewardStatus.CANCELED}')
+       AND reward.level <= w.margin_level_comition
+       AND reward.created_at >= w.start
+       AND reward.created_at <= w.end
+       AND ${process.env.DATABASE_NAME}.order.status 
+       NOT IN('${OrderStatus.PENDING}', '${OrderStatus.NEW}')
       GROUP BY user.id
       ORDER BY omset DESC;
     `);
@@ -343,6 +348,7 @@ export class WidgetTopAffiliateService {
         start: true,
         end: true,
         banner: true,
+        term_and_condition: true,
       },
       where: {
         start: LessThanOrEqual(new Date()),
@@ -363,14 +369,5 @@ export class WidgetTopAffiliateService {
 
       return await limitedData;
     } catch (error) {}
-  }
-
-  async updateSocketAffiliateData() {
-    return await this.sumRankAffiliate();
-    // await this.updateTopAffiliate(rank_affiliate, thisPeriode, queryRunner);
-    // const top_ten = await this.getTopTenAffiliate(rank_affiliate);
-    // this.socketGateway.server.emit('NewTopAffiliate', {
-    //   data: top_ten,
-    // });
   }
 }

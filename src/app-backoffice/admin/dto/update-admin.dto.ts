@@ -13,7 +13,7 @@ export class UpdateAdminDto {
 
   @ApiProperty({ example: 'secret' })
   @IsOptional()
-  password: string;
+  password?: string;
 
   @ApiProperty({ example: 1 })
   @IsOptional()
