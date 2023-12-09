@@ -128,4 +128,102 @@ export class ProductService {
 
     return [data, count];
   }
+
+  async findFilteredV2(
+    filter: Partial<FilterProductDto>,
+  ): Promise<[Product[], number]> {
+    const page = filter.page ?? 1;
+    const limit = filter.limit ?? 10;
+
+    const data = await this.productRepository.query(`
+      SELECT p.id, p.name, p.slug, p.imgs, p.price, p.stock,
+      CASE WHEN f.id IS NOT NULL THEN
+      JSON_ARRAY(
+        JSON_OBJECT(
+          'id', f.id,
+          'start', f.start,
+          'end', f.end,
+          'price', f.price,
+          'discount', f.discount,
+          'margin_stock', f.margin_stock,
+          'discount_price', f.discount_price
+        )
+      ) ELSE JSON_ARRAY() 
+      END as flash_sale,
+      sold_amount
+      FROM product p
+      LEFT JOIN (
+        SELECT product_id, SUM(qty) AS sold_amount
+        FROM order_item
+        GROUP BY product_id
+      ) AS oi
+      ON p.id = oi.product_id
+      LEFT JOIN (
+        SELECT * FROM flash_sale
+        WHERE flash_sale.start < now()  
+        AND flash_sale.end > now() 
+        AND flash_sale.margin_stock > 0
+      ) f ON p.id = f.product_id
+      WHERE p.is_active = 1
+      ${
+        filter.search
+          ? 'AND p.name LIKE "%' + filter.search.toString() + '%"'
+          : ''
+      }
+      ${filter.category_id ? 'AND p.category_id = ' + filter.category_id : ''}
+      ${
+        filter.sub_category_id
+          ? 'AND p.sub_category_id = ' + filter.sub_category_id
+          : ''
+      }
+      ${
+        filter.sub_sub_category_id
+          ? 'AND p.sub_sub_category_id = ' + filter.sub_sub_category_id
+          : ''
+      }
+      ${filter.pmin ? 'AND p.price >= ' + filter.pmin : ''}
+      ${filter.pmax ? 'AND p.price <= ' + filter.pmax : ''}
+      ORDER BY ${
+        filter.ob == 2
+          ? 'p.price ASC'
+          : filter.ob == 3
+          ? 'p.price DESC'
+          : 'p.id DESC'
+      }
+      LIMIT ${limit} OFFSET ${(page - 1) * limit};
+    `);
+
+    const count = await this.productRepository.query(`
+      SELECT COUNT(*) AS 'count'
+      FROM product p
+      WHERE p.is_active = 1
+      ${
+        filter.search
+          ? 'AND p.name LIKE "%' + filter.search.toString() + '%"'
+          : ''
+      }
+      ${filter.category_id ? 'AND p.category_id = ' + filter.category_id : ''}
+      ${
+        filter.sub_category_id
+          ? 'AND p.sub_category_id = ' + filter.sub_category_id
+          : ''
+      }
+      ${
+        filter.sub_sub_category_id
+          ? 'AND p.sub_sub_category_id = ' + filter.sub_sub_category_id
+          : ''
+      }
+      ${filter.pmin ? 'AND p.price >= ' + filter.pmin : ''}
+      ${filter.pmax ? 'AND p.price <= ' + filter.pmax : ''}
+      ORDER BY ${
+        filter.ob == 2
+          ? 'p.price ASC'
+          : filter.ob == 3
+          ? 'p.price DESC'
+          : 'p.id ASC'
+      };
+    `);
+
+    return [data, +count[0].count];
+  }
 }

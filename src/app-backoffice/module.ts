@@ -24,6 +24,7 @@ import { WidgetTopAffiliateModule } from './widget-top-affiliate/widget-top-affi
 import { SliderBannerModule } from './slider-banner/slider-banner.module';
 import { UpdateFeaturesModule } from './update-features/update-features.module';
 import { BrandModule } from './brand/brand.module';
+import { ProductBundlingModule } from './product-bundling/product-bundling.module';
 
 export const BackofficeModules = [
   AuthAdminModule,
@@ -32,6 +33,7 @@ export const BackofficeModules = [
   PaymentsModule,
   CategoriesModule,
   ProductsModule,
+  ProductBundlingModule,
   ProductVariantsModule,
   OrdersModule,
   RoleModule,

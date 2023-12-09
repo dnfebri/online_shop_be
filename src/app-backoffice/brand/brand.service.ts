@@ -25,7 +25,11 @@ export class BrandService {
   async findOne(
     condition: EntityCondition<Brand>,
   ): Promise<NullableType<Brand>> {
-    return await this.brandRepository.findOne({ where: condition });
+    const brand = await this.brandRepository.findOne({ where: condition });
+    if (!brand) {
+      throw new NotFoundException('Cant find Brand');
+    }
+    return brand;
   }
 
   async update(id: number, payload: UpdateBrandDto): Promise<Brand> {
@@ -36,7 +40,9 @@ export class BrandService {
   }
 
   async getAllBrand(): Promise<Brand[]> {
-    return await this.brandRepository.find();
+    return await this.brandRepository.find({
+      select: { id: true, name: true },
+    });
   }
 
   async getRewardByBrand(brand_id: number) {
