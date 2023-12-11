@@ -144,9 +144,9 @@ export class UserController {
     @Query('sort') sort: 'ASC' | 'DESC' | undefined,
     @Query('orderBy') orderBy: string,
   ): Promise<PaginationResultType<User> & { total_membership: number }> {
-    if (limit > 50) {
-      limit = 50;
-    }
+    // if (limit > 50) {
+    //   limit = 50;
+    // }
 
     const [data, count] = await this.userService.findMembershipWithPagination(
       {
