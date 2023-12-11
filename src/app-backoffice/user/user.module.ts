@@ -15,5 +15,6 @@ import { Order } from 'src/entities/order.entity';
   ],
   controllers: [UserController],
   providers: [UserService],
+  exports: [UserService],
 })
 export class UserBackofficeModule {}
