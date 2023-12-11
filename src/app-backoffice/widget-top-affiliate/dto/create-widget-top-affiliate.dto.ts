@@ -15,6 +15,10 @@ export class CreateWdigetTopAffiliateDTO {
   @IsNotEmpty()
   season: number;
 
+  @ApiProperty()
+  @IsNotEmpty()
+  margin_level_comition: number;
+
   @ApiProperty({
     type: 'array',
     items: {

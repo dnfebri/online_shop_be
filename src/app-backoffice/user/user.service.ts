@@ -36,8 +36,8 @@ export class UserService {
   async findOrderUserWithPagination(
     paginationOptions: IPaginationOptions,
     id: string,
-  ): Promise<Order[]> {
-    const orderUser = await this.orderRepository.find({
+  ): Promise<[Order[], number]> {
+    const [data, count] = await this.orderRepository.findAndCount({
       where: { user: { id: id } },
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
@@ -56,7 +56,7 @@ export class UserService {
       },
       order: { audit_trail: { created_at: 'DESC' } },
     });
-    return orderUser;
+    return [data, count];
   }
 
   async findUserWithoutOrderWithPagination(

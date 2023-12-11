@@ -8,6 +8,9 @@ export class UpdatePeriodeDTO {
   @IsNotEmpty()
   season: string;
 
+  @IsNotEmpty()
+  margin_level_comition: string;
+
   @ApiProperty()
   @IsNotEmpty()
   start: Date;

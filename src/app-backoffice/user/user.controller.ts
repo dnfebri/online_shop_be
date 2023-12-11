@@ -117,21 +117,19 @@ export class UserController {
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
     @Param('id') id: string,
-  ): Promise<InfinityPaginationResultType<Order>> {
+  ): Promise<PaginationResultType<Order>> {
     if (limit > 50) {
       limit = 50;
     }
 
-    return infinityPagination(
-      await this.userService.findOrderUserWithPagination(
-        {
-          page,
-          limit,
-        },
-        id,
-      ),
-      { page, limit },
+    const [data, count] = await this.userService.findOrderUserWithPagination(
+      {
+        page,
+        limit,
+      },
+      id,
     );
+    return customPagination(data, count, { page, limit });
   }
 
   @Get('/membership')

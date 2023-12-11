@@ -68,6 +68,7 @@ export class MembershipController {
       },
       reward: affiliate_rank.reward,
       top_ten: top_ten,
+      term_and_condition: affiliate_rank.term_and_condition,
       my_rank: {
         rank: my_rank.rank,
         omset: my_rank.omset,

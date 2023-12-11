@@ -31,7 +31,7 @@ export class UpdateProductBundlingDto {
   sku: string;
 
   @ApiProperty({
-    example: 'carburator-cleaner',
+    example: 'Petrol plus Bundling Update',
     required: false,
   })
   @IsOptional()

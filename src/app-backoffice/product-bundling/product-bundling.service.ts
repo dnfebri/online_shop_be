@@ -18,6 +18,8 @@ import { BrandService } from '../brand/brand.service';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { ErrorException } from 'src/shared/exceptions/error.exception';
 import { UpdateProductBundlingDto } from './dto/update-bundling.dto';
+import { Category } from 'src/entities/category.entity';
+import { Brand } from 'src/entities/brand.entity';
 
 @Injectable()
 export class ProductBundlingService {
@@ -77,9 +79,13 @@ export class ProductBundlingService {
     return [data, count];
   }
 
-  async getAllProductForBundling(): Promise<any> {
+  async getAllProductForBundling(): Promise<{
+    product: Product[];
+    categories: Category[];
+    brand: Brand[];
+  }> {
     const product = await this.productRepository.find({
-      select: { id: true, name: true },
+      select: { id: true, name: true, stock: true },
       where: { is_active: true, bundling: IsNull() },
     });
     const brand = await this.brandService.getAllBrand();
@@ -124,12 +130,19 @@ export class ProductBundlingService {
     await queryRunner.startTransaction();
 
     try {
+      const imagePaths = await Promise.all(
+        payload.imgs.map(
+          async (file) => (await this.fileService.uploadProductImg(file)).key,
+        ),
+      );
+
       // Reduce Parent Product Stock
       bundling.forEach(async (idx: string) => {
         const product = await queryRunner.manager.findOneOrFail(Product, {
           where: { id: +idx },
         });
 
+        imagePaths.push(...product.imgs);
         product.stock -= payload.stock;
         if (product.stock < 0) {
           await queryRunner.rollbackTransaction();
@@ -143,12 +156,6 @@ export class ProductBundlingService {
           { stock: product.stock },
         );
       });
-
-      const imagePaths = await Promise.all(
-        payload.imgs.map(
-          async (file) => (await this.fileService.uploadProductImg(file)).key,
-        ),
-      );
 
       const rewardArray: string[] = String(payload.reward).split(',');
 
@@ -229,6 +236,7 @@ export class ProductBundlingService {
       });
     }
 
+    const productImg0 = [product.imgs[0]];
     const productStockReturn = product.stock;
     const productBundlingReturn = product.bundling ?? [];
     const queryRunner = this.dataSource.createQueryRunner();
@@ -247,6 +255,7 @@ export class ProductBundlingService {
       if (productBundlingReturn.includes(item.id.toString())) {
         item.stock += product.stock;
       }
+      productImg0.push(...item.imgs);
       if (item.stock - payload.stock < 0) {
         throw new ErrorException({
           message: 'Stock Product Parent Not Enough',
@@ -304,6 +313,7 @@ export class ProductBundlingService {
         is_active: payload.is_active,
         brand: brand?.id,
         bundling: payloadBundling,
+        imgs: productImg0,
       });
 
       if (payload.category_id) {

@@ -29,6 +29,8 @@ import { NullableType } from 'src/shared/types/nullable.type';
 import { IsNull, Not } from 'typeorm';
 import { UpdateProductBundlingDto } from './dto/update-bundling.dto';
 import { AdminLogService } from '../admin-log/admin-log.service';
+import { Category } from 'src/entities/category.entity';
+import { Brand } from 'src/entities/brand.entity';
 
 @ApiTags('Products Bundling')
 @ApiBearerAuth()
@@ -70,7 +72,11 @@ export class ProductBundlingController {
   })
   @Get('get-other')
   @HttpCode(HttpStatus.OK)
-  async getAllActiveProduct(): Promise<any> {
+  async getAllActiveProduct(): Promise<{
+    product: Product[];
+    categories: Category[];
+    brand: Brand[];
+  }> {
     return await this.productBundlingService.getAllProductForBundling();
   }
 

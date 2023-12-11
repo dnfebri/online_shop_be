@@ -15,6 +15,9 @@ export class WidgetTopAffiliate extends EntityHelper {
   @Column()
   season: number;
 
+  @Column({ default: 20 })
+  margin_level_comition: number;
+
   @Column('json')
   reward: any[];
 
