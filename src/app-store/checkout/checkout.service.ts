@@ -170,7 +170,12 @@ export class CheckoutService {
           obj['courier_hash'] = hash;
         });
       });
-      const objFil = obj.filter((item) => item.logistic.code !== 'RBS');
+      const objFil = obj.filter(
+        (item) =>
+          item.logistic.code !== 'RBS' &&
+          item.logistic.code !== 'JNT' &&
+          item.logistic.code !== 'NIN',
+      );
 
       return objFil;
     } else {
@@ -476,6 +481,7 @@ export class CheckoutService {
             external_id: order.invoice,
             expected_amount: order.total_amount,
             bank_code: payload.bank_code,
+            is_single_use: true,
             name: 'Magner Care',
             is_closed: true,
             expiration_date: formattedExpiredDate,

@@ -11,16 +11,24 @@ import {
   LessThanOrEqual,
   MoreThan,
   MoreThanOrEqual,
+  QueryRunner,
   Repository,
 } from 'typeorm';
-import { CreateWdigetTopAffiliateDTO } from './create-widget-top-affiliate.dto';
+import { CreateWdigetTopAffiliateDTO } from './dto/create-widget-top-affiliate.dto';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
-import { SocketService } from 'src/socket/socket.service';
+// import { SocketService } from 'src/socket/socket.service';
 import { User } from 'src/entities/user.entity';
-import { UpdateWidgetTopAffiliateDTO } from './update-widget-top-affiliate.dto';
+import { UpdateWidgetTopAffiliateDTO } from './dto/update-widget-top-affiliate.dto';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { FileService } from 'src/core/file/file.service';
-import { RewardStatus } from 'src/enums';
+import { OrderStatus, RewardStatus } from 'src/enums';
+import { ErrorException } from 'src/shared/exceptions/error.exception';
+import { CreateNewRewardDTO } from './dto/create-new-reward.dto';
+import { UpdateRewardDTO } from './dto/update-reward.dto';
+import { UpdateBannerDTO } from './dto/update-banner.dto';
+import { UpdatePeriodeDTO } from './dto/update-periode.dto';
+import { UpdateTNCDTO } from './dto/update-tnc.dto';
+import { NullableType } from 'src/shared/types/nullable.type';
 
 @Injectable()
 export class WidgetTopAffiliateService {
@@ -29,7 +37,7 @@ export class WidgetTopAffiliateService {
     @InjectRepository(WidgetTopAffiliate)
     private topAffiliateRepository: Repository<WidgetTopAffiliate>,
     private readonly entityManager: EntityManager,
-    private readonly socketGateway: SocketService,
+    // private readonly socketGateway: SocketService,
     private readonly fileService: FileService,
   ) {}
 
@@ -44,10 +52,14 @@ export class WidgetTopAffiliateService {
     return [data, count];
   }
 
-  async findOne(condition: EntityCondition<WidgetTopAffiliate>) {
+  async findOne(
+    condition: EntityCondition<WidgetTopAffiliate>,
+  ): Promise<NullableType<WidgetTopAffiliate>> {
     try {
       return await this.topAffiliateRepository.findOne({ where: condition });
-    } catch (error) {}
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
   }
 
   async getTopTenByID(id: number) {
@@ -65,7 +77,7 @@ export class WidgetTopAffiliateService {
     }
   }
 
-  async create(data: CreateWdigetTopAffiliateDTO) {
+  async create(data: CreateWdigetTopAffiliateDTO): Promise<WidgetTopAffiliate> {
     try {
       if (!data.imgs?.length) {
         throw new BadRequestException('Need image for reward');
@@ -105,7 +117,99 @@ export class WidgetTopAffiliateService {
     }
   }
 
-  async update(data: UpdateWidgetTopAffiliateDTO, id: number) {
+  async updateReward(
+    id: number,
+    pyaload: UpdateRewardDTO,
+  ): Promise<WidgetTopAffiliate> {
+    const leaderboard = await this.findOne({ id: id });
+    if (!leaderboard) throw new NotFoundException();
+    if (!pyaload.index) throw new BadRequestException('index is required');
+    try {
+      leaderboard.reward[pyaload.index] = {
+        ...pyaload,
+        img: !pyaload.file
+          ? leaderboard.reward[pyaload.index].img
+          : (await this.fileService.upload(pyaload.file)).key,
+      };
+      return leaderboard.save();
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
+
+  async createReward(
+    id: number,
+    reward: CreateNewRewardDTO,
+  ): Promise<WidgetTopAffiliate> {
+    const leaderboard = await this.findOne({ id: id });
+    if (!leaderboard) throw new NotFoundException();
+    if (!reward.file)
+      throw new ErrorException({
+        img: 'Need minimum 1 Image',
+      });
+    try {
+      const imgPath = (await this.fileService.upload(reward.file)).key;
+      delete reward.file;
+      Object.assign(reward, { img: imgPath });
+      leaderboard.reward = [...leaderboard.reward, reward];
+      return await leaderboard.save();
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
+
+  async updateBanner(
+    id: number,
+    payload: UpdateBannerDTO,
+  ): Promise<WidgetTopAffiliate> {
+    const leaderboard = await this.findOne({ id: id });
+    if (!leaderboard) throw new NotFoundException();
+    if (!payload.file)
+      throw new ErrorException({ img: 'Need minimum 1 image' });
+    try {
+      const imgPath = (await this.fileService.upload(payload.file)).key;
+      leaderboard.banner = imgPath;
+      return await leaderboard.save();
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
+
+  async updatePeriode(
+    id: number,
+    payload: UpdatePeriodeDTO,
+  ): Promise<WidgetTopAffiliate> {
+    const leaderboard = await this.findOne({ id: id });
+    if (!leaderboard) {
+      throw new NotFoundException();
+    }
+
+    try {
+      Object.assign(leaderboard, payload);
+      return await leaderboard.save();
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
+
+  async updateTNC(
+    id: number,
+    payload: UpdateTNCDTO,
+  ): Promise<WidgetTopAffiliate> {
+    const leaderboard = await this.findOne({ id: id });
+    if (!leaderboard) throw new NotFoundException();
+    try {
+      leaderboard.term_and_condition = `${payload.tnc}`;
+      return await leaderboard.save();
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
+
+  async update(
+    data: UpdateWidgetTopAffiliateDTO,
+    id: number,
+  ): Promise<WidgetTopAffiliate> {
     try {
       const topAff = await this.topAffiliateRepository.findOne({
         where: { id: id },
@@ -118,9 +222,25 @@ export class WidgetTopAffiliateService {
     }
   }
 
-  async delete(id: number) {
+  async delete(id: number): Promise<void> {
     try {
       await this.topAffiliateRepository.delete(id);
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
+
+  async deleteReward(id: number, rewardNo: string): Promise<void> {
+    const leaderboard = await this.findOne({ id: id });
+    if (!leaderboard) throw new NotFoundException();
+    if (leaderboard.reward.length <= 1)
+      throw new ErrorException({ reward: 'Need minimum 1 reward' });
+    try {
+      const newReward = leaderboard.reward.filter(
+        (reward) => reward.no !== rewardNo,
+      );
+      leaderboard.reward = newReward;
+      await leaderboard.save();
     } catch (error) {
       throw new InternalServerErrorException();
     }
@@ -139,10 +259,15 @@ export class WidgetTopAffiliateService {
     }
   }
 
-  async updateTopAffiliate(payload: any, thisPeriode: any) {
+  async updateTopAffiliate(
+    payload: any,
+    thisPeriode: any,
+    queryRunner: QueryRunner,
+  ) {
     try {
       thisPeriode.top_ten = payload;
-      return await thisPeriode.save();
+      return queryRunner.manager.save(thisPeriode);
+      // return await thisPeriode.save();
     } catch (error) {
       throw new InternalServerErrorException();
     }
@@ -153,8 +278,15 @@ export class WidgetTopAffiliateService {
       SELECT user.id, user.name, user.avatar as img, COALESCE(SUM(reward.amount), 0) AS omset 
       FROM user
       JOIN reward ON user.id = reward.user_id
+       JOIN order_item ON reward.order_item_id = order_item.id
+       JOIN ${process.env.DATABASE_NAME}.order ON order_item.order_id = ${process.env.DATABASE_NAME}.order.id
       CROSS JOIN ${this.db}.widget_top_affiliate w
-      WHERE reward.status NOT IN('${RewardStatus.CANCELED}', '${RewardStatus.NEW}') AND reward.created_at >= w.start AND reward.created_at <= w.end
+      WHERE reward.status NOT IN('${RewardStatus.CANCELED}')
+       AND reward.level <= w.margin_level_comition
+       AND reward.created_at >= w.start
+       AND reward.created_at <= w.end
+       AND ${process.env.DATABASE_NAME}.order.status 
+       NOT IN('${OrderStatus.PENDING}', '${OrderStatus.NEW}')
       GROUP BY user.id
       ORDER BY omset DESC;
     `);
@@ -216,6 +348,7 @@ export class WidgetTopAffiliateService {
         start: true,
         end: true,
         banner: true,
+        term_and_condition: true,
       },
       where: {
         start: LessThanOrEqual(new Date()),
@@ -236,14 +369,5 @@ export class WidgetTopAffiliateService {
 
       return await limitedData;
     } catch (error) {}
-  }
-
-  async updateSocketAffiliateData(thisPeriode: any) {
-    const rank_affiliate = await this.sumRankAffiliate();
-    await this.updateTopAffiliate(rank_affiliate, thisPeriode);
-    const top_ten = await this.getTopTenAffiliate(rank_affiliate);
-    this.socketGateway.server.emit('NewTopAffiliate', {
-      data: top_ten,
-    });
   }
 }

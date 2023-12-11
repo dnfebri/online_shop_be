@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { CreateProductDto } from './dto/create-product.dto';
@@ -38,6 +38,7 @@ export class ProductService {
     paginationOptions: IPaginationOptions,
   ): Promise<[Product[], number]> {
     const [data, count] = await this.productRepository.findAndCount({
+      where: { bundling: IsNull() },
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
       order: { id: 'DESC' },
@@ -108,14 +109,6 @@ export class ProductService {
       });
     }
 
-    // const reward: { [key: string]: number } = {
-    //   lvl1: payload.reward[0],
-    //   lvl2: payload.reward[1],
-    //   lvl3: payload.reward[2],
-    //   lvl4: payload.reward[3],
-    //   lvl5: payload.reward[4],
-    // };
-
     return await this.productRepository.save(
       this.productRepository.create({
         ...payload,
@@ -146,7 +139,6 @@ export class ProductService {
     // const rewardFloatArray: number[] = rewardArray.map((value: string) =>
     //   parseFloat(value),
     // );
-    console.log('payload', payload);
     const reward: { [key: string]: number } = {};
 
     payload.reward.map((data, i) => {

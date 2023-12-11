@@ -93,9 +93,9 @@ export class UserController {
     @Query('sort') sort: 'ASC' | 'DESC' | undefined,
     @Query('orderBy') orderBy: string,
   ): Promise<PaginationResultType<User>> {
-    if (limit > 50) {
-      limit = 50;
-    }
+    // if (limit > 50) {
+    //   limit = 50;
+    // }
 
     const [data, count] =
       await this.userService.findOneMonthUserWithoutOrdersWithPagination(
@@ -117,21 +117,19 @@ export class UserController {
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
     @Param('id') id: string,
-  ): Promise<InfinityPaginationResultType<Order>> {
+  ): Promise<PaginationResultType<Order>> {
     if (limit > 50) {
       limit = 50;
     }
 
-    return infinityPagination(
-      await this.userService.findOrderUserWithPagination(
-        {
-          page,
-          limit,
-        },
-        id,
-      ),
-      { page, limit },
+    const [data, count] = await this.userService.findOrderUserWithPagination(
+      {
+        page,
+        limit,
+      },
+      id,
     );
+    return customPagination(data, count, { page, limit });
   }
 
   @Get('/membership')
@@ -184,9 +182,9 @@ export class UserController {
     @Query('sort') sort: 'ASC' | 'DESC' | undefined,
     @Query('orderBy') orderBy: string,
   ): Promise<PaginationResultType<User>> {
-    if (limit > 50) {
-      limit = 50;
-    }
+    // if (limit > 50) {
+    //   limit = 50;
+    // }
 
     const [data, count] = await this.userService.findNewRegisterWithPagination(
       {
@@ -210,9 +208,9 @@ export class UserController {
     @Query('sort') sort: 'ASC' | 'DESC' | undefined,
     @Query('orderBy') orderBy: string,
   ): Promise<PaginationResultType<User>> {
-    if (limit > 50) {
-      limit = 50;
-    }
+    // if (limit > 50) {
+    //   limit = 50;
+    // }
 
     const [data, count] =
       await this.userService.findUserWithoutOrderWithPagination(
@@ -237,9 +235,9 @@ export class UserController {
     @Query('sort') sort: 'ASC' | 'DESC' | undefined,
     @Query('orderBy') orderBy: string,
   ): Promise<PaginationResultType<User>> {
-    if (limit > 50) {
-      limit = 50;
-    }
+    // if (limit > 50) {
+    //   limit = 50;
+    // }
 
     const [data, count] = await this.userService.findCustomerWithPagination(
       {
@@ -263,9 +261,9 @@ export class UserController {
     @Query('sort') sort: 'ASC' | 'DESC' | undefined,
     @Query('orderBy') orderBy: string,
   ): Promise<PaginationResultType<User>> {
-    if (limit > 50) {
-      limit = 50;
-    }
+    // if (limit > 50) {
+    //   limit = 50;
+    // }
 
     const [data, count] =
       await this.userService.findActiveCustomerWithPagination(
@@ -401,6 +399,33 @@ export class UserController {
     const [data, count] = await this.userService.fillterUserByName(
       { page, limit },
       name,
+      { sort, orderBy },
+    );
+    return customPagination(data, count, { limit, page });
+  }
+
+  @SerializeOptions({
+    groups: ['admin', 'user'],
+  })
+  @HttpCode(HttpStatus.OK)
+  @Get('/search-referral/:referral')
+  @ApiQuery({ name: 'page', required: true, example: 1 })
+  @ApiQuery({ name: 'limit', required: true, example: 10 })
+  @ApiQuery({ name: 'orderBy', required: true, example: 'balance' })
+  @ApiQuery({ name: 'sort', required: true, example: 'DESC' })
+  async fillterByReferral(
+    @Param('referral') referral: string,
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
+    @Query('sort') sort: 'ASC' | 'DESC' | undefined,
+    @Query('orderBy') orderBy: string,
+  ): Promise<PaginationResultType<User>> {
+    if (limit > 50) {
+      limit = 50;
+    }
+    const [data, count] = await this.userService.fillterUserByReferral(
+      { page, limit },
+      referral,
       { sort, orderBy },
     );
     return customPagination(data, count, { limit, page });

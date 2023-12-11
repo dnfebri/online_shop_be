@@ -24,7 +24,7 @@ import { BalanceService } from '../balance/balance.service';
 import { OrderPayment } from 'src/entities/order-payment.entity';
 import { CacheService } from 'src/core/cache/cache.service';
 import { Reward } from 'src/entities/reward.entity';
-import { WidgetTopAffiliateService } from 'src/app-backoffice/widget-top-affiliate/widget-top-affiliate.service';
+// import { WidgetTopAffiliateService } from 'src/app-backoffice/widget-top-affiliate/widget-top-affiliate.service';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
 
 @Injectable()
@@ -36,8 +36,7 @@ export class OrderService {
     private shipperService: ShipperService,
     private readonly balanceService: BalanceService,
     private cacheService: CacheService,
-    private datasource: DataSource,
-    private widgeTopAffiliateService: WidgetTopAffiliateService,
+    private datasource: DataSource, // private widgeTopAffiliateService: WidgetTopAffiliateService,
   ) {}
 
   async findAll(
@@ -141,7 +140,7 @@ export class OrderService {
   }
 
   async checkNewOrder(auth: User) {
-    const query = `SELECT COUNT(*) as order_total FROM ${this.db}.order WHERE order.user_id = '${auth.id}'`;
+    const query = `SELECT COUNT(*) as order_total FROM ${this.db}.order WHERE order.user_id = '${auth.id}' AND order.status NOT IN('${OrderStatus.NEW}','${OrderStatus.PENDING}','${OrderStatus.COMPLAINT}','${OrderStatus.CANCELED}')`;
     return this.orderRepository.query(query);
   }
 
@@ -164,12 +163,6 @@ export class OrderService {
       }
     } else if (status == OrderStatus.COMPLETED) {
       if ([OrderStatus.RECIEVED].includes(order.status)) {
-        const thisPeriode =
-          await this.widgeTopAffiliateService.findThisPeriode();
-        if (thisPeriode != null)
-          await this.widgeTopAffiliateService.updateSocketAffiliateData(
-            thisPeriode,
-          );
         return await this.updateStatus(order.id, status);
       }
     }
@@ -301,11 +294,6 @@ export class OrderService {
       const update = await queryRunner.manager.save(order);
 
       await queryRunner.commitTransaction();
-      const thisPeriode = await this.widgeTopAffiliateService.findThisPeriode();
-      if (thisPeriode != null)
-        await this.widgeTopAffiliateService.updateSocketAffiliateData(
-          thisPeriode,
-        );
 
       return update;
     } catch (error) {

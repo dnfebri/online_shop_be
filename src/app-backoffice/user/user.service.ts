@@ -42,8 +42,8 @@ export class UserService {
   async findOrderUserWithPagination(
     paginationOptions: IPaginationOptions,
     id: string,
-  ): Promise<Order[]> {
-    const orderUser = await this.orderRepository.find({
+  ): Promise<[Order[], number]> {
+    const [data, count] = await this.orderRepository.findAndCount({
       where: { user: { id: id } },
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
@@ -62,7 +62,7 @@ export class UserService {
       },
       order: { audit_trail: { created_at: 'DESC' } },
     });
-    return orderUser;
+    return [data, count];
   }
 
   async findUserWithoutOrderWithPagination(
@@ -73,10 +73,19 @@ export class UserService {
       .createQueryBuilder('user')
       .leftJoinAndSelect('user.membership', 'membership')
       .leftJoinAndSelect('user.orders', 'orders')
+      .leftJoinAndSelect('user.parent', 'parent')
       .where('orders.id IS NULL')
+      .andWhere('user.status = :is_active', { is_active: UserStatus.ACTIVE })
       .skip((paginationOptions.page - 1) * paginationOptions.limit)
       .take(paginationOptions.limit)
-      .select(['user', 'membership.status', 'orders.status', 'orders.id'])
+      .select([
+        'user',
+        'membership.status',
+        'orders.status',
+        'orders.id',
+        'parent.name',
+        'parent.phone',
+      ])
       .orderBy(`user.${sort.orderBy}`, sort.sort)
       .getManyAndCount();
     return [data, count];
@@ -90,6 +99,7 @@ export class UserService {
       .createQueryBuilder('user')
       .leftJoinAndSelect('user.orders', 'orders')
       .leftJoinAndSelect('user.membership', 'membership')
+      .leftJoinAndSelect('user.parent', 'parent')
       .innerJoin(
         (subQuery) => {
           return subQuery
@@ -103,6 +113,15 @@ export class UserService {
       .where('last_orders.last_order_date < :date', {
         date: new Date(new Date().getTime() - 30 * 24 * 60 * 60 * 1000),
       })
+      .select([
+        'user',
+        'membership.status',
+        'orders.status',
+        'orders.id',
+        'orders.amount',
+        'parent.name',
+        'parent.phone',
+      ])
       .skip((paginationOptions.page - 1) * paginationOptions.limit)
       .take(paginationOptions.limit)
       .orderBy(`user.${sort.orderBy}`, sort.sort)
@@ -262,6 +281,7 @@ export class UserService {
         relations: {
           membership: true,
           orders: true,
+          parent: true,
         },
         order: { [sort.orderBy]: sort.sort },
       });
@@ -271,6 +291,7 @@ export class UserService {
         .createQueryBuilder('user')
         .leftJoinAndSelect('user.membership', 'membership')
         .leftJoinAndSelect('user.orders', 'orders')
+        .leftJoinAndSelect('user.parent', 'parent')
         .where('user.status = :userStatus', { userStatus: UserStatus.ACTIVE })
         .andWhere('user.created_at BETWEEN :startDateTime AND :endDateTime', {
           startDateTime: startDateTime,
@@ -316,7 +337,7 @@ export class UserService {
       const [data, count] = await this.newCustomerRepository.findAndCount({
         skip: (paginationOptions.page - 1) * paginationOptions.limit,
         take: paginationOptions.limit,
-        relations: ['user', 'user.membership', 'user.orders'],
+        relations: ['user', 'user.membership', 'user.orders', 'user.parent'],
         where: {
           audit_trail: { created_at: Between(startDateTime, endDateTime) },
         },
@@ -385,6 +406,7 @@ export class UserService {
       const [data, count] = await this.userRepository
         .createQueryBuilder('user')
         .leftJoinAndSelect('user.membership', 'membership')
+        .leftJoinAndSelect('user.parent', 'parent')
         .leftJoinAndSelect('user.orders', 'o')
         .where('o.status NOT IN (:...orderStatus)', {
           orderStatus: [
@@ -425,6 +447,7 @@ export class UserService {
       const [data, count] = await this.userRepository
         .createQueryBuilder('user')
         .leftJoinAndSelect('user.membership', 'membership')
+        .leftJoinAndSelect('user.parent', 'parent')
         .leftJoinAndSelect('user.orders', 'o')
         .where('o.status NOT IN (:...orderStatus)', {
           orderStatus: [
@@ -822,6 +845,60 @@ export class UserService {
       throw new InternalServerErrorException();
     }
   }
+  async fillterUserByReferral(
+    paginationOptions: IPaginationOptions,
+    context: string,
+    sort: IShortOptions,
+  ): Promise<[User[], number]> {
+    try {
+      if (sort.orderBy != 'order') {
+        const [data, count] = await this.userRepository
+          .createQueryBuilder('user')
+          .leftJoinAndSelect('user.membership', 'membership')
+          .leftJoinAndSelect('user.orders', 'orders')
+          .where('user.referral_code like :referral', {
+            referral: `%${context}%`,
+          })
+          .orderBy(`user.${sort.orderBy}`, sort.sort)
+          .skip((paginationOptions.page - 1) * paginationOptions.limit)
+          .take(paginationOptions.limit)
+          .getManyAndCount();
+        if (!data) throw new NotFoundException();
+        return [data, count];
+      } else if (sort.orderBy == 'order') {
+        const [data, count] = await this.userRepository
+          .createQueryBuilder('user')
+          .leftJoinAndSelect('user.membership', 'membership')
+          .leftJoinAndSelect('user.orders', 'orders')
+          .where('user.referral_code like :referral', {
+            referral: `%${context}%`,
+          })
+          .addSelect((subQuery: SelectQueryBuilder<any>) => {
+            return subQuery
+              .select('COUNT(subOrders.id)', 'orderCount')
+              .from('order', 'subOrders')
+              .where('subOrders.user_id = user.id')
+              .andWhere(`subOrders.status NOT IN (:...statusOrder)`, {
+                statusOrder: [
+                  OrderStatus.CANCELED,
+                  OrderStatus.COMPLAINT,
+                  OrderStatus.NEW,
+                  OrderStatus.PENDING,
+                ],
+              })
+              .groupBy('subOrders.user_id');
+          }, 'orderCount')
+          .orderBy('orderCount', sort.sort)
+          .skip((paginationOptions.page - 1) * paginationOptions.limit)
+          .take(paginationOptions.limit)
+          .getManyAndCount();
+        if (!data) throw new NotFoundException();
+        return [data, count];
+      } else throw new InternalServerErrorException();
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
 
   async fillterMembershipByName(
     paginationOptions: IPaginationOptions,
@@ -1018,7 +1095,7 @@ export class UserService {
     id: string,
   ) {
     const user = await this.findOne({ id });
-    const level = 5;
+    const level = 20;
     const data = await this.userMembershipRepository
       .query(`WITH RECURSIVE tree AS (
               SELECT id, parent_id, 0 AS lvl
@@ -1063,7 +1140,7 @@ export class UserService {
     id: string,
   ) {
     const user = await this.findOne({ id });
-    const level = 5;
+    const level = 20;
 
     const data = await this.userMembershipRepository.query(
       `
@@ -1076,26 +1153,15 @@ export class UserService {
 
               SELECT u.id, u.parent_id, u.name, uh.level + 1
               FROM user u
-              INNER JOIN UserHierarchy uh ON u.parent_id = uh.id AND u.status = '${
-                UserStatus.ACTIVE
-              }'
+              INNER JOIN UserHierarchy uh ON u.parent_id = uh.id AND u.status = '${UserStatus.ACTIVE}'
               WHERE uh.level < ${level}
           )
-          SELECT uh.id as user_id, uh.name as name, uh.level, SUM(IF(o.status NOT IN('${
-            OrderStatus.CANCELED
-          }', '${OrderStatus.COMPLAINT}', '${OrderStatus.NEW}', '${
-        OrderStatus.PENDING
-      }'), o.amount, 0)) AS order_amount, 
-          COUNT(CASE WHEN o.status NOT IN('${OrderStatus.CANCELED}', '${
-        OrderStatus.COMPLAINT
-      }', '${OrderStatus.NEW}', '${
-        OrderStatus.PENDING
-      }') THEN o.id END) AS order_count
+          SELECT uh.id as user_id, uh.name as name, uh.level, SUM(IF(o.status NOT IN('${OrderStatus.CANCELED}', '${OrderStatus.COMPLAINT}', '${OrderStatus.NEW}', '${OrderStatus.PENDING}'), o.amount, 0)) AS order_amount, 
+          COUNT(CASE WHEN o.status NOT IN('${OrderStatus.CANCELED}', '${OrderStatus.COMPLAINT}', '${OrderStatus.NEW}', '${OrderStatus.PENDING}') THEN o.id END) AS order_count
           FROM UserHierarchy uh
           LEFT JOIN \`order\` o ON uh.id = o.user_id
           WHERE uh.id != '${user.id}'
           GROUP BY uh.id, uh.name, uh.level
-          LIMIT ${option.limit} OFFSET ${(option.page - 1) * option.limit}
       `,
       [user.id],
     );
@@ -1114,6 +1180,7 @@ export class UserService {
   }
 
   private async sumOmsetOfUser(id: string) {
+    const level = 20;
     return await this.userMembershipRepository.query(
       `
           WITH RECURSIVE UserHierarchy AS (
@@ -1126,7 +1193,7 @@ export class UserService {
               SELECT u.id, u.parent_id, uh.level + 1
               FROM user u
               INNER JOIN UserHierarchy uh ON u.parent_id = uh.id
-              WHERE uh.level < 5
+              WHERE uh.level < ${level}
           )
 
           SELECT SUM(o.amount) AS omset

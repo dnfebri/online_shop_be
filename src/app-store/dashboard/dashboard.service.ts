@@ -11,7 +11,7 @@ export class DashboardService {
 
   async findProductBestSelling(limit: number) {
     const query = `
-      SELECT p.id, p.name, p.slug, p.imgs, p.price, 
+      SELECT p.id, p.name, p.slug, p.imgs, p.price, p.stock,
       CASE WHEN f.id IS NOT NULL THEN
       JSON_ARRAY(
         JSON_OBJECT(
@@ -25,10 +25,10 @@ export class DashboardService {
         )
       ) ELSE JSON_ARRAY() 
       END as flash_sale,
-      purchase_amount
+      sold_amount
       FROM product p
       LEFT JOIN (
-        SELECT product_id, COUNT(id) AS purchase_amount
+        SELECT product_id, SUM(qty) AS sold_amount
         FROM order_item
         GROUP BY product_id
       ) AS subQuery
@@ -39,7 +39,8 @@ export class DashboardService {
         AND flash_sale.end > now()
         AND flash_sale.margin_stock > 0
       ) f ON p.id = f.product_id
-      ORDER BY purchase_amount DESC
+      WHERE p.is_active = 1
+      ORDER BY sold_amount DESC
       LIMIT ${limit};
     `;
     const order = await this.productRepository.query(query);

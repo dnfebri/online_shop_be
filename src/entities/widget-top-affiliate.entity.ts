@@ -9,8 +9,14 @@ export class WidgetTopAffiliate extends EntityHelper {
   @Column()
   banner: string;
 
+  @Column({ type: 'text', nullable: true })
+  term_and_condition: string;
+
   @Column()
   season: number;
+
+  @Column({ default: 20 })
+  margin_level_comition: number;
 
   @Column('json')
   reward: any[];
