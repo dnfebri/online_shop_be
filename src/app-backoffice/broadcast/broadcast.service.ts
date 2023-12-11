@@ -20,4 +20,14 @@ export class BroadcastService {
       });
     });
   }
+  async toAllMembership(payload: CreateBroadcastDto) {
+    const membership = await this.userService.findAllMembershipStatusActive();
+    membership.forEach(async (data: User) => {
+      await this.whatsappService.sendMessage({
+        message: payload.message,
+        number: data.phone,
+        type: 'sync',
+      });
+    });
+  }
 }

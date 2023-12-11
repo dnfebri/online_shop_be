@@ -26,4 +26,10 @@ export class BroadcastController {
   async broadcastToAllUser(@Body() payload: CreateBroadcastDto) {
     return await this.broadcastService.toAllUser(payload);
   }
+
+  @Post()
+  @HttpCode(HttpStatus.OK)
+  async broadcastToAllMembership(@Body() payload: CreateBroadcastDto) {
+    return await this.broadcastService.toAllMembership(payload);
+  }
 }

@@ -38,6 +38,17 @@ export class UserService {
       where: { status: UserStatus.ACTIVE },
     });
   }
+  async findAllMembershipStatusActive(): Promise<User[]> {
+    return await this.userRepository.find({
+      relations: { membership: true },
+      where: {
+        status: UserStatus.ACTIVE,
+        membership: {
+          status: MembershipStatus.ACTIVE,
+        },
+      },
+    });
+  }
 
   async findOrderUserWithPagination(
     paginationOptions: IPaginationOptions,
