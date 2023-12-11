@@ -16,7 +16,8 @@ export class BroadcastService {
       await this.whatsappService.sendMessage({
         message: payload.message,
         number: data.phone,
-        type: 'sync',
+        type: 'async',
+        delay: 10,
       });
     });
   }
@@ -26,7 +27,8 @@ export class BroadcastService {
       await this.whatsappService.sendMessage({
         message: payload.message,
         number: data.phone,
-        type: 'sync',
+        type: 'async',
+        delay: 10,
       });
     });
   }
