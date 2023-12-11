@@ -24,12 +24,6 @@ export class UpdateProductBundlingDto {
   brand_id: number;
 
   @ApiProperty({
-    required: false,
-  })
-  @IsOptional()
-  imgs?: string[];
-
-  @ApiProperty({
     example: 'MG-UP-001',
     required: false,
   })
@@ -37,7 +31,7 @@ export class UpdateProductBundlingDto {
   sku: string;
 
   @ApiProperty({
-    example: 'carburator-cleaner',
+    example: 'Petrol plus Bundling Update',
     required: false,
   })
   @IsOptional()

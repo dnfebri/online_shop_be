@@ -255,6 +255,7 @@ export class ProductBundlingService {
       if (productBundlingReturn.includes(item.id.toString())) {
         item.stock += product.stock;
       }
+      productImg0.push(...item.imgs);
       if (item.stock - payload.stock < 0) {
         throw new ErrorException({
           message: 'Stock Product Parent Not Enough',
@@ -292,7 +293,6 @@ export class ProductBundlingService {
           productReduce.stock += productStockReturn;
         }
 
-        productImg0.push(...productReduce.imgs);
         productReduce.stock -= payload.stock;
         await queryRunner.manager.update(
           Product,
