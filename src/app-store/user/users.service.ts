@@ -13,12 +13,14 @@ import { NullableType } from '../../shared/types/nullable.type';
 import { generateRandomString } from 'src/shared/utils/random-string';
 import { MembershipStatus, UserStatus } from 'src/enums';
 import { ErrorException } from 'src/shared/exceptions/error.exception';
+import { CartService } from '../cart/cart.service';
 
 @Injectable()
 export class UsersService {
   constructor(
     @InjectRepository(User)
     private usersRepository: Repository<User>,
+    private readonly cartService: CartService,
   ) {}
 
   async create(payload: CreateUserDto): Promise<User> {
@@ -117,5 +119,9 @@ export class UsersService {
 
   async softDelete(id: string): Promise<void> {
     await this.usersRepository.softDelete(id);
+  }
+
+  async countCard(id: string): Promise<number> {
+    return (await this.cartService.count({ user: { id: id } })) ?? 0;
   }
 }

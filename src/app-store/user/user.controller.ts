@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Get,
   Patch,
   Post,
   UseGuards,
@@ -104,5 +105,10 @@ export class UserController {
         referral_edit: true,
       }),
     );
+  }
+
+  @Get('count-cart')
+  async countCartUser(@SessionUser() user: User): Promise<OkResponse<number>> {
+    return okTransform(await this.usersService.countCard(user.id));
   }
 }
