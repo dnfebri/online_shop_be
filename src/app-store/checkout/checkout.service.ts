@@ -137,6 +137,9 @@ export class CheckoutService {
       data,
       payload.expedition_type,
     );
+    if (reslut.response && reslut.response.metadata.http_status_code == 400) {
+      throw new ErrorException(reslut.response.metadata.errors);
+    }
 
     const propertiesToDelete = [
       'weight',
