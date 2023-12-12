@@ -40,24 +40,30 @@ export class ShipperService {
     const setting = await this.settingService.findByKey<ShipperSetting>(
       SETTING_SHIPPER,
     );
-    return await lastValueFrom(
-      this.httpService
-        .request({
-          method,
-          url: this.HOSTNAME + endpoint,
-          headers: {
-            'x-api-key': setting['x-api-key'],
-          },
-          data: body,
-        })
-        .pipe(
-          map((response) => response.data.data),
-          catchError((error) => {
-            this.logger.error(error.response?.data ?? error.message);
-            throw new InternalServerErrorException(error);
-          }),
-        ),
-    );
+    try {
+      return await lastValueFrom(
+        this.httpService
+          .request({
+            method,
+            url: this.HOSTNAME + endpoint,
+            headers: {
+              'x-api-key': setting['x-api-key'],
+            },
+            data: body,
+          })
+          .pipe(
+            map((response) => response.data.data),
+            catchError((error) => {
+              this.logger.error(error.response?.data ?? error.message);
+              throw new InternalServerErrorException(
+                error.response?.data ?? error.message,
+              );
+            }),
+          ),
+      );
+    } catch (error) {
+      return error;
+    }
   }
 
   async getProvinces() {
