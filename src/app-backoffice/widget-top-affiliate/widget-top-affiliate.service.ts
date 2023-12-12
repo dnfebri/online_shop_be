@@ -255,7 +255,7 @@ export class WidgetTopAffiliateService {
         },
       });
     } catch (error) {
-      console.log(error);
+      throw new InternalServerErrorException();
     }
   }
 
