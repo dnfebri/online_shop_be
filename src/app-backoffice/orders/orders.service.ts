@@ -33,6 +33,7 @@ import { OrderShipping } from 'src/entities/order-shipping.entity';
 import { Reward } from 'src/entities/reward.entity';
 import { BalanceService } from 'src/app-store/balance/balance.service';
 import { WidgetTopAffiliate } from 'src/entities/widget-top-affiliate.entity';
+import { NewCustomer } from 'src/entities/new-customer.entity';
 
 @Injectable()
 export class OrdersService {
@@ -235,6 +236,11 @@ export class OrdersService {
           );
         }
         //end refund balance
+
+        //Delete New Customer
+        await queryRunner.manager.delete(NewCustomer, {
+          user: { id: order.user.id },
+        });
       } else if (status == OrderStatus.COMPLETED) {
         order.order_items.forEach(async (order_item: OrderItem) => {
           const item = await queryRunner.manager.findOneOrFail(OrderItem, {

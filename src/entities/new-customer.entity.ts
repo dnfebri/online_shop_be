@@ -18,7 +18,10 @@ export class NewCustomer extends EntityHelper {
   // @Column()
   // name: string;
 
-  @OneToOne(() => User, (user) => user.newCustomer)
+  @OneToOne(() => User, (user) => user.newCustomer, {
+    onDelete: 'CASCADE',
+    nullable: true,
+  })
   @JoinColumn()
   user: User;
 
