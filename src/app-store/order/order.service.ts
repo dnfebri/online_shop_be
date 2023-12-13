@@ -26,7 +26,6 @@ import { CacheService } from 'src/core/cache/cache.service';
 import { Reward } from 'src/entities/reward.entity';
 // import { WidgetTopAffiliateService } from 'src/app-backoffice/widget-top-affiliate/widget-top-affiliate.service';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
-import { NewCustomer } from 'src/entities/new-customer.entity';
 
 @Injectable()
 export class OrderService {
@@ -294,10 +293,6 @@ export class OrderService {
       order.status = status;
       const update = await queryRunner.manager.save(order);
       order.user.id;
-
-      await queryRunner.manager.delete(NewCustomer, {
-        user: { id: order.user.id },
-      });
 
       await queryRunner.commitTransaction();
 
