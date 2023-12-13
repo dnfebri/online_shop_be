@@ -60,14 +60,13 @@ export class UserController {
     //   limit = 50;
     // }
 
-    const [data, total, total_user] =
-      await this.userService.findManyWithPagination(
-        {
-          page,
-          limit,
-        },
-        { sort, orderBy },
-      );
+    const [data, total] = await this.userService.findManyWithPagination(
+      {
+        page,
+        limit,
+      },
+      { sort, orderBy },
+    );
 
     const result = customPagination(data, total, { page, limit });
 
@@ -75,7 +74,7 @@ export class UserController {
       total_user: number;
     } = {
       ...result,
-      total_user: total_user,
+      total_user: total,
     };
 
     return modifyResult;
