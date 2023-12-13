@@ -154,6 +154,7 @@ export class UserService {
           membership: { status: true },
           orders: { status: true, id: true },
         },
+        where: { status: UserStatus.ACTIVE },
         relations: {
           membership: true,
           orders: true,
@@ -181,6 +182,7 @@ export class UserService {
             })
             .groupBy('subOrders.user_id');
         }, 'orderCount')
+        .where('user.status = :userStatus', { userStatus: UserStatus.ACTIVE })
         .orderBy('orderCount', sort.sort)
         .skip((paginationOptions.page - 1) * paginationOptions.limit)
         .take(paginationOptions.limit)
