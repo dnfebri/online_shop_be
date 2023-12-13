@@ -56,9 +56,9 @@ export class UserController {
     @Query('sort') sort: 'ASC' | 'DESC' | undefined,
     @Query('orderBy') orderBy: string,
   ): Promise<PaginationResultType<User> & { total_user: number }> {
-    if (limit > 50) {
-      limit = 50;
-    }
+    // if (limit > 50) {
+    //   limit = 50;
+    // }
 
     const [data, total, total_user] =
       await this.userService.findManyWithPagination(
