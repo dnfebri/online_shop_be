@@ -1,0 +1,90 @@
+import {
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
+import { DataSource, Repository } from 'typeorm';
+import { CreateCoinReedemDto } from './dto/create-coin-reedem.dto';
+import { User } from 'src/entities/user.entity';
+import { CoinRewards } from 'src/entities/coin-rewards.entity';
+import { CoinService } from '../coin/coin.service';
+import { CoinReedems } from 'src/entities/coin-reedem.entity';
+import { ulid } from 'ulid';
+import { IPaginationOptions } from 'src/shared/types/pagination-options';
+import { InjectRepository } from '@nestjs/typeorm';
+import { CoinReedemStatus } from 'src/enums/coin-reedem.enum';
+
+@Injectable()
+export class CoinReedemService {
+  constructor(
+    @InjectRepository(CoinReedems)
+    private coinReedemRepository: Repository<CoinReedems>,
+    private readonly coinService: CoinService,
+    private datasource: DataSource,
+  ) {}
+
+  async create(payload: CreateCoinReedemDto, auth: User) {
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    const coinReward = await queryRunner.manager.findOne(CoinRewards, {
+      where: { id: payload.coin_reward_id },
+      relations: { coin_reward_category: true },
+    });
+
+    if (!coinReward) {
+      throw new NotFoundException();
+    }
+
+    const user = await queryRunner.manager.findOne(User, {
+      where: { id: auth.id },
+    });
+
+    if (!user) throw new NotFoundException();
+
+    if (user.coin < coinReward.minimum_coin) {
+      throw new BadRequestException('insufficien coin');
+    }
+
+    try {
+      const userReedem = await queryRunner.manager.save(
+        queryRunner.manager.create(CoinReedems, {
+          reedem_code: ulid(),
+          status: CoinReedemStatus.PENDING,
+          coin_reward: { id: coinReward.id },
+          user: { id: auth.id },
+        }),
+      );
+
+      await this.coinService.mutation(auth, queryRunner, {
+        amount: coinReward.minimum_coin,
+        reference: `CRDM-${userReedem.id}`,
+        description: `Coin Reedem ${coinReward.coin_reward_category.name} #${userReedem.reedem_code}`,
+      });
+
+      await queryRunner.commitTransaction();
+      await queryRunner.release();
+
+      return userReedem;
+    } catch (error) {
+      //   console.log(error);
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    }
+  }
+
+  async findManyWithPagination(
+    paginationOptions: IPaginationOptions,
+    auth: User,
+  ): Promise<[CoinReedems[], number]> {
+    const [data, count] = await this.coinReedemRepository.findAndCount({
+      skip: (paginationOptions.page - 1) * paginationOptions.limit,
+      take: paginationOptions.limit,
+      relations: { coin_reward: true },
+      where: { user: { id: auth.id } },
+    });
+    return [data, count];
+  }
+}

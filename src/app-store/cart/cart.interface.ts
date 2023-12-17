@@ -19,6 +19,7 @@ export interface CartInterface {
   qty: number;
   note: string;
   flash_sale?: IFlashSale;
+  bundling?: string[] | null;
 
   product_id?: number;
   variant_id?: number;
@@ -27,6 +28,7 @@ export interface CartInterface {
   width?: number;
   length?: number;
   reward?: object;
+  coin_level?: object;
 }
 
 export interface CartSummaryInterface {
