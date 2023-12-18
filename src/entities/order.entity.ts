@@ -14,6 +14,7 @@ import { OrderItem } from './order-item.entity';
 import { OrderLog } from './order-log.entity';
 import { OrderStatus } from 'src/enums';
 import { DashboardNotification } from './dashboard-notification.entity';
+import { Coin } from './coin.entity';
 
 @Entity()
 export class Order extends EntityHelper {
@@ -56,6 +57,9 @@ export class Order extends EntityHelper {
     nullable: true,
   })
   order_items: OrderItem[];
+
+  @OneToMany(() => Coin, (coin) => coin.order)
+  coin: Coin;
 
   @OneToMany(() => OrderLog, (orderLog) => orderLog.order, { nullable: true })
   order_logs: OrderLog[];

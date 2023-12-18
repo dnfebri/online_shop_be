@@ -7,7 +7,7 @@ import {
 import { User } from 'src/entities/user.entity';
 import { Checkout, CourierData } from './checkout.interface';
 import { CartService } from '../cart/cart.service';
-import { DataSource } from 'typeorm';
+import { DataSource, MoreThan } from 'typeorm';
 import { UsersService } from '../user/users.service';
 import { PaymentService } from '../payment/payment.service';
 import { CreateCheckoutDto } from './dto/create-checkout.dto';
@@ -50,6 +50,10 @@ import { ErrorException } from 'src/shared/exceptions/error.exception';
 import { DashboardNotification } from 'src/entities/dashboard-notification.entity';
 import { SocketService } from 'src/socket/socket.service';
 import { FlashSale } from 'src/entities/flash-sale.entity';
+import { CoinStatus } from 'src/enums/coin.enum';
+import { Coin } from 'src/entities/coin.entity';
+import { CoinService } from 'src/app-backoffice/coin/coin.service';
+import { CoinSettings } from 'src/entities/coin-settings.entity';
 
 @Injectable()
 export class CheckoutService {
@@ -64,6 +68,7 @@ export class CheckoutService {
     private readonly shipperService: ShipperService,
     private readonly referralService: ReferralService,
     private readonly notificationGateway: SocketService,
+    private readonly coinService: CoinService,
     private datasource: DataSource,
   ) {}
 
@@ -323,6 +328,13 @@ export class CheckoutService {
             : 'Waiting for payment',
         order,
       });
+
+      const coin_settings = await queryRunner.manager.findOne(CoinSettings, {
+        where: { expired_at: MoreThan(new Date()) },
+        lock: { mode: 'pessimistic_write' },
+        relations: { coin_event: true, coin_rewards: true },
+      });
+
       //end create order
       carts.forEach(async (cart: CartInterface) => {
         //reduce product stock
@@ -428,7 +440,7 @@ export class CheckoutService {
         );
         //end create order items
 
-        //referral depth level, default 5
+        //referral depth level, default 20
         const referral = await this.referralService.rootTree(user.id);
 
         referral.forEach(async (referral) => {
@@ -449,9 +461,78 @@ export class CheckoutService {
               user_referral: { id: user.id },
             });
           }
-          //end create reward
         });
+        //end create reward
+
+        if (
+          cart.bundling != null &&
+          coin_settings?.isBundlingCalculate == true
+        ) {
+          //point depth level, default 1
+          const coin_referral = await this.coinService.rootTree(user.id);
+
+          coin_referral.forEach(async (coinReferral) => {
+            //create point
+            const parent_user = await queryRunner.manager.findOne(User, {
+              where: {
+                id: coinReferral.id,
+              },
+            });
+
+            if (cart.coin_level)
+              await queryRunner.manager.insert(Coin, {
+                level: coinReferral.lvl,
+                amount: cart.coin_level[`lvl${coinReferral.lvl}`],
+                order_item: item,
+                status: CoinStatus.PENDING,
+                user: { id: parent_user?.id },
+                user_referral: { id: user.id },
+              });
+          });
+          //end create point
+          if (coin_settings?.isReferralOnly != true && cart.coin_level) {
+            await queryRunner.manager.insert(Coin, {
+              level: 0,
+              amount: cart.coin_level[`lvl0`],
+              order_item: item,
+              status: CoinStatus.PENDING,
+              user: { id: user.id },
+              user_referral: { id: user.id },
+            });
+          }
+        }
       });
+
+      const isNotBundling = carts.filter((cart) => cart.bundling == null);
+
+      if (
+        coin_settings?.coin_event != null &&
+        coin_settings.coin_event.length > 0 &&
+        coin_settings.isCheckoutCalculation == true &&
+        isNotBundling.length > 0
+      ) {
+        const isNotBundlingAmount = isNotBundling.reduce(
+          (accumulator, cart: CartInterface) => {
+            return +accumulator + +cart.subtotal;
+          },
+          0,
+        );
+
+        if (Math.floor(isNotBundlingAmount) > 0) {
+          await queryRunner.manager.insert(Coin, {
+            level: 0,
+            amount:
+              coin_settings.coin_event[0].coin_level[`lvl0`] *
+              Math.floor(
+                +amount / +coin_settings.coin_event[0].minimum_checkout,
+              ),
+            order: order,
+            status: CoinStatus.PENDING,
+            user: { id: user.id },
+            user_referral: { id: user.id },
+          });
+        }
+      }
 
       const currentDate = new Date();
       const expiredDate = new Date(currentDate);

@@ -112,6 +112,13 @@ export class CreateProductBundlingDto {
   width: number;
 
   @ApiProperty({
+    example: [2, 1],
+    required: true,
+  })
+  @IsNotEmpty()
+  coin_level: string[];
+
+  @ApiProperty({
     example: [8, 5, 4, 2, 1],
     required: true,
   })

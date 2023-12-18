@@ -3,11 +3,14 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { WidgetTopAffiliateService } from 'src/app-backoffice/widget-top-affiliate/widget-top-affiliate.service';
 import { CreateBalanceDto } from 'src/app-store/balance/dto/create-balance.dto';
 import { BalanceMutation } from 'src/entities/balance-mutation.entity';
+import { CoinMutation } from 'src/entities/coin-mutation.entity';
+import { Coin } from 'src/entities/coin.entity';
 import { OrderItem } from 'src/entities/order-item.entity';
 import { Order } from 'src/entities/order.entity';
 import { Reward } from 'src/entities/reward.entity';
 import { User } from 'src/entities/user.entity';
 import { BalanceName, BalanceType, OrderStatus, RewardStatus } from 'src/enums';
+import { CoinStatus } from 'src/enums/coin.enum';
 import { DataSource, LessThan, QueryRunner } from 'typeorm';
 
 @Injectable()
@@ -182,6 +185,135 @@ export class TasksService {
       await queryRunner.release();
       this.logger.log('nothing to update');
     }
+  }
+
+  @Cron(CronExpression.EVERY_10_SECONDS, { name: 'disburse-coin' })
+  async handleCoinUpdate() {
+    this.logger.debug('task: update coin status NEW -> DISBURSE');
+    const queryRunner = this.datasource.createQueryRunner();
+
+    const oneDayAgo = new Date();
+    oneDayAgo.setDate(oneDayAgo.getDate() - 1);
+
+    await queryRunner.connect();
+
+    const isUpdate = await queryRunner.manager.findOne(Coin, {
+      where: {
+        status: CoinStatus.NEW,
+        audit_trail: {
+          updated_at: LessThan(oneDayAgo),
+        },
+      },
+      order: { id: 'DESC' },
+    });
+
+    if (isUpdate) {
+      try {
+        await queryRunner.startTransaction();
+        const coins = await queryRunner.manager.find(Coin, {
+          where: {
+            status: CoinStatus.NEW,
+            audit_trail: {
+              updated_at: LessThan(oneDayAgo),
+            },
+          },
+          order: { id: 'DESC' },
+          relations: { user: true },
+          lock: { mode: 'pessimistic_write' },
+        });
+
+        let coinBalance: any[] = [];
+
+        await Promise.all(
+          coins.map(async (coin: Coin) => {
+            // update order
+            coin.status = CoinStatus.DISBURSE;
+            await queryRunner.manager.save(coin);
+
+            const matchingObjects = coinBalance.filter(
+              (obj: any) => obj.id == coin.user.id,
+            );
+
+            if (matchingObjects.length > 0) {
+              coinBalance = coinBalance.map((obj) =>
+                obj.id === coin.user.id
+                  ? {
+                      id: coin.user.id,
+                      value: obj.value + obj.amount,
+                      amount: coin.amount,
+                    }
+                  : obj,
+              );
+            } else {
+              coinBalance.push({
+                id: coin.user.id,
+                value: coin.user.coin,
+                amount: coin.amount,
+              });
+            }
+
+            const reference = '#COIN-' + coin.id;
+            await this.coinMutation(
+              coin.user,
+              queryRunner,
+              {
+                reference,
+                amount: coin.amount,
+                description: 'Coin #' + coin.id,
+              },
+              coinBalance,
+            );
+          }),
+        );
+        await queryRunner.commitTransaction();
+
+        this.logger.log(coins.length + ' data updated');
+      } catch (error) {
+        console.log(error);
+        await queryRunner.rollbackTransaction();
+        // this.logger.error(error);
+        this.logger.error('task failed');
+      } finally {
+        await queryRunner.release();
+      }
+    } else {
+      await queryRunner.release();
+      this.logger.log('nothing to update');
+    }
+  }
+
+  async coinMutation(
+    auth: User,
+    queryRunner: QueryRunner,
+    payload: any,
+    coin_balance,
+  ) {
+    const user = await queryRunner.manager.findOneOrFail(User, {
+      where: { id: auth.id },
+      lock: { mode: 'pessimistic_write' },
+    });
+    let before;
+    coin_balance.map((coin_balance) => {
+      if (auth.id == coin_balance.id) {
+        before = coin_balance.value;
+      }
+    });
+
+    const after = +before + +payload.amount;
+
+    const coin = await queryRunner.manager.insert(CoinMutation, {
+      reference: payload.reference,
+      amount: payload.amount,
+      before: before,
+      after: after,
+      description: payload.description,
+      user: { id: user.id },
+    });
+
+    Object.assign(user, { coin: after });
+    console.log(after);
+    await queryRunner.manager.save(user);
+    return coin;
   }
 
   async mutation(
