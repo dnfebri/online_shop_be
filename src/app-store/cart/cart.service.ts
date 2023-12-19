@@ -79,6 +79,8 @@ export class CartService {
     let select = [
       'cart.id as id',
       'cart.is_checked as is_checked',
+      'product.coin_level as coin_level',
+      'product.bundling as bundling',
       'product.slug as slug',
       'IF(variant.id, variant.img, JSON_EXTRACT(imgs, "$[0]") ) as img',
       'IF(variant.id, CONCAT(product.name, " - ", variant.name), product.name ) as name',

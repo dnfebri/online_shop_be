@@ -26,6 +26,8 @@ import { CacheService } from 'src/core/cache/cache.service';
 import { Reward } from 'src/entities/reward.entity';
 // import { WidgetTopAffiliateService } from 'src/app-backoffice/widget-top-affiliate/widget-top-affiliate.service';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
+import { CoinStatus } from 'src/enums/coin.enum';
+import { Coin } from 'src/entities/coin.entity';
 
 @Injectable()
 export class OrderService {
@@ -237,7 +239,29 @@ export class OrderService {
             { status: RewardStatus.CANCELED },
           );
           //end cancled reward
+
+          //canceled coin
+          if (item.product.bundling != null) {
+            await queryRunner.manager.update(
+              Coin,
+              { order_item: item.id },
+              { status: CoinStatus.CANCELED },
+            );
+          }
+          //end cancled coin
         });
+
+        const coin = await queryRunner.manager.findOne(Coin, {
+          where: { order: { id: order.id } },
+        });
+
+        if (coin) {
+          await queryRunner.manager.update(
+            Coin,
+            { order: { id: order.id } },
+            { status: CoinStatus.CANCELED },
+          );
+        }
 
         if (order.payment.status == PaymentStatus.PAID) {
           //refund balance
@@ -270,7 +294,9 @@ export class OrderService {
       } else if (status == OrderStatus.COMPLETED) {
         order.order_items.forEach(async (order_item: OrderItem) => {
           const item = await queryRunner.manager.findOneOrFail(OrderItem, {
+            select: { product: { bundling: true } },
             where: { id: order_item.id },
+            relations: { product: true },
           });
           //pending reward
           await queryRunner.manager.update(
@@ -279,7 +305,30 @@ export class OrderService {
             { status: RewardStatus.PENDING },
           );
           //end pending reward
+
+          //new coin
+          console.log(item);
+          if (item.product.bundling != null) {
+            await queryRunner.manager.update(
+              Coin,
+              { order_item: item.id },
+              { status: CoinStatus.NEW },
+            );
+          }
+          //end new coin
         });
+
+        const coin = await queryRunner.manager.findOne(Coin, {
+          where: { order: { id: order.id } },
+        });
+
+        if (coin) {
+          await queryRunner.manager.update(
+            Coin,
+            { order: { id: order.id } },
+            { status: CoinStatus.NEW },
+          );
+        }
       }
 
       //log status

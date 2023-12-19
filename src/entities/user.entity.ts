@@ -28,6 +28,9 @@ import { UserStatus } from 'src/enums';
 import { UserMembership } from './user-membership.entity';
 import { make } from 'src/shared/utils/hash';
 import { NewCustomer } from './new-customer.entity';
+import { Coin } from './coin.entity';
+import { CoinReedems } from './coin-reedem.entity';
+import { CoinMutation } from './coin-mutation.entity';
 
 @Entity()
 export class User extends EntityHelper {
@@ -71,6 +74,9 @@ export class User extends EntityHelper {
 
   @Column({ default: false })
   is_leader: boolean;
+
+  @Column({ type: 'int', default: 0, unsigned: true })
+  coin: number;
 
   @Column({ type: 'int', default: 0, unsigned: true })
   balance: number;
@@ -137,6 +143,9 @@ export class User extends EntityHelper {
   @OneToMany(() => BalanceMutation, (balanceMutation) => balanceMutation.user)
   balance_mutation: BalanceMutation[];
 
+  @OneToMany(() => CoinMutation, (coinMutation) => coinMutation.user)
+  coin_mutation: CoinMutation[];
+
   @OneToMany(() => Withdraw, (withdraw) => withdraw.user)
   withdraws: Withdraw[];
 
@@ -146,8 +155,14 @@ export class User extends EntityHelper {
   @OneToMany(() => Reward, (reward) => reward.user)
   rewards: Reward[];
 
+  @OneToMany(() => Coin, (coin) => coin.user)
+  coins: Coin[];
+
   @OneToOne(() => NewCustomer, (newCustomer) => newCustomer.user)
   newCustomer: NewCustomer;
+
+  @OneToMany(() => CoinReedems, (coinreedem) => coinreedem.user)
+  coin_reedem: CoinReedems[];
 
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;

@@ -67,6 +67,10 @@ export class Product extends EntityHelper {
   @Column({ type: 'json', nullable: true })
   reward: object;
 
+  // @Expose({ groups: ['admin'] })
+  @Column({ type: 'json', nullable: true })
+  coin_level: object;
+
   @Expose({ groups: ['product'] })
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
