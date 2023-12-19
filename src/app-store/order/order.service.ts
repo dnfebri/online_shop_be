@@ -341,6 +341,7 @@ export class OrderService {
       //update status order
       order.status = status;
       const update = await queryRunner.manager.save(order);
+      order.user.id;
 
       await queryRunner.commitTransaction();
 

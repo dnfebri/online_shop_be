@@ -33,6 +33,8 @@ import { OrderShipping } from 'src/entities/order-shipping.entity';
 import { Reward } from 'src/entities/reward.entity';
 import { BalanceService } from 'src/app-store/balance/balance.service';
 import { WidgetTopAffiliate } from 'src/entities/widget-top-affiliate.entity';
+import { NewCustomer } from 'src/entities/new-customer.entity';
+import { OrderService } from 'src/app-store/order/order.service';
 import { CoinStatus } from 'src/enums/coin.enum';
 import { Coin } from 'src/entities/coin.entity';
 
@@ -47,6 +49,7 @@ export class OrdersService {
     private readonly balanceService: BalanceService,
     private shipperService: ShipperService,
     private datasource: DataSource,
+    private readonly orderStoreService: OrderService,
   ) {}
 
   async findManyWithPagination(
@@ -344,6 +347,18 @@ export class OrdersService {
       /**
        * END SUM LEADERBOARD
        */
+
+      if (status == OrderStatus.PREPARE || status == OrderStatus.RECIEVED) {
+        const checkOrder = await this.orderStoreService.checkNewOrder(
+          order.user,
+        );
+        if (checkOrder[0].order_total == 0) {
+          await queryRunner.manager.insert(NewCustomer, {
+            // name: `${user.name}`,
+            user: user,
+          });
+        }
+      }
 
       await queryRunner.commitTransaction();
 

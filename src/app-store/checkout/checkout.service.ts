@@ -46,8 +46,6 @@ import { ProductVariant } from 'src/entities/product-variant.entity';
 import { OrderLog } from 'src/entities/order-log.entity';
 import { ShipperRateType } from 'src/vendor/shipper/shipper.enum';
 import { Cart } from 'src/entities/cart.entity';
-import { OrderService } from '../order/order.service';
-import { NewCustomer } from 'src/entities/new-customer.entity';
 import { ErrorException } from 'src/shared/exceptions/error.exception';
 import { DashboardNotification } from 'src/entities/dashboard-notification.entity';
 import { SocketService } from 'src/socket/socket.service';
@@ -69,7 +67,6 @@ export class CheckoutService {
     private readonly xenditService: XenditService,
     private readonly shipperService: ShipperService,
     private readonly referralService: ReferralService,
-    private readonly orderService: OrderService,
     private readonly notificationGateway: SocketService,
     private readonly coinService: CoinService,
     private datasource: DataSource,
@@ -142,6 +139,9 @@ export class CheckoutService {
       data,
       payload.expedition_type,
     );
+    if (reslut.response && reslut.response.metadata.http_status_code == 400) {
+      throw new ErrorException(reslut.response.metadata.errors);
+    }
 
     const propertiesToDelete = [
       'weight',
@@ -659,15 +659,6 @@ export class CheckoutService {
         note: payload.shipping_note,
       });
       //end create shipping info
-
-      //Create New Customer
-      const checkOrder = await this.orderService.checkNewOrder(auth);
-      if (checkOrder[0].order_total == 0) {
-        await queryRunner.manager.insert(NewCustomer, {
-          // name: `${user.name}`,
-          user: user,
-        });
-      }
 
       //create new order notification
       if (payment.code == 'BALANCE') {
