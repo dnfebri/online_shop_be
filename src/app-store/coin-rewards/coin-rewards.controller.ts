@@ -45,7 +45,7 @@ export class CoinRewardsController {
 
   @Get(':id')
   @HttpCode(HttpStatus.OK)
-  async findOne(@Param('id') id: number): Promise<NullableType<CoinRewards>>{
-    return await this.coinRewardService.findOne({id: id})
+  async findOne(@Param('id') id: number): Promise<NullableType<CoinRewards>> {
+    return await this.coinRewardService.findOne({ id: id });
   }
 }

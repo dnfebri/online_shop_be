@@ -90,7 +90,9 @@ export class CoinReedemService {
     return [data, count];
   }
 
-  async findOne(condition: EntityCondition<CoinReedems>): Promise<NullableType<CoinReedems>>{
-    return await this.coinReedemRepository.findOne({where: condition})
+  async findOne(
+    condition: EntityCondition<CoinReedems>,
+  ): Promise<NullableType<CoinReedems>> {
+    return await this.coinReedemRepository.findOne({ where: condition });
   }
 }
