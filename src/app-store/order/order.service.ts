@@ -294,7 +294,7 @@ export class OrderService {
       } else if (status == OrderStatus.COMPLETED) {
         order.order_items.forEach(async (order_item: OrderItem) => {
           const item = await queryRunner.manager.findOneOrFail(OrderItem, {
-            select: { product: { bundling: true } },
+            select: { product: { bundling: true, id: true } },
             where: { id: order_item.id },
             relations: { product: true },
           });
@@ -307,7 +307,6 @@ export class OrderService {
           //end pending reward
 
           //new coin
-          console.log(item);
           if (item.product.bundling != null) {
             await queryRunner.manager.update(
               Coin,
