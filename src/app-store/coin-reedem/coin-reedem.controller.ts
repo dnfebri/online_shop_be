@@ -60,7 +60,7 @@ export class CoinReedemController {
     return customPagination(data, count, { page, limit });
   }
 
-  @Get('id')
+  @Get(':id')
   @HttpCode(HttpStatus.OK)
   async findOne(@Param('id') id: number): Promise<NullableType<CoinReedems>> {
     return await this.coinReedemService.findOne({ id: id });

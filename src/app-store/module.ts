@@ -18,6 +18,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
 import { UpdateFeaturesModule } from './update-features/update-features.module';
 import { CoinReedemModule } from './coin-reedem/coin-reedem.module';
 import { CoinRewardsModule } from './coin-rewards/coin-rewards.module';
+import { CoinModule } from './coin/coin.module';
 
 export const StoreModules = [
   RegionModule,
@@ -44,4 +45,5 @@ export const StoreModules = [
 
   CoinReedemModule,
   CoinRewardsModule,
+  CoinModule,
 ];

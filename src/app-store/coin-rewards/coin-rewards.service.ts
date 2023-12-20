@@ -17,19 +17,20 @@ export class CoinRewardsService {
     paginationOptions: IPaginationOptions,
     category_id?: number,
   ): Promise<[CoinRewards[], number]> {
+    console.log(category_id);
     let whereClause = {};
-  
-  if (category_id !== undefined) {
-    whereClause = { coin_reward_category: { id: category_id } };
-  }
 
-  const [data, count] = await this.coinRewardRepository.findAndCount({
-    skip: (paginationOptions.page - 1) * paginationOptions.limit,
-    take: paginationOptions.limit,
-    where: whereClause,
-  });
+    if (category_id) {
+      whereClause = { coin_reward_category: { id: category_id } };
+    }
 
-  return [data, count];
+    const [data, count] = await this.coinRewardRepository.findAndCount({
+      skip: (paginationOptions.page - 1) * paginationOptions.limit,
+      take: paginationOptions.limit,
+      where: whereClause,
+    });
+
+    return [data, count];
   }
 
   async findOne(
