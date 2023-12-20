@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Param,
   Post,
   Query,
   UseGuards,
@@ -15,6 +16,8 @@ import { CreateCoinReedemDto } from './dto/create-coin-reedem.dto';
 import { SessionUser } from 'src/shared/decorators/user.decorator';
 import { User } from 'src/entities/user.entity';
 import { customPagination } from 'src/shared/utils/pagination';
+import { NullableType } from 'src/shared/types/nullable.type';
+import { CoinReedems } from 'src/entities/coin-reedem.entity';
 
 @ApiBearerAuth()
 @UseGuards(AuthUserGuard)
@@ -55,5 +58,11 @@ export class CoinReedemController {
       user,
     );
     return customPagination(data, count, { page, limit });
+  }
+
+  @Get('id')
+  @HttpCode(HttpStatus.OK)
+  async findOne(@Param('id') id: number): Promise<NullableType<CoinReedems>>{
+    return await this.coinReedemService.findOne({id:id})
   }
 }

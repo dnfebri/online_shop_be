@@ -3,6 +3,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Param,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -10,6 +11,8 @@ import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { AuthUserGuard } from 'src/shared/guards/auth.guard';
 import { CoinRewardsService } from './coin-rewards.service';
 import { customPagination } from 'src/shared/utils/pagination';
+import { NullableType } from 'src/shared/types/nullable.type';
+import { CoinRewards } from 'src/entities/coin-rewards.entity';
 
 @ApiBearerAuth()
 @UseGuards(AuthUserGuard)
@@ -23,7 +26,7 @@ export class CoinRewardsController {
 
   @Get()
   @HttpCode(HttpStatus.OK)
-  @ApiQuery({ name: 'category_id', required: true })
+  @ApiQuery({ name: 'category_id', required: false })
   @ApiQuery({ name: 'page', required: false })
   @ApiQuery({ name: 'limit', required: false })
   async findEachCategory(
@@ -38,5 +41,11 @@ export class CoinRewardsController {
       category_id,
     );
     return customPagination(data, count, { page, limit });
+  }
+
+  @Get(':id')
+  @HttpCode(HttpStatus.OK)
+  async findOne(@Param('id') id: number): Promise<NullableType<CoinRewards>>{
+    return await this.coinRewardService.findOne({id: id})
   }
 }

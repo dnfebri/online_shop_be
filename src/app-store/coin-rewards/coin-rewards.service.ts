@@ -15,7 +15,7 @@ export class CoinRewardsService {
 
   async findEachCategory(
     paginationOptions: IPaginationOptions,
-    category_id: number,
+    category_id?: number,
   ): Promise<[CoinRewards[], number]> {
     const [data, count] = await this.coinRewardRepository.findAndCount({
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
