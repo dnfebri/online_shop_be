@@ -62,7 +62,7 @@ export class CoinReedemController {
 
   @Get('id')
   @HttpCode(HttpStatus.OK)
-  async findOne(@Param('id') id: number): Promise<NullableType<CoinReedems>>{
-    return await this.coinReedemService.findOne({id:id})
+  async findOne(@Param('id') id: number): Promise<NullableType<CoinReedems>> {
+    return await this.coinReedemService.findOne({ id: id });
   }
 }
