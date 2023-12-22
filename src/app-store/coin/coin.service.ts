@@ -1,10 +1,28 @@
 import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
 import { CoinMutation } from 'src/entities/coin-mutation.entity';
 import { User } from 'src/entities/user.entity';
-import { QueryRunner } from 'typeorm';
+import { IPaginationOptions } from 'src/shared/types/pagination-options';
+import { QueryRunner, Repository } from 'typeorm';
 
 @Injectable()
 export class CoinService {
+  constructor(
+    @InjectRepository(CoinMutation)
+    private coinMutationRepository: Repository<CoinMutation>,
+  ) {}
+
+  async coinMutation(
+    paginationOptions: IPaginationOptions,
+    user: User,
+  ): Promise<[CoinMutation[], number]> {
+    return await this.coinMutationRepository.findAndCount({
+      skip: (paginationOptions.page - 1) * paginationOptions.limit,
+      take: paginationOptions.limit,
+      where: { user: { id: user.id } },
+    });
+  }
+
   async mutation(auth: User, queryRunner: QueryRunner, payload: any) {
     const user = await queryRunner.manager.findOneOrFail(User, {
       where: { id: auth.id },

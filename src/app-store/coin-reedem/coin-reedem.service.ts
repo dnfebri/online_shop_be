@@ -14,6 +14,8 @@ import { ulid } from 'ulid';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { InjectRepository } from '@nestjs/typeorm';
 import { CoinReedemStatus } from 'src/enums/coin-reedem.enum';
+import { EntityCondition } from 'src/shared/types/entity-condition.type';
+import { NullableType } from 'src/shared/types/nullable.type';
 
 @Injectable()
 export class CoinReedemService {
@@ -86,5 +88,11 @@ export class CoinReedemService {
       where: { user: { id: auth.id } },
     });
     return [data, count];
+  }
+
+  async findOne(
+    condition: EntityCondition<CoinReedems>,
+  ): Promise<NullableType<CoinReedems>> {
+    return await this.coinReedemRepository.findOne({ where: condition });
   }
 }
