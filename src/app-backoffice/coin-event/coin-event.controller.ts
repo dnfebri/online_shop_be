@@ -9,9 +9,11 @@ import {
   Post,
   Put,
   Query,
+  UploadedFiles,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiConsumes, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { CoinEventService } from './coin-event.service';
 import { customPagination } from 'src/shared/utils/pagination';
@@ -20,6 +22,7 @@ import { CoinEvent } from 'src/entities/coin-event.entity';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { CreateCoinEventDTO } from './dto/create-coin-event.dto';
 import { UpdateCoinEventDTO } from './dto/update-coin-event.dto';
+import { FilesInterceptor } from '@nestjs/platform-express';
 
 @ApiBearerAuth()
 @ApiTags('Coin Event')
@@ -56,7 +59,15 @@ export class CoinEventController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  async create(@Body() payload: CreateCoinEventDTO): Promise<CoinEvent> {
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FilesInterceptor('banners'))
+  async create(
+    @UploadedFiles() files: Express.Multer.File,
+    @Body() payload: CreateCoinEventDTO,
+  ): Promise<CoinEvent> {
+    if (files) {
+      payload.banners = files[0];
+    }
     return await this.coinEventService.create(payload);
   }
 
