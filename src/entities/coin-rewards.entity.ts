@@ -6,7 +6,7 @@ import {
   ManyToOne,
   OneToMany,
 } from 'typeorm';
-import { CoinSettings } from './coin-settings.entity';
+// import { CoinSettings } from './coin-settings.entity';
 import { CoinRewardCategory } from './coin-reward-category.entity';
 import { CoinReedems } from './coin-reedem.entity';
 
@@ -30,6 +30,9 @@ export class CoinRewards extends EntityHelper {
   @Column({ unsigned: true })
   minimum_coin: number;
 
+  @Column({ unsigned: true })
+  item_remaining: number;
+
   @Column({ type: 'text', nullable: true })
   description: string;
 
@@ -39,10 +42,10 @@ export class CoinRewards extends EntityHelper {
   @Column({ default: false })
   is_active: boolean;
 
-  @ManyToOne(() => CoinSettings, (entity) => entity.coin_rewards, {
-    onDelete: 'CASCADE',
-  })
-  coin_setting: CoinSettings;
+  // @ManyToOne(() => CoinSettings, (entity) => entity.coin_rewards, {
+  //   onDelete: 'CASCADE',
+  // })
+  // coin_setting: CoinSettings;
 
   @ManyToOne(
     () => CoinRewardCategory,

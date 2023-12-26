@@ -7,4 +7,5 @@ export enum CoinStatus {
 
 export enum CoinEventType {
   CHECKOUT = 'checkout',
+  BUNDLING = 'bundling',
 }

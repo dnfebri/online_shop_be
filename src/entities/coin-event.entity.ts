@@ -8,14 +8,17 @@ export class CoinEvent extends EntityHelper {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ unsigned: true })
+  @Column({ unsigned: true, default: 0 })
   minimum_checkout: number;
 
   @Column()
   banner: string;
 
+  @Column({ type: 'text', nullable: true })
+  term_and_condition: string;
+
   @Column({ type: 'enum', enum: CoinEventType })
-  type: CoinEventType.CHECKOUT;
+  type: CoinEventType;
 
   @Column({ type: 'json', nullable: true })
   coin_level: object;
@@ -24,7 +27,13 @@ export class CoinEvent extends EntityHelper {
   margin_level: number;
 
   @Column({ default: false })
-  isReferralOnly: boolean;
+  is_referral_only: boolean;
+
+  @Column({ default: false })
+  is_user_only: boolean;
+
+  @Column({ default: false })
+  is_both: boolean;
 
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;

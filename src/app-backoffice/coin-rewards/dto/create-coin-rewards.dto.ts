@@ -18,12 +18,27 @@ export class CreateCoinRewardsDTO {
   minimum_coin: string;
 
   @ApiProperty({
+    example: 1,
+    required: true,
+  })
+  @IsNotEmpty()
+  item_remaining: string;
+
+  @ApiProperty({
     type: 'text',
     example: 'Description',
     required: true,
   })
   @IsNotEmpty()
   descriptions: string;
+
+  @ApiProperty({
+    type: 'text',
+    example: 'TNC Example',
+    required: true,
+  })
+  @IsNotEmpty()
+  term_and_condition: string;
 
   @ApiProperty({
     required: false,
@@ -48,34 +63,21 @@ export class CreateCoinRewardsDTO {
     required: true,
   })
   @IsNotEmpty()
-  coin_setting_id: number;
-
-  @ApiProperty({
-    example: 1,
-    required: true,
-  })
-  @IsNotEmpty()
   coin_reward_category_id: number;
 
   @ApiProperty({
     type: 'string',
-    items: {
-      type: 'string',
-      format: 'binary',
-    },
+    format: 'binary',
     required: false,
   })
-  @Type(() => Array<Buffer>)
+  @Type(() => Buffer)
   thumbnails?: Express.Multer.File;
 
   @ApiProperty({
     type: 'string',
-    items: {
-      type: 'string',
-      format: 'binary',
-    },
+    format: 'binary',
     required: false,
   })
-  @Type(() => Array<Buffer>)
+  @Type(() => Buffer)
   banners?: Express.Multer.File;
 }

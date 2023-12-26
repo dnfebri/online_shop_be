@@ -6,12 +6,15 @@ import { CreateCoinRewardCategoryDTO } from './dto/create-coin-reward-category.d
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
+import { ErrorException } from 'src/shared/exceptions/error.exception';
+import { FileService } from 'src/core/file/file.service';
 
 @Injectable()
 export class CoinRewardCategoryService {
   constructor(
     @InjectRepository(CoinRewardCategory)
     private coinRewardCategoryRepository: Repository<CoinRewardCategory>,
+    private fileService: FileService,
   ) {}
 
   async findManyWithPagination(
@@ -27,8 +30,12 @@ export class CoinRewardCategoryService {
   async create(
     payload: CreateCoinRewardCategoryDTO,
   ): Promise<CoinRewardCategory> {
+    if (!payload.icon)
+      throw new ErrorException({ icon: 'Need minimum 1 icon' });
+    const iconPath = (await this.fileService.upload(payload.icon)).key;
+    delete payload.icon;
     return await this.coinRewardCategoryRepository.save(
-      this.coinRewardCategoryRepository.create(payload),
+      this.coinRewardCategoryRepository.create({ ...payload, icon: iconPath }),
     );
   }
 
@@ -46,7 +53,12 @@ export class CoinRewardCategoryService {
   ): Promise<CoinRewardCategory> {
     const coinRewardCategory = await this.findOne({ id: id });
     if (!coinRewardCategory) throw new NotFoundException();
-    Object.assign(coinRewardCategory, payload);
+    if (payload.icon) {
+      const imgPath = (await this.fileService.upload(payload.icon)).key;
+      delete payload.icon;
+      coinRewardCategory.icon = imgPath;
+    }
+    coinRewardCategory.name = payload.name;
     return await coinRewardCategory.save();
   }
 

@@ -10,9 +10,13 @@ export class CoinRewardCategory extends EntityHelper {
   @Column()
   name: string;
 
+  @Column({ nullable: true })
+  icon: string;
+
   @OneToMany(
     () => CoinRewards,
     (coinRewards) => coinRewards.coin_reward_category,
+    { onDelete: 'CASCADE' },
   )
   coin_rewards: CoinRewards[];
 
