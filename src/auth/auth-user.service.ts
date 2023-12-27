@@ -114,6 +114,13 @@ export class AuthUserService {
     return user.hash;
   }
 
+  async registerCheckRef(ref: string): Promise<boolean> {
+    const result = await this.usersService.findOne({
+      referral_code: ref.toUpperCase(),
+    });
+    return result ? true : false;
+  }
+
   async confirmation(
     hash: string,
     passcode: string,
