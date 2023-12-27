@@ -50,10 +50,11 @@ import { ErrorException } from 'src/shared/exceptions/error.exception';
 import { DashboardNotification } from 'src/entities/dashboard-notification.entity';
 import { SocketService } from 'src/socket/socket.service';
 import { FlashSale } from 'src/entities/flash-sale.entity';
-import { CoinStatus } from 'src/enums/coin.enum';
+import { CoinEventType, CoinStatus } from 'src/enums/coin.enum';
 import { Coin } from 'src/entities/coin.entity';
 import { CoinService } from 'src/app-backoffice/coin/coin.service';
 import { CoinSettings } from 'src/entities/coin-settings.entity';
+import { CoinEvent } from 'src/entities/coin-event.entity';
 
 @Injectable()
 export class CheckoutService {
@@ -330,10 +331,20 @@ export class CheckoutService {
       });
 
       const coin_settings = await queryRunner.manager.findOne(CoinSettings, {
-        where: { expired_at: MoreThan(new Date()) },
+        where: { expired_at: MoreThan(new Date()), is_active: true },
         lock: { mode: 'pessimistic_write' },
-        relations: { coin_event: true, coin_rewards: true },
+        relations: { coin_event: true },
       });
+
+      const checkout_calculation_setting: CoinEvent[] | undefined =
+        coin_settings?.coin_event.filter(
+          (value) => value.type == CoinEventType.CHECKOUT,
+        );
+
+      const bundling_calculation_setting: CoinEvent[] | undefined =
+        coin_settings?.coin_event.filter(
+          (value) => value.type == CoinEventType.BUNDLING,
+        );
 
       //end create order
       carts.forEach(async (cart: CartInterface) => {
@@ -465,11 +476,17 @@ export class CheckoutService {
         //end create reward
 
         if (
+          coin_settings &&
           cart.bundling != null &&
-          coin_settings?.isBundlingCalculate == true
+          coin_settings.is_bundling_calculate == true &&
+          bundling_calculation_setting &&
+          bundling_calculation_setting.length > 0
         ) {
           //point depth level, default 1
-          const coin_referral = await this.coinService.rootTree(user.id);
+          const coin_referral = await this.coinService.rootTree(
+            user.id,
+            bundling_calculation_setting[0].margin_level,
+          );
 
           coin_referral.forEach(async (coinReferral) => {
             //create point
@@ -479,7 +496,36 @@ export class CheckoutService {
               },
             });
 
-            if (cart.coin_level)
+            if (
+              cart.coin_level &&
+              bundling_calculation_setting &&
+              bundling_calculation_setting.length > 0 &&
+              bundling_calculation_setting[0].is_both == true &&
+              bundling_calculation_setting[0].is_referral_only == false &&
+              bundling_calculation_setting[0].is_user_only == false
+              // coin_settings?.is_both == true &&
+              // coin_settings?.is_user_only == false &&
+              // coin_settings?.is_referral_only == false
+            ) {
+              await queryRunner.manager.insert(Coin, {
+                level: coinReferral.lvl,
+                amount: cart.coin_level[`lvl${coinReferral.lvl}`],
+                order_item: item,
+                status: CoinStatus.PENDING,
+                user: { id: parent_user?.id },
+                user_referral: { id: user.id },
+              });
+            }
+            if (
+              cart.coin_level &&
+              bundling_calculation_setting &&
+              bundling_calculation_setting.length > 0 &&
+              bundling_calculation_setting[0].is_referral_only == true &&
+              bundling_calculation_setting[0].is_both == false &&
+              bundling_calculation_setting[0].is_user_only == false
+              // coin_settings?.is_referral_only == true &&
+              // coin_settings?.is_both == false
+            )
               await queryRunner.manager.insert(Coin, {
                 level: coinReferral.lvl,
                 amount: cart.coin_level[`lvl${coinReferral.lvl}`],
@@ -490,7 +536,36 @@ export class CheckoutService {
               });
           });
           //end create point
-          if (coin_settings?.isReferralOnly != true && cart.coin_level) {
+          if (
+            cart.coin_level &&
+            bundling_calculation_setting &&
+            bundling_calculation_setting.length > 0 &&
+            bundling_calculation_setting[0].is_both == true &&
+            bundling_calculation_setting[0].is_referral_only == false &&
+            bundling_calculation_setting[0].is_user_only == false
+            // coin_settings?.is_both == true &&
+            // coin_settings?.is_user_only == false &&
+            // coin_settings?.is_referral_only == false
+          ) {
+            await queryRunner.manager.insert(Coin, {
+              level: 0,
+              amount: cart.coin_level[`lvl0`],
+              order_item: item,
+              status: CoinStatus.PENDING,
+              user: { id: user.id },
+              user_referral: { id: user.id },
+            });
+          }
+          if (
+            // coin_settings?.is_user_only == true &&
+            // coin_settings.is_both == false &&
+            cart.coin_level &&
+            bundling_calculation_setting &&
+            bundling_calculation_setting.length > 0 &&
+            bundling_calculation_setting[0].is_user_only == true &&
+            bundling_calculation_setting[0].is_both == false &&
+            bundling_calculation_setting[0].is_referral_only == false
+          ) {
             await queryRunner.manager.insert(Coin, {
               level: 0,
               amount: cart.coin_level[`lvl0`],
@@ -504,33 +579,139 @@ export class CheckoutService {
       });
 
       const isNotBundling = carts.filter((cart) => cart.bundling == null);
+      const isNotBundlingAmount = isNotBundling.reduce(
+        (accumulator, cart: CartInterface) => {
+          return +accumulator + +cart.subtotal;
+        },
+        0,
+      );
 
       if (
-        coin_settings?.coin_event != null &&
-        coin_settings.coin_event.length > 0 &&
-        coin_settings.isCheckoutCalculation == true &&
+        coin_settings &&
+        // coin_settings.coin_event.length > 0 &&
+        checkout_calculation_setting &&
+        checkout_calculation_setting.length > 0 &&
+        coin_settings.is_checkout_calculate == true &&
         isNotBundling.length > 0
       ) {
-        const isNotBundlingAmount = isNotBundling.reduce(
-          (accumulator, cart: CartInterface) => {
-            return +accumulator + +cart.subtotal;
-          },
-          0,
-        );
+        console.log('isNotBundlingAmount', isNotBundlingAmount);
 
-        if (Math.floor(isNotBundlingAmount) > 0) {
-          await queryRunner.manager.insert(Coin, {
-            level: 0,
-            amount:
-              coin_settings.coin_event[0].coin_level[`lvl0`] *
-              Math.floor(
-                +amount / +coin_settings.coin_event[0].minimum_checkout,
-              ),
-            order: order,
-            status: CoinStatus.PENDING,
-            user: { id: user.id },
-            user_referral: { id: user.id },
-          });
+        if (
+          +Math.floor(isNotBundlingAmount) >=
+          +checkout_calculation_setting[0].minimum_checkout
+        ) {
+          console.log('first');
+          if (
+            // coin_settings?.is_both == true &&
+            // coin_settings?.is_user_only == false &&
+            // coin_settings?.is_referral_only == false
+            checkout_calculation_setting &&
+            checkout_calculation_setting.length > 0 &&
+            checkout_calculation_setting[0].is_both == true &&
+            checkout_calculation_setting[0].is_user_only == false &&
+            checkout_calculation_setting[0].is_referral_only == false
+          ) {
+            console.log('ggwp');
+            await queryRunner.manager.insert(Coin, {
+              level: 0,
+              amount:
+                checkout_calculation_setting[0].coin_level[`lvl0`] *
+                Math.floor(
+                  +isNotBundlingAmount /
+                    +checkout_calculation_setting[0].minimum_checkout,
+                ),
+              order: order,
+              status: CoinStatus.PENDING,
+              user: { id: user.id },
+              user_referral: { id: user.id },
+            });
+
+            const coin_referral = await this.coinService.rootTree(
+              user.id,
+              checkout_calculation_setting[0].margin_level,
+            );
+
+            coin_referral.forEach(async (coinReferral) => {
+              //create point
+              const parent_user = await queryRunner.manager.findOne(User, {
+                where: {
+                  id: coinReferral.id,
+                },
+              });
+              await queryRunner.manager.insert(Coin, {
+                level: coinReferral.lvl,
+                amount:
+                  checkout_calculation_setting[0].coin_level[
+                    `lvl${coinReferral.lvl}`
+                  ] *
+                  Math.floor(
+                    +isNotBundlingAmount /
+                      +checkout_calculation_setting[0].minimum_checkout,
+                  ),
+                order: order,
+                status: CoinStatus.PENDING,
+                user: { id: parent_user?.id },
+                user_referral: { id: user.id },
+              });
+            });
+          }
+          if (
+            checkout_calculation_setting &&
+            checkout_calculation_setting.length > 0 &&
+            checkout_calculation_setting[0].is_both == false &&
+            checkout_calculation_setting[0].is_user_only == true &&
+            checkout_calculation_setting[0].is_referral_only == false
+          ) {
+            await queryRunner.manager.insert(Coin, {
+              level: 0,
+              amount:
+                coin_settings.coin_event[0].coin_level[`lvl0`] *
+                Math.floor(
+                  +isNotBundlingAmount /
+                    +coin_settings.coin_event[0].minimum_checkout,
+                ),
+              order: order,
+              status: CoinStatus.PENDING,
+              user: { id: user.id },
+              user_referral: { id: user.id },
+            });
+          }
+          if (
+            checkout_calculation_setting &&
+            checkout_calculation_setting.length > 0 &&
+            checkout_calculation_setting[0].is_both == false &&
+            checkout_calculation_setting[0].is_user_only == false &&
+            checkout_calculation_setting[0].is_referral_only == true
+          ) {
+            const coin_referral = await this.coinService.rootTree(
+              user.id,
+              checkout_calculation_setting[0].margin_level,
+            );
+
+            coin_referral.forEach(async (coinReferral) => {
+              //create point
+              const parent_user = await queryRunner.manager.findOne(User, {
+                where: {
+                  id: coinReferral.id,
+                },
+              });
+              await queryRunner.manager.insert(Coin, {
+                level: coinReferral.lvl,
+                amount:
+                  checkout_calculation_setting[0].coin_level[
+                    `lvl${coinReferral.lvl}`
+                  ] *
+                  Math.floor(
+                    +isNotBundlingAmount /
+                      +checkout_calculation_setting[0].minimum_checkout,
+                  ),
+                order: order,
+                status: CoinStatus.PENDING,
+                user: { id: parent_user?.id },
+                user_referral: { id: user.id },
+              });
+            });
+          }
         }
       }
 

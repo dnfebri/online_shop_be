@@ -6,10 +6,10 @@ import { CoinEventType } from 'src/enums/coin.enum';
 export class CreateCoinEventDTO {
   @ApiProperty({
     example: 1000000,
-    required: true,
+    required: false,
   })
-  @IsNotEmpty()
-  minimum_checkout: number;
+  @IsOptional()
+  minimum_checkout?: number;
 
   @ApiProperty({
     // example: 'checkout',
@@ -19,21 +19,15 @@ export class CreateCoinEventDTO {
   @IsNotEmpty()
   type: CoinEventType;
 
-  @ApiProperty()
-  @IsNotEmpty()
-  coin_level: string[];
+  @ApiProperty({ required: false })
+  @IsOptional()
+  coin_level?: string[];
 
   @ApiProperty({
     example: 1,
   })
   @IsNotEmpty()
   margin_level: number;
-
-  @ApiProperty({
-    example: 1,
-  })
-  @IsNotEmpty()
-  coin_setting_id: number;
 
   @ApiProperty({
     example: true,
@@ -45,7 +39,31 @@ export class CreateCoinEventDTO {
     if (value === 'false') return false;
     return value;
   })
-  isReferralOnly: boolean;
+  is_referral_only: boolean;
+
+  @ApiProperty({
+    example: true,
+    required: true,
+  })
+  @IsNotEmpty()
+  @Transform(({ value }) => {
+    if (value === 'true') return true;
+    if (value === 'false') return false;
+    return value;
+  })
+  is_user_only: boolean;
+
+  @ApiProperty({
+    example: true,
+    required: true,
+  })
+  @IsNotEmpty()
+  @Transform(({ value }) => {
+    if (value === 'true') return true;
+    if (value === 'false') return false;
+    return value;
+  })
+  is_both: boolean;
 
   @ApiProperty({
     type: 'string',
@@ -53,7 +71,6 @@ export class CreateCoinEventDTO {
     required: false,
     // example: 'asset/banner-coin-white.jpeg',
   })
-  @IsOptional()
   @Type(() => Buffer)
-  banners?: Express.Multer.File;
+  banner?: Express.Multer.File;
 }

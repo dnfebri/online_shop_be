@@ -1,8 +1,16 @@
 import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  ManyToOne,
+  OneToOne,
+  JoinColumn,
+} from 'typeorm';
 import { User } from './user.entity';
 import { CoinRewards } from './coin-rewards.entity';
 import { CoinReedemStatus } from 'src/enums/coin-reedem.enum';
+import { CoinMutation } from './coin-mutation.entity';
 
 @Entity()
 export class CoinReedems extends EntityHelper {
@@ -15,7 +23,9 @@ export class CoinReedems extends EntityHelper {
   @Column({ type: 'enum', enum: CoinReedemStatus })
   status: CoinReedemStatus;
 
-  @ManyToOne(() => CoinRewards, (coinReward) => coinReward.coin_reedems)
+  @ManyToOne(() => CoinRewards, (coinReward) => coinReward.coin_reedems, {
+    onDelete: 'CASCADE',
+  })
   coin_reward: CoinRewards;
 
   @ManyToOne(() => User, (user) => user.coin_reedem)
@@ -23,4 +33,11 @@ export class CoinReedems extends EntityHelper {
 
   @Column(() => AuditTrail, { prefix: false })
   audit_trail: AuditTrail;
+
+  @OneToOne(() => CoinMutation, (coinMutation) => coinMutation.coin_reedem)
+  @JoinColumn()
+  coin_mutation: CoinMutation;
+
+  @Column({ nullable: true })
+  file: string;
 }

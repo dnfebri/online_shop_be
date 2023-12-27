@@ -9,5 +9,6 @@ import { CoinSettingsModule } from '../coin-settings/coin-settings.module';
   imports: [TypeOrmModule.forFeature([CoinEvent]), CoinSettingsModule],
   controllers: [CoinEventController],
   providers: [CoinEventService],
+  exports: [CoinEventService],
 })
 export class CoinEventModule {}
