@@ -32,7 +32,7 @@ export class CoinService {
     const before = user.coin;
     const after = +before - +payload.amount;
 
-    const coin = await queryRunner.manager.insert(CoinMutation, {
+    const coin = await queryRunner.manager.save(CoinMutation, {
       reference: payload.reference,
       amount: payload.amount,
       before: before,

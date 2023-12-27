@@ -9,7 +9,7 @@ import {
   Post,
   Put,
   Query,
-  UploadedFiles,
+  UploadedFile,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
@@ -22,7 +22,7 @@ import { CoinEvent } from 'src/entities/coin-event.entity';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { CreateCoinEventDTO } from './dto/create-coin-event.dto';
 import { UpdateCoinEventDTO } from './dto/update-coin-event.dto';
-import { FilesInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor } from '@nestjs/platform-express';
 
 @ApiBearerAuth()
 @ApiTags('Coin Event')
@@ -60,14 +60,12 @@ export class CoinEventController {
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FilesInterceptor('banners'))
+  @UseInterceptors(FileInterceptor('banner'))
   async create(
-    @UploadedFiles() files: Express.Multer.File,
     @Body() payload: CreateCoinEventDTO,
+    @UploadedFile() banner: Express.Multer.File,
   ): Promise<CoinEvent> {
-    if (files) {
-      payload.banners = files[0];
-    }
+    payload.banner = banner;
     return await this.coinEventService.create(payload);
   }
 

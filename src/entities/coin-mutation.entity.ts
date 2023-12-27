@@ -8,6 +8,7 @@ import {
 } from 'typeorm';
 import { Coin } from './coin.entity';
 import { User } from './user.entity';
+import { CoinReedems } from './coin-reedem.entity';
 
 @Entity()
 export class CoinMutation extends EntityHelper {
@@ -39,4 +40,7 @@ export class CoinMutation extends EntityHelper {
     nullable: true,
   })
   coin: Coin;
+
+  @OneToOne(() => CoinReedems, (coinReedem) => coinReedem.coin_mutation)
+  coin_reedem: CoinReedems;
 }

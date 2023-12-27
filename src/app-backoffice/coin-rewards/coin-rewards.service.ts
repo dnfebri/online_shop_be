@@ -28,10 +28,17 @@ export class CoinRewardsService {
 
   async findManyWithPagination(
     paginationOptions: IPaginationOptions,
+    category_id?: number,
   ): Promise<[CoinRewards[], number]> {
+    let whereClause = {};
+
+    if (category_id) {
+      whereClause = { coin_reward_category: { id: category_id } };
+    }
     return await this.coinRewardRepository.findAndCount({
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
+      where: whereClause,
     });
   }
 
@@ -47,12 +54,6 @@ export class CoinRewardsService {
     });
 
     if (!coin_reward_category) throw new BadRequestException();
-
-    const coin_setting = await this.coinSettingService.findOne({
-      id: payload.coin_setting_id,
-    });
-
-    if (!coin_setting) throw new BadRequestException();
 
     if (!payload.thumbnails) {
       throw new ErrorException({
@@ -77,9 +78,10 @@ export class CoinRewardsService {
         thumbnail: thumbnailPath,
         name: payload.name,
         minimum_coin: Number(payload.minimum_coin),
+        item_remaining: Number(payload.item_remaining),
         description: payload.descriptions,
+        term_and_condition: payload.term_and_condition,
         is_active: payload.is_active,
-        coin_setting,
         coin_reward_category,
       }),
     );
@@ -92,12 +94,6 @@ export class CoinRewardsService {
 
     if (!coin_reward_category) throw new BadRequestException();
 
-    const coin_setting = await this.coinSettingService.findOne({
-      id: payload.coin_setting_id,
-    });
-
-    if (!coin_setting) throw new BadRequestException();
-
     const coinRewards = await this.findOne({ id: id });
     if (!coinRewards) throw new BadRequestException();
 
@@ -106,7 +102,6 @@ export class CoinRewardsService {
     coinRewards.description = payload.descriptions;
     coinRewards.expired_at = payload.expired_at;
     coinRewards.is_active = payload.is_active;
-    coinRewards.coin_setting = coin_setting;
     coinRewards.coin_reward_category = coin_reward_category;
     if (payload.banners)
       coinRewards.banner = (await this.fileService.upload(payload.banners)).key;

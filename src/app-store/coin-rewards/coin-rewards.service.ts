@@ -17,7 +17,6 @@ export class CoinRewardsService {
     paginationOptions: IPaginationOptions,
     category_id?: number,
   ): Promise<[CoinRewards[], number]> {
-    console.log(category_id);
     let whereClause = {};
 
     if (category_id) {

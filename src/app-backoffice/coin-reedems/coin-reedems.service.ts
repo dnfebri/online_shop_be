@@ -18,16 +18,27 @@ export class CoinReedemsService {
     paginationOptions: IPaginationOptions,
   ): Promise<[CoinReedems[], number]> {
     return await this.coinReedemRepository.findAndCount({
+      select: {
+        user: { id: true, name: true },
+        coin_mutation: { id: true, reference: true, amount: true },
+      },
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
-      relations: { coin_reward: true },
+      relations: { coin_reward: true, coin_mutation: true, user: true },
     });
   }
 
   async findOne(
     condition: EntityCondition<CoinReedems>,
   ): Promise<NullableType<CoinReedems>> {
-    return await this.coinReedemRepository.findOne({ where: condition });
+    return await this.coinReedemRepository.findOne({
+      select: {
+        user: { id: true, name: true, phone: true },
+        coin_mutation: { id: true, reference: true, amount: true },
+      },
+      where: condition,
+      relations: { coin_reward: true, coin_mutation: true, user: true },
+    });
   }
 
   async update(id: number, payload: UpdateCoinReedemDTO): Promise<CoinReedems> {

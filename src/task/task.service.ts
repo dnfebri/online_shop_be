@@ -70,8 +70,27 @@ export class TasksService {
                   { order_item: order_item.id, status: RewardStatus.NEW },
                   { status: RewardStatus.PENDING },
                 );
+                //new coin
+                if (order_item.product.bundling != null) {
+                  await queryRunner.manager.update(
+                    Coin,
+                    { order_item: order_item.id },
+                    { status: CoinStatus.NEW },
+                  );
+                }
+                //end new coin
               }),
             );
+            const coin = await queryRunner.manager.findOne(Coin, {
+              where: { order: { id: order.id } },
+            });
+            if (coin) {
+              await queryRunner.manager.update(
+                Coin,
+                { order: { id: order.id } },
+                { status: CoinStatus.NEW },
+              );
+            }
           }),
         );
 

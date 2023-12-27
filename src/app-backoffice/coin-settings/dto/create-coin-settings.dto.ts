@@ -1,11 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Transform, Type } from 'class-transformer';
-import { IsNotEmpty, IsOptional } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { IsNotEmpty } from 'class-validator';
 
 export class CreateCoinSettingsDto {
-  @ApiProperty({ example: 2 })
-  @IsNotEmpty()
-  margin_level: number;
+  // @ApiProperty({ example: 2 })
+  // @IsNotEmpty()
+  // margin_level: number;
 
   @ApiProperty({ example: 'TNC Example' })
   @IsNotEmpty()
@@ -18,7 +18,7 @@ export class CreateCoinSettingsDto {
     if (value === 'false') return false;
     return value;
   })
-  isCheckoutCalculation: boolean;
+  is_checkout_calculate: boolean;
 
   @ApiProperty({ example: false })
   @IsNotEmpty()
@@ -27,45 +27,36 @@ export class CreateCoinSettingsDto {
     if (value === 'false') return false;
     return value;
   })
-  isBundlingCalculate: boolean;
+  is_bundling_calculate: boolean;
 
-  @ApiProperty({ example: false })
-  @IsNotEmpty()
-  @Transform(({ value }) => {
-    if (value === 'true') return true;
-    if (value === 'false') return false;
-    return value;
-  })
-  isReferralOnly: boolean;
-
-  // @ApiProperty()
+  // @ApiProperty({ example: false })
   // @IsNotEmpty()
-  // expired_at: Date;
+  // @Transform(({ value }) => {
+  //   if (value === 'true') return true;
+  //   if (value === 'false') return false;
+  //   return value;
+  // })
+  // is_referral_only: boolean;
 
-  @ApiProperty({
-    type: 'array',
-    items: {
-      type: 'string',
-      format: 'binary',
-    },
-    required: false,
-  })
-  @Type(() => Array<Buffer>)
-  thumbnails?: Express.Multer.File[];
+  // @ApiProperty({ example: false })
+  // @IsNotEmpty()
+  // @Transform(({ value }) => {
+  //   if (value === 'true') return true;
+  //   if (value === 'false') return false;
+  //   return value;
+  // })
+  // is_user_only: boolean;
 
-  @ApiProperty({
-    type: 'array',
-    items: {
-      type: 'string',
-      format: 'binary',
-    },
-    required: false,
-  })
-  @Type(() => Array<Buffer>)
-  banners?: Express.Multer.File[];
+  // @ApiProperty({ example: false })
+  // @IsNotEmpty()
+  // @Transform(({ value }) => {
+  //   if (value === 'true') return true;
+  //   if (value === 'false') return false;
+  //   return value;
+  // })
+  // is_both: boolean;
 
   @ApiProperty()
-  @IsOptional()
-  @Type(() => Array<Buffer>)
-  reward: any[];
+  @IsNotEmpty()
+  expired_at: Date;
 }

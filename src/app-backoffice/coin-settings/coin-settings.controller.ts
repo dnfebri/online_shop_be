@@ -7,14 +7,11 @@ import {
   Param,
   Post,
   Query,
-  UploadedFiles,
   UseGuards,
-  UseInterceptors,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiConsumes, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { CoinSettingsService } from './coin-settings.service';
-import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import { customPagination } from 'src/shared/utils/pagination';
 import { CreateCoinSettingsDto } from './dto/create-coin-settings.dto';
 import { NullableType } from 'src/shared/types/nullable.type';
@@ -31,7 +28,13 @@ import { PaginationResultType } from 'src/shared/types/pagination-result.type';
 export class CoinSettingsController {
   constructor(private coinSettingService: CoinSettingsService) {}
 
-  @Get()
+  @Get('/cur')
+  @HttpCode(HttpStatus.OK)
+  async getCurentSetting(): Promise<NullableType<CoinSettings>> {
+    return await this.coinSettingService.findCurent();
+  }
+
+  @Get('/')
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'page', required: false })
   @ApiQuery({ name: 'limit', required: false })
@@ -55,25 +58,9 @@ export class CoinSettingsController {
     return await this.coinSettingService.findOne({ id: id });
   }
 
-  @Post()
-  @ApiConsumes('multipart/form-data')
-  @UseInterceptors(
-    FileFieldsInterceptor([
-      { name: 'thumbnails', maxCount: 5 },
-      { name: 'banners', maxCount: 5 },
-    ]),
-  )
+  @Post('/')
   @HttpCode(HttpStatus.CREATED)
-  async create(
-    @Body() payload: CreateCoinSettingsDto,
-    @UploadedFiles()
-    files: {
-      thumbnails: Express.Multer.File[];
-      banners: Express.Multer.File[];
-    },
-  ): Promise<CoinSettings> {
-    payload.thumbnails = files.thumbnails;
-    payload.banners = files.banners;
+  async create(@Body() payload: CreateCoinSettingsDto): Promise<CoinSettings> {
     return await this.coinSettingService.create(payload);
   }
 }

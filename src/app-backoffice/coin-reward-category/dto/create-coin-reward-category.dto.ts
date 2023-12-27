@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsNotEmpty, IsOptional } from 'class-validator';
 
 export class CreateCoinRewardCategoryDTO {
   @ApiProperty({
@@ -8,4 +9,13 @@ export class CreateCoinRewardCategoryDTO {
   })
   @IsNotEmpty()
   name: string;
+
+  @ApiProperty({
+    type: 'string',
+    format: 'binary',
+    required: false,
+  })
+  @IsOptional()
+  @Type(() => Buffer)
+  icon?: Express.Multer.File;
 }
