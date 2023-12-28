@@ -4,16 +4,15 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, MoreThan, Repository } from 'typeorm';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { FileService } from 'src/core/file/file.service';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { CoinSettings } from 'src/entities/coin-settings.entity';
-import { CoinRewards } from 'src/entities/coin-rewards.entity';
-import { ErrorException } from 'src/shared/exceptions/error.exception';
+// import { CoinRewards } from 'src/entities/coin-rewards.entity';
 import { CoinRewardCategoryService } from '../coin-reward-category/coin-reward-category.service';
-import { CoinRewardCategory } from 'src/entities/coin-reward-category.entity';
+// import { CoinRewardCategory } from 'src/entities/coin-reward-category.entity';
 import { CreateCoinSettingsDto } from './dto/create-coin-settings.dto';
 import { UpdateCoinSettingsDto } from './dto/update-coin-settings.dto';
 
@@ -27,6 +26,14 @@ export class CoinSettingsService {
     private readonly fileService: FileService,
   ) {}
 
+  async findCurent(): Promise<NullableType<CoinSettings>> {
+    const curentCoinSetting = await this.coinSettingsRepository.findOne({
+      where: { expired_at: MoreThan(new Date()) },
+      // relations: { coin_rewards: true, coin_event: true },
+    });
+    return curentCoinSetting;
+  }
+
   async findManyWithPagination(
     paginationOptions: IPaginationOptions,
   ): Promise<[CoinSettings[], number]> {
@@ -38,19 +45,6 @@ export class CoinSettingsService {
   }
 
   async create(payload: CreateCoinSettingsDto): Promise<CoinSettings> {
-    if (payload.reward) {
-      if (payload.thumbnails?.length == 0 || !payload.thumbnails) {
-        throw new ErrorException({
-          thumbnail: 'Need minimum 1 thumbnail',
-        });
-      }
-
-      if (payload.banners?.length == 0 || !payload.banners) {
-        throw new ErrorException({
-          banner: 'Need minimum 1 banner',
-        });
-      }
-    }
     const queryRunner = this.datasource.createQueryRunner();
 
     await queryRunner.connect();
@@ -59,65 +53,65 @@ export class CoinSettingsService {
     try {
       const coin_setting = await queryRunner.manager.save(
         queryRunner.manager.create(CoinSettings, {
-          isReferralOnly: payload.isReferralOnly,
-          isBundlingCalculate: payload.isBundlingCalculate,
-          isCheckoutCalculation: payload.isCheckoutCalculation,
+          is_bundling_calculate: payload.is_bundling_calculate,
+          is_checkout_calculate: payload.is_checkout_calculate,
           term_and_condition: payload.term_and_condition,
-          margin_level: payload.margin_level,
-          expired_at: new Date(),
+          expired_at: payload.expired_at,
         }),
       );
 
-      if (coin_setting && payload.thumbnails && payload.banners) {
-        const thumbnailPath = await Promise.all(
-          payload.thumbnails.map(
-            async (file) => (await this.fileService.upload(file)).key,
-          ),
-        );
+      // if (coin_setting && payload.thumbnails && payload.banners) {
+      //   const thumbnailPath = await Promise.all(
+      //     payload.thumbnails.map(
+      //       async (file) => (await this.fileService.upload(file)).key,
+      //     ),
+      //   );
 
-        const bannerPath = await Promise.all(
-          payload.banners.map(
-            async (file) => (await this.fileService.upload(file)).key,
-          ),
-        );
-        if (typeof payload.reward != 'string') {
-          await Promise.all(
-            payload.reward.map(async (reward, key) => {
-              const coin_reward_category = await queryRunner.manager.findOne(
-                CoinRewardCategory,
-                {
-                  where: { id: JSON.parse(reward).category_id },
-                },
-              );
+      //   const bannerPath = await Promise.all(
+      //     payload.banners.map(
+      //       async (file) => (await this.fileService.upload(file)).key,
+      //     ),
+      //   );
+      //   if (typeof payload.reward != 'string') {
+      //     await Promise.all(
+      //       payload.reward.map(async (reward, key) => {
+      //         const coin_reward_category = await queryRunner.manager.findOne(
+      //           CoinRewardCategory,
+      //           {
+      //             where: { id: JSON.parse(reward).category_id },
+      //           },
+      //         );
 
-              if (!coin_reward_category) {
-                await queryRunner.rollbackTransaction();
-                throw new NotFoundException();
-              }
-              await queryRunner.manager.insert(CoinRewards, {
-                thumbnail: thumbnailPath[key],
-                banner: bannerPath[key],
-                coin_setting,
-                coin_reward_category,
-                name: JSON.parse(reward).name,
-                minimum_coin: JSON.parse(reward).minimum_coin,
-                description: JSON.parse(reward).description,
-              });
-            }),
-          );
-        } else
-          await queryRunner.manager.insert(CoinRewards, {
-            thumbnail: thumbnailPath[0],
-            banner: bannerPath[0],
-            coin_setting,
-            coin_reward_category: {
-              id: JSON.parse(payload.reward).category_id,
-            },
-            name: JSON.parse(payload.reward).name,
-            minimum_coin: JSON.parse(payload.reward).minimum_coin,
-            description: JSON.parse(payload.reward).description,
-          });
-      }
+      //         if (!coin_reward_category) {
+      //           await queryRunner.rollbackTransaction();
+      //           throw new NotFoundException();
+      //         }
+      //         await queryRunner.manager.insert(CoinRewards, {
+      //           thumbnail: thumbnailPath[key],
+      //           banner: bannerPath[key],
+      //           coin_setting,
+      //           coin_reward_category,
+      //           item_remaining: JSON.parse(reward).item_remaining,
+      //           name: JSON.parse(reward).name,
+      //           minimum_coin: JSON.parse(reward).minimum_coin,
+      //           description: JSON.parse(reward).description,
+      //         });
+      //       }),
+      //     );
+      //   } else
+      //     await queryRunner.manager.insert(CoinRewards, {
+      //       thumbnail: thumbnailPath[0],
+      //       banner: bannerPath[0],
+      //       coin_setting,
+      //       coin_reward_category: {
+      //         id: JSON.parse(payload.reward).category_id,
+      //       },
+      //       item_remaining: JSON.parse(payload.reward).item_remaining,
+      //       name: JSON.parse(payload.reward).name,
+      //       minimum_coin: JSON.parse(payload.reward).minimum_coin,
+      //       description: JSON.parse(payload.reward).description,
+      //     });
+      // }
 
       await queryRunner.commitTransaction();
       await queryRunner.release();
@@ -135,7 +129,7 @@ export class CoinSettingsService {
   ): Promise<NullableType<CoinSettings>> {
     return await this.coinSettingsRepository.findOne({
       where: condition,
-      relations: { coin_rewards: true },
+      // relations: { coin_rewards: true },
     });
   }
 

@@ -9,5 +9,6 @@ import { CoinRewardCategoryModule } from '../coin-reward-category/coin-reward-ca
   imports: [TypeOrmModule.forFeature([CoinSettings]), CoinRewardCategoryModule],
   controllers: [CoinSettingsController],
   providers: [CoinSettingsService],
+  exports: [CoinSettingsService],
 })
 export class CoinSettingsModule {}

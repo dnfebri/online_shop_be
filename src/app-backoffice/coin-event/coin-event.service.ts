@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { CoinEvent } from 'src/entities/coin-event.entity';
@@ -33,6 +34,14 @@ export class CoinEventService {
     });
   }
 
+  async findCurent(
+    condition: EntityCondition<CoinEvent>,
+  ): Promise<CoinEvent[]> {
+    const cur = await this.coinEventRepository.find({ where: condition });
+    if (!cur) throw new NotFoundException();
+    return cur;
+  }
+
   async findOne(
     condition: EntityCondition<CoinEvent>,
   ): Promise<NullableType<CoinEvent>> {
@@ -40,16 +49,33 @@ export class CoinEventService {
   }
 
   async create(payload: CreateCoinEventDTO): Promise<CoinEvent> {
-    const coin_setting = await this.coinSettingService.findOne({
-      id: payload.coin_setting_id,
-    });
-    if (!coin_setting) throw new BadRequestException();
-    if (!payload.banners) {
-      throw new ErrorException({ banner: 'Need minimum 1 banner' });
+    const coin_setting = await this.coinSettingService.findCurent();
+    if (!coin_setting || coin_setting == null)
+      throw new ErrorException({ msg: 'There is no coin setting active.' });
+    if (!payload.banner) {
+      throw new ErrorException({ msg: 'Need minimum 1 banner' });
     }
-    const banner = (await this.fileService.upload(payload.banners)).key;
+    const coin_level: { [key: string]: number } = {};
+    if (!payload.coin_level) delete payload.coin_level;
+    if (!payload.minimum_checkout) delete payload.minimum_checkout;
+
+    if (payload.coin_level) {
+      const coinLevelArray: string[] = String(payload.coin_level).split(',');
+
+      for (let i = 0; i <= payload.margin_level; i++) {
+        Object.assign(coin_level, {
+          [`lvl${i}`]: coinLevelArray[i],
+        });
+      }
+    }
+    const banner = (await this.fileService.upload(payload.banner)).key;
     return await this.coinEventRepository.save(
-      this.coinEventRepository.create({ ...payload, coin_setting, banner }),
+      this.coinEventRepository.create({
+        ...payload,
+        coin_setting,
+        banner,
+        coin_level,
+      }),
     );
   }
 
@@ -66,7 +92,7 @@ export class CoinEventService {
     coin_event.type = payload.type;
     coin_event.coin_level = payload.coin_level;
     coin_event.margin_level = payload.margin_level;
-    coin_event.isReferralOnly = payload.isReferralOnly;
+    coin_event.is_referral_only = payload.isReferralOnly;
     coin_event.coin_setting = coin_setting;
 
     if (payload.banners) {

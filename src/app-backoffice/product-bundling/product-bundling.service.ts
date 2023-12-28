@@ -171,6 +171,14 @@ export class ProductBundlingService {
         });
       }
 
+      const coinLevelArray: string[] = String(payload.coin_level).split(',');
+
+      const coin_level: { [key: string]: number } = {};
+
+      for (let i = 0; i <= payload.coin_level.length; i++) {
+        Object.assign(coin_level, { [`lvl${i}`]: coinLevelArray[i] });
+      }
+
       const saveBundling = await queryRunner.manager.save(
         this.productRepository.create({
           ...payload,
@@ -181,6 +189,7 @@ export class ProductBundlingService {
           reward,
           bundling: bundling,
           brand: { id: brand?.id },
+          coin_level,
         }),
       );
 
@@ -189,7 +198,6 @@ export class ProductBundlingService {
       return saveBundling;
     } catch (error) {
       await queryRunner.rollbackTransaction();
-      console.error('Product-Bundling:', error);
       throw new InternalServerErrorException('Bundling Product error');
     } finally {
       await queryRunner.release();
@@ -348,7 +356,6 @@ export class ProductBundlingService {
       return product;
     } catch (error) {
       await queryRunner.rollbackTransaction();
-      console.error('Update Product-Bundling:', error);
       throw new InternalServerErrorException('Update Bundling Product error');
     } finally {
       await queryRunner.release();

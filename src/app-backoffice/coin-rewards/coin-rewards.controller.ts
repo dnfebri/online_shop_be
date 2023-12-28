@@ -61,17 +61,22 @@ export class CoinRewardsController {
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'page', required: false })
   @ApiQuery({ name: 'limit', required: false })
+  @ApiQuery({ name: 'category_id', required: false })
   async findAll(
     @Query('page') page?: number,
     @Query('limit') limit?: number,
+    @Query('category_id') category_id?: number,
   ): Promise<PaginationResultType<CoinRewards>> {
     page = page ? Number(page) : 1;
     limit = limit ? Number(limit) : 10;
 
-    const [data, count] = await this.coinRewardService.findManyWithPagination({
-      page,
-      limit,
-    });
+    const [data, count] = await this.coinRewardService.findManyWithPagination(
+      {
+        page,
+        limit,
+      },
+      category_id,
+    );
     return customPagination(data, count, { page, limit });
   }
 

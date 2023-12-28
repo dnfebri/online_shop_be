@@ -30,6 +30,8 @@ import { CoinSettingsModule } from './coin-settings/coin-settings.module';
 import { CoinRewardCategoryModule } from './coin-reward-category/coin-reward-category.module';
 import { CoinModule } from './coin/coin.module';
 import { CoinReedemsModule } from './coin-reedems/coin-reedems.module';
+import { CoinRewardsModule } from './coin-rewards/coin-rewards.module';
+import { CoinEventModule } from './coin-event/coin-event.module';
 
 export const BackofficeModules = [
   AuthAdminModule,
@@ -65,4 +67,6 @@ export const BackofficeModules = [
   CoinRewardCategoryModule,
   CoinModule,
   CoinReedemsModule,
+  CoinRewardsModule,
+  CoinEventModule,
 ];

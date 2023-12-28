@@ -49,22 +49,27 @@ export class CoinReedemService {
     if (user.coin < coinReward.minimum_coin) {
       throw new BadRequestException('insufficien coin');
     }
+    const count: number = await this.coinReedemRepository.count();
+    const reference = `#CRDM-${auth.id.split('-')[1].toUpperCase()}-${
+      count + 1
+    }`;
 
     try {
+      const coin_mutation = await this.coinService.mutation(auth, queryRunner, {
+        amount: coinReward.minimum_coin,
+        reference,
+        description: `Coin Reedem ${coinReward.coin_reward_category.name} #${reference}`,
+      });
+
       const userReedem = await queryRunner.manager.save(
         queryRunner.manager.create(CoinReedems, {
           reedem_code: ulid(),
           status: CoinReedemStatus.PENDING,
           coin_reward: { id: coinReward.id },
+          coin_mutation: { id: coin_mutation.id },
           user: { id: auth.id },
         }),
       );
-
-      await this.coinService.mutation(auth, queryRunner, {
-        amount: coinReward.minimum_coin,
-        reference: `CRDM-${userReedem.id}`,
-        description: `Coin Reedem ${coinReward.coin_reward_category.name} #${userReedem.reedem_code}`,
-      });
 
       await queryRunner.commitTransaction();
       await queryRunner.release();

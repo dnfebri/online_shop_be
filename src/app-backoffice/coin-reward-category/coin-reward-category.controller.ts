@@ -9,9 +9,11 @@ import {
   Post,
   Put,
   Query,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiConsumes, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { CoinRewardCategoryService } from './coin-reward-category.service';
 import { CreateCoinRewardCategoryDTO } from './dto/create-coin-reward-category.dto';
@@ -19,6 +21,7 @@ import { CoinRewardCategory } from 'src/entities/coin-reward-category.entity';
 import { customPagination } from 'src/shared/utils/pagination';
 import { PaginationResultType } from 'src/shared/types/pagination-result.type';
 import { NullableType } from 'src/shared/types/nullable.type';
+import { FileInterceptor } from '@nestjs/platform-express';
 
 @ApiBearerAuth()
 @ApiTags('Coin Reward Category')
@@ -32,9 +35,13 @@ export class CoinRewardCategoryController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('icon'))
   async create(
     @Body() payload: CreateCoinRewardCategoryDTO,
+    @UploadedFile() icon: Express.Multer.File,
   ): Promise<CoinRewardCategory> {
+    payload.icon = icon;
     return await this.coinRewardCategoryServive.create(payload);
   }
 
@@ -66,10 +73,14 @@ export class CoinRewardCategoryController {
 
   @Put(':id')
   @HttpCode(HttpStatus.OK)
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('icon'))
   async update(
     @Param('id') id: number,
     @Body() payload: CreateCoinRewardCategoryDTO,
+    @UploadedFile() icon: Express.Multer.File,
   ): Promise<CoinRewardCategory> {
+    payload.icon = icon;
     return await this.coinRewardCategoryServive.update(id, payload);
   }
 
