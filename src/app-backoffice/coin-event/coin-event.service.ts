@@ -1,7 +1,6 @@
 import {
   BadRequestException,
   Injectable,
-  InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -15,6 +14,7 @@ import { CoinSettingsService } from '../coin-settings/coin-settings.service';
 import { FileService } from 'src/core/file/file.service';
 import { ErrorException } from 'src/shared/exceptions/error.exception';
 import { UpdateCoinEventDTO } from './dto/update-coin-event.dto';
+import { CoinEventType } from 'src/enums/coin.enum';
 
 @Injectable()
 export class CoinEventService {
@@ -79,31 +79,50 @@ export class CoinEventService {
     );
   }
 
-  async update(id: number, payload: UpdateCoinEventDTO): Promise<CoinEvent> {
-    const coin_setting = await this.coinSettingService.findOne({
-      id: payload.coin_setting_id,
+  async updateCurentBundling(
+    payload: UpdateCoinEventDTO,
+    coin_setting_id: number,
+  ): Promise<CoinEvent> {
+    const coin_event = await this.findOne({
+      coin_setting: { id: coin_setting_id },
+      type: CoinEventType.BUNDLING,
     });
-    if (!coin_setting) throw new BadRequestException();
-
-    const coin_event = await this.findOne({ id: id });
     if (!coin_event) throw new BadRequestException();
-
-    coin_event.minimum_checkout = payload.minimum_checkout;
-    coin_event.type = payload.type;
-    coin_event.coin_level = payload.coin_level;
+    if (payload.banner) {
+      coin_event.banner = (await this.fileService.upload(payload.banner)).key;
+    }
     coin_event.margin_level = payload.margin_level;
-    coin_event.is_referral_only = payload.isReferralOnly;
-    coin_event.coin_setting = coin_setting;
-
-    if (payload.banners) {
-      coin_event.banner = (await this.fileService.upload(payload.banners)).key;
-    }
-    try {
-      return await coin_event.save();
-    } catch (error) {
-      throw new InternalServerErrorException();
-    }
+    coin_event.is_referral_only = payload.is_referral_only;
+    coin_event.is_user_only = payload.is_user_only;
+    coin_event.is_both = payload.is_both;
+    return coin_event.save();
   }
+
+  // async update(id: number, payload: UpdateCoinEventDTO): Promise<CoinEvent> {
+  //   const coin_setting = await this.coinSettingService.findOne({
+  //     id: payload.coin_setting_id,
+  //   });
+  //   if (!coin_setting) throw new BadRequestException();
+
+  //   const coin_event = await this.findOne({ id: id });
+  //   if (!coin_event) throw new BadRequestException();
+
+  //   coin_event.minimum_checkout = payload.minimum_checkout;
+  //   coin_event.type = payload.type;
+  //   coin_event.coin_level = payload.coin_level;
+  //   coin_event.margin_level = payload.margin_level;
+  //   coin_event.is_referral_only = payload.isReferralOnly;
+  //   coin_event.coin_setting = coin_setting;
+
+  //   if (payload.banners) {
+  //     coin_event.banner = (await this.fileService.upload(payload.banners)).key;
+  //   }
+  //   try {
+  //     return await coin_event.save();
+  //   } catch (error) {
+  //     throw new InternalServerErrorException();
+  //   }
+  // }
 
   async delete(id: number): Promise<void> {
     await this.coinEventRepository.delete(id);
