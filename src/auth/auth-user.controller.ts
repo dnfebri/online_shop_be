@@ -10,6 +10,7 @@ import {
   Body,
   UploadedFile,
   UseInterceptors,
+  Query,
 } from '@nestjs/common';
 import { AuthUserService } from './auth-user.service';
 import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
@@ -49,6 +50,15 @@ export class AuthUserController {
       'We have already send OTP for activation',
       HttpStatus.CREATED,
     );
+  }
+
+  @Post('/register/check')
+  @HttpCode(HttpStatus.CREATED)
+  async registerCheckRef(
+    @Query('referral') referral: string,
+  ): Promise<OkResponse<boolean>> {
+    console.log(referral);
+    return okTransform(await this.service.registerCheckRef(referral));
   }
 
   @Post('/confirm/resend')
