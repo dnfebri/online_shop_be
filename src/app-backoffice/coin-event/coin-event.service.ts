@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { CoinEvent } from 'src/entities/coin-event.entity';
@@ -31,6 +32,14 @@ export class CoinEventService {
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
     });
+  }
+
+  async findCurent(
+    condition: EntityCondition<CoinEvent>,
+  ): Promise<CoinEvent[]> {
+    const cur = await this.coinEventRepository.find({ where: condition });
+    if (!cur) throw new NotFoundException();
+    return cur;
   }
 
   async findOne(

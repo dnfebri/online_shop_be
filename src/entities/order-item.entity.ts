@@ -82,4 +82,7 @@ export class OrderItem extends EntityHelper {
 
   @OneToMany(() => Coin, (coin) => coin.order_item)
   coin: Coin;
+
+  @OneToMany(() => Coin, (coin) => coin.order_item)
+  coins: Coin[];
 }
