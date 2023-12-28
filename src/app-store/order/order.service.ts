@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Order } from 'src/entities/order.entity';
-import { DataSource, In, Not, Repository } from 'typeorm';
+import { DataSource, In, Not, QueryRunner, Repository } from 'typeorm';
 import {
   BalanceName,
   BalanceType,
@@ -28,6 +28,7 @@ import { Reward } from 'src/entities/reward.entity';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { CoinStatus } from 'src/enums/coin.enum';
 import { Coin } from 'src/entities/coin.entity';
+import { CoinMutation } from 'src/entities/coin-mutation.entity';
 
 @Injectable()
 export class OrderService {
@@ -292,11 +293,13 @@ export class OrderService {
           );
         }
       } else if (status == OrderStatus.COMPLETED) {
+        let coinBalance: any[] = [];
         order.order_items.forEach(async (order_item: OrderItem) => {
           const item = await queryRunner.manager.findOneOrFail(OrderItem, {
             select: { product: { bundling: true, id: true } },
             where: { id: order_item.id },
-            relations: { product: true },
+            // relations: { product: true },
+            relations: ['product', 'coins', 'coins.user'],
           });
           //pending reward
           await queryRunner.manager.update(
@@ -308,24 +311,101 @@ export class OrderService {
 
           //new coin
           if (item.product.bundling != null) {
-            await queryRunner.manager.update(
-              Coin,
-              { order_item: item.id },
-              { status: CoinStatus.NEW },
+            // await queryRunner.manager.update(
+            //   Coin,
+            //   { order_item: item.id },
+            //   { status: CoinStatus.DISBURSE },
+            // );
+            const coins = item.coins;
+            await Promise.all(
+              coins.map(async (coin: Coin) => {
+                // update order
+                coin.status = CoinStatus.DISBURSE;
+                await queryRunner.manager.save(coin);
+                const matchingObjects = coinBalance.filter(
+                  (obj: any) => obj.id == coin.user.id,
+                );
+                if (matchingObjects.length > 0) {
+                  coinBalance = coinBalance.map((obj) =>
+                    obj.id === coin.user.id
+                      ? {
+                          id: coin.user.id,
+                          value: obj.value + obj.amount,
+                          amount: coin.amount,
+                        }
+                      : obj,
+                  );
+                } else {
+                  coinBalance.push({
+                    id: coin.user.id,
+                    value: coin.user.coin,
+                    amount: coin.amount,
+                  });
+                }
+                const reference = '#COIN-' + coin.id;
+                await this.coinMutation(
+                  coin.user,
+                  queryRunner,
+                  {
+                    reference,
+                    amount: coin.amount,
+                    description: 'Coin #' + coin.id,
+                  },
+                  coinBalance,
+                );
+              }),
             );
           }
+
           //end new coin
         });
 
-        const coin = await queryRunner.manager.findOne(Coin, {
+        const coins = await queryRunner.manager.find(Coin, {
           where: { order: { id: order.id } },
+          relations: { user: true },
         });
 
-        if (coin) {
-          await queryRunner.manager.update(
-            Coin,
-            { order: { id: order.id } },
-            { status: CoinStatus.NEW },
+        if (coins.length > 0) {
+          await Promise.all(
+            coins.map(async (coin: Coin) => {
+              // update order
+              coin.status = CoinStatus.DISBURSE;
+              await queryRunner.manager.save(coin);
+
+              const matchingObjects = coinBalance.filter(
+                (obj: any) => obj.id == coin.user.id,
+              );
+
+              if (matchingObjects.length > 0) {
+                coinBalance = coinBalance.map((obj) =>
+                  obj.id === coin.user.id
+                    ? {
+                        id: coin.user.id,
+                        value: obj.value + obj.amount,
+                        amount: coin.amount,
+                      }
+                    : obj,
+                );
+              } else {
+                coinBalance.push({
+                  id: coin.user.id,
+                  value: coin.user.coin,
+                  amount: coin.amount,
+                });
+              }
+
+              const reference = '#COIN-' + coin.id;
+              await this.coinMutation(
+                coin.user,
+                queryRunner,
+                {
+                  reference,
+                  amount: coin.amount,
+                  description: 'Coin #' + coin.id,
+                },
+                coinBalance,
+              );
+            }),
           );
         }
       }
@@ -348,9 +428,40 @@ export class OrderService {
     } catch (error) {
       await queryRunner.rollbackTransaction();
       throw new InternalServerErrorException(error);
-    } finally {
-      await queryRunner.release();
     }
+  }
+
+  private async coinMutation(
+    auth: User,
+    queryRunner: QueryRunner,
+    payload: any,
+    coin_balance,
+  ) {
+    const user = await queryRunner.manager.findOneOrFail(User, {
+      where: { id: auth.id },
+      lock: { mode: 'pessimistic_write' },
+    });
+    let before;
+    coin_balance.map((coin_balance) => {
+      if (auth.id == coin_balance.id) {
+        before = coin_balance.value;
+      }
+    });
+
+    const after = +before + +payload.amount;
+
+    const coin = await queryRunner.manager.insert(CoinMutation, {
+      reference: payload.reference,
+      amount: payload.amount,
+      before: before,
+      after: after,
+      description: payload.description,
+      user: { id: user.id },
+    });
+
+    Object.assign(user, { coin: after });
+    await queryRunner.manager.save(user);
+    return coin;
   }
 
   private getDescriptionByStatus(status: OrderStatus) {

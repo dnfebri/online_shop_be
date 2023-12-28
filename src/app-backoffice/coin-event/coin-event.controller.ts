@@ -57,6 +57,16 @@ export class CoinEventController {
     return await this.coinEventService.findOne({ id: id });
   }
 
+  @Get('/cur/:coin_setting_id')
+  @HttpCode(HttpStatus.OK)
+  async findCurent(
+    @Param('coin_setting_id') coin_setting_id: number,
+  ): Promise<CoinEvent[]> {
+    return await this.coinEventService.findCurent({
+      coin_setting: { id: coin_setting_id },
+    });
+  }
+
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @ApiConsumes('multipart/form-data')
