@@ -98,6 +98,36 @@ export class CoinEventService {
     return coin_event.save();
   }
 
+  async updateCurentCheckout(
+    payload: UpdateCoinEventDTO,
+    coin_setting_id: number,
+  ): Promise<CoinEvent> {
+    const coin_event = await this.findOne({
+      coin_setting: { id: coin_setting_id },
+      type: CoinEventType.CHECKOUT,
+    });
+    if (!coin_event) throw new BadRequestException();
+    if (payload.banner) {
+      coin_event.banner = (await this.fileService.upload(payload.banner)).key;
+    }
+    const coin_level: { [key: string]: number } = {};
+
+    const coinLevelArray: string[] = String(payload.coin_level).split(',');
+
+    if (payload.coin_level)
+      for (let i = 0; i <= payload.coin_level.length; i++) {
+        Object.assign(coin_level, {
+          [`lvl${i}`]: coinLevelArray[i],
+        });
+      }
+    coin_event.margin_level = payload.margin_level;
+    coin_event.minimum_checkout = Number(payload.minimum_checkout);
+    coin_event.is_referral_only = payload.is_referral_only;
+    coin_event.is_user_only = payload.is_user_only;
+    coin_event.is_both = payload.is_both;
+    coin_event.coin_level = coin_level;
+    return coin_event.save();
+  }
   // async update(id: number, payload: UpdateCoinEventDTO): Promise<CoinEvent> {
   //   const coin_setting = await this.coinSettingService.findOne({
   //     id: payload.coin_setting_id,
