@@ -15,7 +15,7 @@ export class CoinRewardCategoryService {
     condition?: EntityCondition<CoinRewardCategory>,
   ): Promise<CoinRewardCategory[]> {
     return await this.coinRewardCategoryRepository.find({
-      select: { id: true, name: true, icon: true },
+      select: { id: true, name: true, icon: true, slug: true },
       where: condition,
     });
   }
