@@ -26,11 +26,11 @@ export class CoinRewardsController {
 
   @Get()
   @HttpCode(HttpStatus.OK)
-  @ApiQuery({ name: 'category_id', required: false })
+  @ApiQuery({ name: 'slug', required: false })
   @ApiQuery({ name: 'page', required: false })
   @ApiQuery({ name: 'limit', required: false })
   async findEachCategory(
-    @Query('category_id') category_id: number,
+    @Query('slug') slug: string,
     @Query('page') page?: number,
     @Query('limit') limit?: number,
   ) {
@@ -38,7 +38,7 @@ export class CoinRewardsController {
     limit = limit ? Number(limit) : 10;
     const [data, count] = await this.coinRewardService.findEachCategory(
       { page, limit },
-      category_id,
+      slug,
     );
     return customPagination(data, count, { page, limit });
   }

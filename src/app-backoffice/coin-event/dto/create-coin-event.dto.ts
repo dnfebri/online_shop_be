@@ -12,8 +12,9 @@ export class CreateCoinEventDTO {
   minimum_checkout?: number;
 
   @ApiProperty({
-    example: 'checkout',
+    // example: 'checkout',
     required: true,
+    enum: Object.values(CoinEventType),
   })
   @IsNotEmpty()
   type: CoinEventType;
@@ -68,6 +69,7 @@ export class CreateCoinEventDTO {
     type: 'string',
     format: 'binary',
     required: false,
+    // example: 'asset/banner-coin-white.jpeg',
   })
   @Type(() => Buffer)
   banner?: Express.Multer.File;

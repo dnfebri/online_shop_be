@@ -4,7 +4,7 @@ import { CoinRewards } from 'src/entities/coin-rewards.entity';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
-import { Repository } from 'typeorm';
+import { FindOptionsWhere, Repository } from 'typeorm';
 
 @Injectable()
 export class CoinRewardsService {
@@ -15,12 +15,12 @@ export class CoinRewardsService {
 
   async findEachCategory(
     paginationOptions: IPaginationOptions,
-    category_id?: number,
+    slug?: string,
   ): Promise<[CoinRewards[], number]> {
-    let whereClause = {};
+    let whereClause: FindOptionsWhere<CoinRewards> = {};
 
-    if (category_id) {
-      whereClause = { coin_reward_category: { id: category_id } };
+    if (slug) {
+      whereClause = { coin_reward_category: { slug: slug } };
     }
 
     const [data, count] = await this.coinRewardRepository.findAndCount({
