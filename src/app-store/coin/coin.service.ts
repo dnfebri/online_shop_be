@@ -20,6 +20,7 @@ export class CoinService {
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
       where: { user: { id: user.id } },
+      order: { id: 'DESC' },
     });
   }
 
