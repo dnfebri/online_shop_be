@@ -109,7 +109,7 @@ export class CoinRewardsController {
     return await this.coinRewardService.update(id, payload);
   }
 
-  @Delete('id')
+  @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   async delete(@Param('id') id: number): Promise<void> {
     await this.coinRewardService.delete(id);

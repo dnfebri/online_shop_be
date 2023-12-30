@@ -4,7 +4,7 @@ import { CoinReedemStatus } from 'src/enums/coin-reedem.enum';
 
 export class UpdateCoinReedemDTO {
   @ApiProperty({
-    example: CoinReedemStatus.COMPLETE,
+    example: CoinReedemStatus.COMPLETED,
     required: true,
   })
   @IsNotEmpty()

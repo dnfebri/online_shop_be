@@ -1,4 +1,5 @@
 export enum CoinReedemStatus {
   PENDING = 'pending',
-  COMPLETE = 'complete',
+  PROCESS = 'process',
+  COMPLETED = 'completed',
 }
