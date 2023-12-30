@@ -16,6 +16,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { CoinReedemStatus } from 'src/enums/coin-reedem.enum';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { NullableType } from 'src/shared/types/nullable.type';
+import { compare } from 'bcrypt';
 
 @Injectable()
 export class CoinReedemService {
@@ -49,7 +50,12 @@ export class CoinReedemService {
     if (user.coin < coinReward.minimum_coin) {
       throw new BadRequestException('insufficien coin');
     }
+
+    const isValidPassword = await compare(payload.password, user.password);
+    if (!isValidPassword) throw new BadRequestException('Invalid password');
+
     const count: number = await this.coinReedemRepository.count();
+
     const reference = `#CRDM-${auth.id.split('-')[1].toUpperCase()}-${
       count + 1
     }`;
@@ -58,7 +64,7 @@ export class CoinReedemService {
       const coin_mutation = await this.coinService.mutation(auth, queryRunner, {
         amount: coinReward.minimum_coin,
         reference,
-        description: `Coin Reedem ${coinReward.coin_reward_category.name} #${reference}`,
+        description: `Penukaran Coin ${coinReward.coin_reward_category.name} ${reference}`,
       });
 
       const userReedem = await queryRunner.manager.save(

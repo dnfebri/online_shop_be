@@ -70,12 +70,12 @@ export class TasksService {
           usersWithCoin.map(async (user: User, i: number) => {
             const reference = `#CEXP-${user.id
               .split('-')[1]
-              .toUpperCase()}-${this.getDate()}${i}`;
+              .toUpperCase()}-${this.getDate()}-${i}`;
 
             await this.coinMutation(user, queryRunner, {
               reference: reference,
               amount: user.coin,
-              description: `Coin Expired ${reference}`,
+              description: `Coin Expired ${this.getDate}-${i}`,
             });
           }),
         );
