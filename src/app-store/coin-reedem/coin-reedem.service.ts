@@ -104,6 +104,9 @@ export class CoinReedemService {
   async findOne(
     condition: EntityCondition<CoinReedems>,
   ): Promise<NullableType<CoinReedems>> {
-    return await this.coinReedemRepository.findOne({ where: condition });
+    return await this.coinReedemRepository.findOne({
+      where: condition,
+      relations: { coin_reward: true },
+    });
   }
 }
