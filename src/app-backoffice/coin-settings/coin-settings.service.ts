@@ -60,10 +60,10 @@ export class CoinSettingsService {
     return coinSetting.save();
   }
 
-  async updateStatusActive(id: number): Promise<CoinSettings> {
+  async updateStatus(id: number, status: boolean): Promise<CoinSettings> {
     const coinSetting = await this.findOne({ id: id });
     if (!coinSetting) throw new BadRequestException();
-    coinSetting.is_active = true;
+    coinSetting.is_active = status;
     return coinSetting.save();
   }
 
