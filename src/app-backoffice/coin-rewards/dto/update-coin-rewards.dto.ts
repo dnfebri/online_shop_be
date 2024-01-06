@@ -48,13 +48,6 @@ export class UpdateCoinRewardsDTO {
     required: true,
   })
   @IsNotEmpty()
-  coin_setting_id: number;
-
-  @ApiProperty({
-    example: 1,
-    required: true,
-  })
-  @IsNotEmpty()
   coin_reward_category_id: number;
 
   @ApiProperty({

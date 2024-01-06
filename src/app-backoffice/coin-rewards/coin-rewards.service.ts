@@ -45,7 +45,10 @@ export class CoinRewardsService {
   async findOne(
     condition: EntityCondition<CoinRewards>,
   ): Promise<NullableType<CoinRewards>> {
-    return await this.coinRewardRepository.findOne({ where: condition });
+    return await this.coinRewardRepository.findOne({
+      where: condition,
+      relations: { coin_reward_category: true },
+    });
   }
 
   async create(payload: CreateCoinRewardsDTO): Promise<CoinRewards> {
@@ -88,6 +91,7 @@ export class CoinRewardsService {
   }
 
   async update(id: number, payload: UpdateCoinRewardsDTO) {
+    console.log(payload);
     const coin_reward_category = await this.coinRewardCategoryService.findOne({
       id: payload.coin_reward_category_id,
     });
@@ -113,6 +117,7 @@ export class CoinRewardsService {
     try {
       return await coinRewards.save();
     } catch (error) {
+      console.log('here', error);
       throw new InternalServerErrorException();
     }
   }
