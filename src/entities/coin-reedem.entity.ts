@@ -6,11 +6,13 @@ import {
   ManyToOne,
   OneToOne,
   JoinColumn,
+  OneToMany,
 } from 'typeorm';
 import { User } from './user.entity';
 import { CoinRewards } from './coin-rewards.entity';
 import { CoinReedemStatus } from 'src/enums/coin-reedem.enum';
 import { CoinMutation } from './coin-mutation.entity';
+import { DashboardNotification } from './dashboard-notification.entity';
 
 @Entity()
 export class CoinReedems extends EntityHelper {
@@ -37,6 +39,15 @@ export class CoinReedems extends EntityHelper {
   @OneToOne(() => CoinMutation, (coinMutation) => coinMutation.coin_reedem)
   @JoinColumn()
   coin_mutation: CoinMutation;
+
+  @OneToMany(
+    () => DashboardNotification,
+    (dashBoardNotification) => dashBoardNotification.redeem,
+    {
+      nullable: true,
+    },
+  )
+  dashboard_notification: DashboardNotification[];
 
   @Column({ nullable: true })
   file: string;

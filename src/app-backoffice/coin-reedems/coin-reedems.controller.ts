@@ -7,6 +7,7 @@ import {
   Param,
   Put,
   Query,
+  SerializeOptions,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
@@ -44,6 +45,9 @@ export class CoinReedemsController {
     return customPagination(data, count, { page, limit });
   }
 
+  @SerializeOptions({
+    groups: ['admin'],
+  })
   @Get(':id')
   @HttpCode(HttpStatus.OK)
   async findOne(@Param('id') id: number): Promise<NullableType<CoinReedems>> {

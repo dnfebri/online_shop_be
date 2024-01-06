@@ -17,6 +17,8 @@ import { CoinReedemStatus } from 'src/enums/coin-reedem.enum';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { compare } from 'bcrypt';
+import { DashboardNotification } from 'src/entities/dashboard-notification.entity';
+import { SocketService } from 'src/socket/socket.service';
 
 @Injectable()
 export class CoinReedemService {
@@ -25,6 +27,7 @@ export class CoinReedemService {
     private coinReedemRepository: Repository<CoinReedems>,
     private readonly coinService: CoinService,
     private datasource: DataSource,
+    private readonly notificationGateway: SocketService,
   ) {}
 
   async create(payload: CreateCoinReedemDto, auth: User) {
@@ -77,12 +80,23 @@ export class CoinReedemService {
         }),
       );
 
+      await queryRunner.manager.insert(DashboardNotification, {
+        is_read: false,
+        type: 'redeem',
+        status: 'new',
+        redeem: userReedem,
+      });
+
       await queryRunner.commitTransaction();
       await queryRunner.release();
 
+      this.notificationGateway.server.emit('RedeemNotification', {
+        notification: 'New Redeem',
+        content: userReedem,
+      });
+
       return userReedem;
     } catch (error) {
-      //   console.log(error);
       await queryRunner.rollbackTransaction();
       throw new InternalServerErrorException();
     }

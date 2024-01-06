@@ -34,7 +34,13 @@ export class CoinReedemsService {
     return await this.coinReedemRepository.findOne({
       select: {
         user: { id: true, name: true, phone: true },
-        coin_mutation: { id: true, reference: true, amount: true },
+        coin_mutation: {
+          id: true,
+          reference: true,
+          amount: true,
+          before: true,
+          after: true,
+        },
       },
       where: condition,
       relations: { coin_reward: true, coin_mutation: true, user: true },
