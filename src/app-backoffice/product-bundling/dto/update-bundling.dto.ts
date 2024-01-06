@@ -107,6 +107,13 @@ export class UpdateProductBundlingDto {
   reward: string[];
 
   @ApiProperty({
+    example: [8, 5, 4, 2, 1],
+    required: true,
+  })
+  @IsNotEmpty()
+  coin_level: string[];
+
+  @ApiProperty({
     example: ['8', '9', '10'],
     required: true,
   })

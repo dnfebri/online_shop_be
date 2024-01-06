@@ -20,6 +20,7 @@ import { NullableType } from 'src/shared/types/nullable.type';
 import { CoinSettings } from 'src/entities/coin-settings.entity';
 import { PaginationResultType } from 'src/shared/types/pagination-result.type';
 import { UpdateCalculationStatusCoinSettingDto } from './dto/update-calculation-status.dto';
+import { UpdateStatusCoinSettingDTO } from './dto/update-status.dto';
 
 @ApiBearerAuth()
 @ApiTags('Coin Settings')
@@ -72,8 +73,11 @@ export class CoinSettingsController {
 
   @Put('/status/:id')
   @HttpCode(HttpStatus.OK)
-  async updateStatus(@Param('id') id: number): Promise<CoinSettings> {
-    return await this.coinSettingService.updateStatusActive(id);
+  async updateStatus(
+    @Param('id') id: number,
+    @Body() payload: UpdateStatusCoinSettingDTO,
+  ): Promise<CoinSettings> {
+    return await this.coinSettingService.updateStatus(id, payload.status);
   }
 
   @Post('/')
