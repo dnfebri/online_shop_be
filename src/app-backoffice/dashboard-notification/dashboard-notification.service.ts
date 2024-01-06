@@ -23,11 +23,18 @@ export class DashboardNotificationService {
         'membership.user',
         'withdraw',
         'withdraw.balance_mutation',
+        'redeem',
       ],
       select: {
         membership: { nik: true, user: { id: true } },
         order: { invoice: true, id: true },
         withdraw: { id: true, balance_mutation: { reference: true } },
+        redeem: {
+          id: true,
+          reedem_code: true,
+          coin_mutation: { reference: true },
+          user: { id: true },
+        },
       },
       order: { audit_trail: { updated_at: 'DESC' } },
     });
