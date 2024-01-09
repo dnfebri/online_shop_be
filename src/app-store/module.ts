@@ -16,6 +16,10 @@ import { FlashSaleModule } from './flash-sale/flash-sale.module';
 import { SliderBannersModule } from './slider-banners/slider-banners.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { UpdateFeaturesModule } from './update-features/update-features.module';
+import { CoinReedemModule } from './coin-reedem/coin-reedem.module';
+import { CoinRewardsModule } from './coin-rewards/coin-rewards.module';
+import { CoinModule } from './coin/coin.module';
+import { CoinRewardCategoryModule } from './coin-reward-category/coin-reward-category.module';
 
 export const StoreModules = [
   RegionModule,
@@ -39,4 +43,9 @@ export const StoreModules = [
 
   DashboardModule,
   UpdateFeaturesModule,
+
+  CoinRewardCategoryModule,
+  CoinReedemModule,
+  CoinRewardsModule,
+  CoinModule,
 ];

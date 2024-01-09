@@ -9,6 +9,7 @@ import { AddressModule } from '../address/address.module';
 import { PaymentModule } from '../payment/payment.module';
 import { ReferralModule } from '../referral/referral.module';
 import { SocketModule } from 'src/socket/socket.module';
+import { CoinModule } from 'src/app-backoffice/coin/coin.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { SocketModule } from 'src/socket/socket.module';
     PaymentModule,
     ReferralModule,
     SocketModule,
+    CoinModule,
   ],
   controllers: [CheckoutController],
   providers: [CheckoutService],

@@ -4,6 +4,7 @@ import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
 import { Expose } from 'class-transformer';
 import { UserMembership } from './user-membership.entity';
 import { Withdraw } from './withdraw.entity';
+import { CoinReedems } from './coin-reedem.entity';
 
 @Entity()
 export class DashboardNotification extends EntityHelper {
@@ -37,6 +38,11 @@ export class DashboardNotification extends EntityHelper {
     nullable: true,
   })
   withdraw: Withdraw;
+
+  @ManyToOne(() => CoinReedems, (redeem) => redeem.dashboard_notification, {
+    nullable: true,
+  })
+  redeem: CoinReedems;
 
   @Expose({ groups: ['admin'] })
   @Column(() => AuditTrail, { prefix: false })

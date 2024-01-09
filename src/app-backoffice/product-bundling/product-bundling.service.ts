@@ -171,6 +171,14 @@ export class ProductBundlingService {
         });
       }
 
+      const coinLevelArray: string[] = String(payload.coin_level).split(',');
+
+      const coin_level: { [key: string]: number } = {};
+
+      for (let i = 0; i <= payload.coin_level.length; i++) {
+        Object.assign(coin_level, { [`lvl${i}`]: coinLevelArray[i] });
+      }
+
       const saveBundling = await queryRunner.manager.save(
         this.productRepository.create({
           ...payload,
@@ -181,6 +189,7 @@ export class ProductBundlingService {
           reward,
           bundling: bundling,
           brand: { id: brand?.id },
+          coin_level,
         }),
       );
 
@@ -189,7 +198,6 @@ export class ProductBundlingService {
       return saveBundling;
     } catch (error) {
       await queryRunner.rollbackTransaction();
-      console.error('Product-Bundling:', error);
       throw new InternalServerErrorException('Bundling Product error');
     } finally {
       await queryRunner.release();
@@ -216,6 +224,7 @@ export class ProductBundlingService {
     payload: UpdateProductBundlingDto,
     id: number,
   ): Promise<Product> {
+    console.log('payload', payload.coin_level);
     const brand = await this.brandService.findOne({
       id: +payload.brand_id,
     });
@@ -338,6 +347,23 @@ export class ProductBundlingService {
         product.reward = Object.assign(product.reward, ...newReward);
       }
 
+      if (payload.coin_level) {
+        const newCoinLevel = payload.coin_level.map((data, i) => {
+          console.log(data);
+          return { [`lvl${i}`]: data };
+        });
+        // const newCoinLevel = payload.coin_level.map((data, i) => ({
+        //   [`lvl${i}`]: data,
+        // }));
+        if (!product.coin_level) {
+          product.coin_level = Object.assign({}, ...newCoinLevel);
+        } else
+          product.coin_level = Object.assign(
+            product.coin_level,
+            ...newCoinLevel,
+          );
+      }
+
       await queryRunner.manager.update(Product, product.id, {
         ...product,
         __typename: undefined,
@@ -348,7 +374,7 @@ export class ProductBundlingService {
       return product;
     } catch (error) {
       await queryRunner.rollbackTransaction();
-      console.error('Update Product-Bundling:', error);
+      console.log(error);
       throw new InternalServerErrorException('Update Bundling Product error');
     } finally {
       await queryRunner.release();

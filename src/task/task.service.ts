@@ -3,12 +3,23 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { WidgetTopAffiliateService } from 'src/app-backoffice/widget-top-affiliate/widget-top-affiliate.service';
 import { CreateBalanceDto } from 'src/app-store/balance/dto/create-balance.dto';
 import { BalanceMutation } from 'src/entities/balance-mutation.entity';
+import { CoinMutation } from 'src/entities/coin-mutation.entity';
+import { CoinSettings } from 'src/entities/coin-settings.entity';
+// import { CoinMutation } from 'src/entities/coin-mutation.entity';
+import { Coin } from 'src/entities/coin.entity';
 import { OrderItem } from 'src/entities/order-item.entity';
 import { Order } from 'src/entities/order.entity';
 import { Reward } from 'src/entities/reward.entity';
 import { User } from 'src/entities/user.entity';
 import { BalanceName, BalanceType, OrderStatus, RewardStatus } from 'src/enums';
-import { DataSource, LessThan, QueryRunner } from 'typeorm';
+import { CoinStatus } from 'src/enums/coin.enum';
+import {
+  DataSource,
+  LessThan,
+  LessThanOrEqual,
+  MoreThan,
+  QueryRunner,
+} from 'typeorm';
 
 @Injectable()
 export class TasksService {
@@ -18,6 +29,97 @@ export class TasksService {
   ) {}
 
   private readonly logger = new Logger(TasksService.name);
+
+  private getDate() {
+    const currentDate = new Date();
+
+    // Get year, month, and day
+    const year = currentDate.getFullYear();
+    const month = (currentDate.getMonth() + 1).toString().padStart(2, '0'); // Months are zero-based
+    const day = currentDate.getDate().toString().padStart(2, '0');
+
+    // Concatenate in the desired format
+    const formattedDate = `${year}${month}${day}`;
+    return formattedDate;
+  }
+
+  @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
+  async handleExpiredCoin() {
+    this.logger.debug('task: expired coin user');
+    const queryRunner = this.datasource.createQueryRunner();
+
+    await queryRunner.connect();
+
+    const coinSettingExpired = await queryRunner.manager.findOne(CoinSettings, {
+      where: {
+        expired_at: LessThanOrEqual(new Date()),
+        is_active: true,
+      },
+    });
+
+    if (coinSettingExpired) {
+      try {
+        await queryRunner.startTransaction();
+        const usersWithCoin = await queryRunner.manager.find(User, {
+          where: {
+            coin: MoreThan(0),
+          },
+        });
+
+        await Promise.all(
+          usersWithCoin.map(async (user: User, i: number) => {
+            const reference = `#CEXP-${user.id
+              .split('-')[1]
+              .toUpperCase()}-${this.getDate()}-${i}`;
+
+            await this.coinMutation(user, queryRunner, {
+              reference: reference,
+              amount: user.coin,
+              description: `Coin Expired ${this.getDate}-${i}`,
+            });
+          }),
+        );
+
+        coinSettingExpired.is_active = false;
+        await queryRunner.manager.save(coinSettingExpired);
+        await queryRunner.commitTransaction();
+
+        this.logger.log(usersWithCoin.length + ' data updated');
+      } catch (error) {
+        await queryRunner.rollbackTransaction();
+        this.logger.error(error);
+        this.logger.error('task failed');
+      } finally {
+        await queryRunner.release();
+      }
+    } else {
+      await queryRunner.release();
+      this.logger.log('nothing to update');
+    }
+  }
+
+  async coinMutation(auth: User, queryRunner: QueryRunner, payload: any) {
+    const user = await queryRunner.manager.findOneOrFail(User, {
+      where: { id: auth.id },
+      lock: { mode: 'pessimistic_write' },
+    });
+
+    const before = user.coin;
+    const after = 0;
+
+    const coin = await queryRunner.manager.save(CoinMutation, {
+      reference: payload.reference,
+      amount: payload.amount,
+      before: before,
+      after: after,
+      description: payload.description,
+      user: { id: user.id },
+    });
+
+    Object.assign(user, { coin: after });
+    await queryRunner.manager.save(user);
+    return coin;
+  }
 
   @Cron(CronExpression.EVERY_MINUTE)
   async handleOrderUpdate() {
@@ -50,7 +152,8 @@ export class TasksService {
             },
           },
           order: { id: 'DESC' },
-          relations: { order_items: true, user: true },
+          // relations: { order_items: true, user: true },
+          relations: ['order_items', 'user', 'order_items.product'],
           lock: { mode: 'pessimistic_write' },
         });
 
@@ -67,8 +170,27 @@ export class TasksService {
                   { order_item: order_item.id, status: RewardStatus.NEW },
                   { status: RewardStatus.PENDING },
                 );
+                //new coin
+                if (order_item.product.bundling != null) {
+                  await queryRunner.manager.update(
+                    Coin,
+                    { order_item: order_item.id },
+                    { status: CoinStatus.NEW },
+                  );
+                }
+                //end new coin
               }),
             );
+            const coin = await queryRunner.manager.findOne(Coin, {
+              where: { order: { id: order.id } },
+            });
+            if (coin) {
+              await queryRunner.manager.update(
+                Coin,
+                { order: { id: order.id } },
+                { status: CoinStatus.NEW },
+              );
+            }
           }),
         );
 

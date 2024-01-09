@@ -11,6 +11,7 @@ import { Order } from './order.entity';
 import { Reward } from './reward.entity';
 import { Expose } from 'class-transformer';
 import { ProductVariant } from './product-variant.entity';
+import { Coin } from './coin.entity';
 
 @Entity()
 export class OrderItem extends EntityHelper {
@@ -78,4 +79,10 @@ export class OrderItem extends EntityHelper {
 
   @OneToMany(() => Reward, (reward) => reward.order_item)
   rewards: Reward;
+
+  @OneToMany(() => Coin, (coin) => coin.order_item)
+  coin: Coin;
+
+  @OneToMany(() => Coin, (coin) => coin.order_item)
+  coins: Coin[];
 }

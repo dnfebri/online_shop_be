@@ -26,6 +26,12 @@ import { UpdateFeaturesModule } from './update-features/update-features.module';
 import { BrandModule } from './brand/brand.module';
 import { ProductBundlingModule } from './product-bundling/product-bundling.module';
 import { BroadcastModule } from './broadcast/broadcast.module';
+import { CoinSettingsModule } from './coin-settings/coin-settings.module';
+import { CoinRewardCategoryModule } from './coin-reward-category/coin-reward-category.module';
+import { CoinModule } from './coin/coin.module';
+import { CoinReedemsModule } from './coin-reedems/coin-reedems.module';
+import { CoinRewardsModule } from './coin-rewards/coin-rewards.module';
+import { CoinEventModule } from './coin-event/coin-event.module';
 
 export const BackofficeModules = [
   AuthAdminModule,
@@ -57,4 +63,10 @@ export const BackofficeModules = [
   UpdateFeaturesModule,
   BrandModule,
   BroadcastModule,
+  CoinSettingsModule,
+  CoinRewardCategoryModule,
+  CoinModule,
+  CoinReedemsModule,
+  CoinRewardsModule,
+  CoinEventModule,
 ];
