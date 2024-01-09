@@ -594,13 +594,10 @@ export class CheckoutService {
         coin_settings.is_checkout_calculate == true &&
         isNotBundling.length > 0
       ) {
-        console.log('isNotBundlingAmount', isNotBundlingAmount);
-
         if (
           +Math.floor(isNotBundlingAmount) >=
           +checkout_calculation_setting[0].minimum_checkout
         ) {
-          console.log('first');
           if (
             // coin_settings?.is_both == true &&
             // coin_settings?.is_user_only == false &&
@@ -611,7 +608,6 @@ export class CheckoutService {
             checkout_calculation_setting[0].is_user_only == false &&
             checkout_calculation_setting[0].is_referral_only == false
           ) {
-            console.log('ggwp');
             await queryRunner.manager.insert(Coin, {
               level: 0,
               amount:
@@ -877,7 +873,6 @@ export class CheckoutService {
       return { invoice: order.invoice };
     } catch (error) {
       await queryRunner.rollbackTransaction();
-      console.error('checkout:', error);
       throw new InternalServerErrorException('checkout transaction error');
     } finally {
       await queryRunner.release();

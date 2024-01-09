@@ -79,7 +79,7 @@ export class CoinEventController {
     return await this.coinEventService.create(payload);
   }
 
-  @Put(':coin_setting_id')
+  @Put('/cur-bundling/:coin_setting_id')
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(FileInterceptor('banner'))
   @HttpCode(HttpStatus.OK)
@@ -90,6 +90,22 @@ export class CoinEventController {
   ) {
     payload.banner = banner;
     return await this.coinEventService.updateCurentBundling(
+      payload,
+      coin_setting_id,
+    );
+  }
+
+  @Put('/cur-checkout/:coin_setting_id')
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('banner'))
+  @HttpCode(HttpStatus.OK)
+  async updateCurCheckout(
+    @Param('coin_setting_id') coin_setting_id: number,
+    @UploadedFile() banner: Express.Multer.File,
+    @Body() payload: UpdateCoinEventDTO,
+  ) {
+    payload.banner = banner;
+    return await this.coinEventService.updateCurentCheckout(
       payload,
       coin_setting_id,
     );

@@ -104,12 +104,16 @@ export class CoinRewardsController {
       banners: Express.Multer.File[];
     },
   ): Promise<CoinRewards> {
-    payload.thumbnails = files.thumbnails[0];
-    payload.banners = files.banners[0];
+    if (files.banners) {
+      payload.banners = files.banners[0];
+    }
+    if (files.thumbnails) {
+      payload.thumbnails = files.thumbnails[0];
+    }
     return await this.coinRewardService.update(id, payload);
   }
 
-  @Delete('id')
+  @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   async delete(@Param('id') id: number): Promise<void> {
     await this.coinRewardService.delete(id);

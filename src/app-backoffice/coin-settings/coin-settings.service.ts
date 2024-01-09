@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
@@ -15,6 +16,8 @@ import { CoinRewardCategoryService } from '../coin-reward-category/coin-reward-c
 // import { CoinRewardCategory } from 'src/entities/coin-reward-category.entity';
 import { CreateCoinSettingsDto } from './dto/create-coin-settings.dto';
 import { UpdateCoinSettingsDto } from './dto/update-coin-settings.dto';
+import { CoinEventType } from 'src/enums/coin.enum';
+import { UpdateCalculationStatusCoinSettingDto } from './dto/update-calculation-status.dto';
 
 @Injectable()
 export class CoinSettingsService {
@@ -42,6 +45,26 @@ export class CoinSettingsService {
       take: paginationOptions.limit,
     });
     return [data, count];
+  }
+
+  async updateCalculationStatus(
+    coin_setting_id: number,
+    payload: UpdateCalculationStatusCoinSettingDto,
+  ) {
+    const coinSetting = await this.findOne({ id: coin_setting_id });
+    if (!coinSetting) throw new BadRequestException();
+    if (payload.calculation_type === CoinEventType.BUNDLING)
+      coinSetting.is_bundling_calculate = payload.status;
+    if (payload.calculation_type === CoinEventType.CHECKOUT)
+      coinSetting.is_checkout_calculate = payload.status;
+    return coinSetting.save();
+  }
+
+  async updateStatus(id: number, status: boolean): Promise<CoinSettings> {
+    const coinSetting = await this.findOne({ id: id });
+    if (!coinSetting) throw new BadRequestException();
+    coinSetting.is_active = status;
+    return coinSetting.save();
   }
 
   async create(payload: CreateCoinSettingsDto): Promise<CoinSettings> {

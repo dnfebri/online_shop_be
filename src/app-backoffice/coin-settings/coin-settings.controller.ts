@@ -1,11 +1,13 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
   Param,
   Post,
+  Put,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -17,6 +19,8 @@ import { CreateCoinSettingsDto } from './dto/create-coin-settings.dto';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { CoinSettings } from 'src/entities/coin-settings.entity';
 import { PaginationResultType } from 'src/shared/types/pagination-result.type';
+import { UpdateCalculationStatusCoinSettingDto } from './dto/update-calculation-status.dto';
+import { UpdateStatusCoinSettingDTO } from './dto/update-status.dto';
 
 @ApiBearerAuth()
 @ApiTags('Coin Settings')
@@ -58,9 +62,33 @@ export class CoinSettingsController {
     return await this.coinSettingService.findOne({ id: id });
   }
 
+  @Put('/calculation-status/:id')
+  @HttpCode(HttpStatus.OK)
+  async updateCalculationStatus(
+    @Param('id') id: number,
+    @Body() paylaod: UpdateCalculationStatusCoinSettingDto,
+  ): Promise<CoinSettings> {
+    return await this.coinSettingService.updateCalculationStatus(id, paylaod);
+  }
+
+  @Put('/status/:id')
+  @HttpCode(HttpStatus.OK)
+  async updateStatus(
+    @Param('id') id: number,
+    @Body() payload: UpdateStatusCoinSettingDTO,
+  ): Promise<CoinSettings> {
+    return await this.coinSettingService.updateStatus(id, payload.status);
+  }
+
   @Post('/')
   @HttpCode(HttpStatus.CREATED)
   async create(@Body() payload: CreateCoinSettingsDto): Promise<CoinSettings> {
     return await this.coinSettingService.create(payload);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async delete(@Param('id') id: number): Promise<void> {
+    await this.coinSettingService.deleteLeaderboard(id);
   }
 }

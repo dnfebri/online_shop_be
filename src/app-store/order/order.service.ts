@@ -298,8 +298,12 @@ export class OrderService {
           const item = await queryRunner.manager.findOneOrFail(OrderItem, {
             select: { product: { bundling: true, id: true } },
             where: { id: order_item.id },
-            // relations: { product: true },
-            relations: ['product', 'coins', 'coins.user'],
+            relations: [
+              'product',
+              'coins',
+              'coins.user',
+              'coins.user_referral',
+            ],
           });
           //pending reward
           await queryRunner.manager.update(
@@ -311,11 +315,6 @@ export class OrderService {
 
           //new coin
           if (item.product.bundling != null) {
-            // await queryRunner.manager.update(
-            //   Coin,
-            //   { order_item: item.id },
-            //   { status: CoinStatus.DISBURSE },
-            // );
             const coins = item.coins;
             await Promise.all(
               coins.map(async (coin: Coin) => {
@@ -349,7 +348,10 @@ export class OrderService {
                   {
                     reference,
                     amount: coin.amount,
-                    description: 'Coin #' + coin.id,
+                    description:
+                      coin.user.id == coin.user_referral.id
+                        ? `Pembelian Produk ${item.name}`
+                        : `Pembelian Produk ${item.name} dari Member`,
                   },
                   coinBalance,
                 );
@@ -362,7 +364,7 @@ export class OrderService {
 
         const coins = await queryRunner.manager.find(Coin, {
           where: { order: { id: order.id } },
-          relations: { user: true },
+          relations: { user: true, user_referral: true },
         });
 
         if (coins.length > 0) {
@@ -401,7 +403,10 @@ export class OrderService {
                 {
                   reference,
                   amount: coin.amount,
-                  description: 'Coin #' + coin.id,
+                  description:
+                    coin.user.id == coin.user_referral.id
+                      ? 'Pembelian Produk'
+                      : 'Pembelian Produk dari Member',
                 },
                 coinBalance,
               );

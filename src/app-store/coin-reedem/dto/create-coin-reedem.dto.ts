@@ -5,4 +5,8 @@ export class CreateCoinReedemDto {
   @ApiProperty({ example: 1 })
   @IsNotEmpty()
   coin_reward_id: number;
+
+  @ApiProperty({ example: 'secret' })
+  @IsNotEmpty()
+  password: string;
 }

@@ -42,7 +42,7 @@ export class MembershipService {
   async eligible(auth: User): Promise<boolean> {
     const order = await this.orderRepository.findOne({
       where: {
-        amount: MoreThanOrEqual(100000),
+        amount: MoreThanOrEqual(55000),
         status: Not(
           In([
             OrderStatus.CANCELED,

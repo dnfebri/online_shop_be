@@ -224,6 +224,7 @@ export class ProductBundlingService {
     payload: UpdateProductBundlingDto,
     id: number,
   ): Promise<Product> {
+    console.log('payload', payload.coin_level);
     const brand = await this.brandService.findOne({
       id: +payload.brand_id,
     });
@@ -346,6 +347,23 @@ export class ProductBundlingService {
         product.reward = Object.assign(product.reward, ...newReward);
       }
 
+      if (payload.coin_level) {
+        const newCoinLevel = payload.coin_level.map((data, i) => {
+          console.log(data);
+          return { [`lvl${i}`]: data };
+        });
+        // const newCoinLevel = payload.coin_level.map((data, i) => ({
+        //   [`lvl${i}`]: data,
+        // }));
+        if (!product.coin_level) {
+          product.coin_level = Object.assign({}, ...newCoinLevel);
+        } else
+          product.coin_level = Object.assign(
+            product.coin_level,
+            ...newCoinLevel,
+          );
+      }
+
       await queryRunner.manager.update(Product, product.id, {
         ...product,
         __typename: undefined,
@@ -356,6 +374,7 @@ export class ProductBundlingService {
       return product;
     } catch (error) {
       await queryRunner.rollbackTransaction();
+      console.log(error);
       throw new InternalServerErrorException('Update Bundling Product error');
     } finally {
       await queryRunner.release();
