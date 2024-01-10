@@ -509,7 +509,7 @@ export class CheckoutService {
             ) {
               await queryRunner.manager.insert(Coin, {
                 level: coinReferral.lvl,
-                amount: cart.coin_level[`lvl${coinReferral.lvl}`],
+                amount: cart.coin_level[`lvl${coinReferral.lvl}`] * cart.qty,
                 order_item: item,
                 status: CoinStatus.PENDING,
                 user: { id: parent_user?.id },
@@ -528,7 +528,7 @@ export class CheckoutService {
             )
               await queryRunner.manager.insert(Coin, {
                 level: coinReferral.lvl,
-                amount: cart.coin_level[`lvl${coinReferral.lvl}`],
+                amount: cart.coin_level[`lvl${coinReferral.lvl}`] * cart.qty,
                 order_item: item,
                 status: CoinStatus.PENDING,
                 user: { id: parent_user?.id },
@@ -549,7 +549,7 @@ export class CheckoutService {
           ) {
             await queryRunner.manager.insert(Coin, {
               level: 0,
-              amount: cart.coin_level[`lvl0`],
+              amount: cart.coin_level[`lvl0`] * cart.qty,
               order_item: item,
               status: CoinStatus.PENDING,
               user: { id: user.id },
@@ -568,7 +568,7 @@ export class CheckoutService {
           ) {
             await queryRunner.manager.insert(Coin, {
               level: 0,
-              amount: cart.coin_level[`lvl0`],
+              amount: cart.coin_level[`lvl0`] * cart.qty,
               order_item: item,
               status: CoinStatus.PENDING,
               user: { id: user.id },
