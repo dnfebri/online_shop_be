@@ -69,6 +69,12 @@ export class OrdersController {
     return customPagination(data, count, { page, limit });
   }
 
+  @Get('export')
+  @HttpCode(HttpStatus.OK)
+  async getExportData(): Promise<Order[]> {
+    return await this.ordersService.getExportData();
+  }
+
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'condition', required: false, example: 'today' })
   @ApiQuery({ name: 'date', required: false })

@@ -9,6 +9,7 @@ import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import {
   Between,
   DataSource,
+  In,
   IsNull,
   LessThanOrEqual,
   Like,
@@ -53,6 +54,26 @@ export class OrdersService {
     private datasource: DataSource,
     private readonly orderStoreService: OrderService,
   ) {}
+
+  async getExportData(): Promise<Order[]> {
+    return await this.ordersRepository.find({
+      select: {
+        user: { id: true, name: true },
+        shipping: { id: true, courier: { logistic_name: true } },
+      },
+      where: {
+        status: Not(
+          In([
+            OrderStatus.PENDING,
+            OrderStatus.NEW,
+            OrderStatus.COMPLAINT,
+            OrderStatus.CANCELED,
+          ]),
+        ),
+      },
+      relations: { user: true, shipping: true },
+    });
+  }
 
   async findManyWithPagination(
     filter: OrderFilter,
