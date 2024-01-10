@@ -15,6 +15,7 @@ import {
   UseInterceptors,
   Delete,
   Request,
+  Put,
   // Put,
 } from '@nestjs/common';
 import { ProductBundlingService } from './product-bundling.service';
@@ -30,6 +31,7 @@ import { IsNull, Not } from 'typeorm';
 import { AdminLogService } from '../admin-log/admin-log.service';
 import { Category } from 'src/entities/category.entity';
 import { Brand } from 'src/entities/brand.entity';
+import { UpdateProductBundlingDto } from './dto/update-bundling.dto';
 // import { UpdateProductBundlingDto } from './dto/update-bundling.dto';
 
 @ApiTags('Products Bundling')
@@ -116,18 +118,21 @@ export class ProductBundlingController {
     });
   }
 
-  // @SerializeOptions({
-  //   groups: ['admin'],
-  // })
-  // @HttpCode(HttpStatus.OK)
-  // @Put(':id')
-  // async update(
-  //   @Body() data: UpdateProductBundlingDto,
-  //   @Param('id') id: number,
-  // ): Promise<Product> {
-  //   const result = await this.productBundlingService.update(data, id);
-  //   return result;
-  // }
+  @SerializeOptions({
+    groups: ['admin'],
+  })
+  @HttpCode(HttpStatus.OK)
+  @Put(':id')
+  async update(
+    @Body() data: UpdateProductBundlingDto,
+    @Param('id') id: number,
+  ): Promise<Product> {
+    const result = await this.productBundlingService.updateWithoutStock(
+      data,
+      id,
+    );
+    return result;
+  }
 
   @HttpCode(HttpStatus.NO_CONTENT)
   @Delete(':id')

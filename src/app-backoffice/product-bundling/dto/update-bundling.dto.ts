@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsNotEmpty, IsNumber, IsOptional, Min } from 'class-validator';
+import { IsNotEmpty, IsNumber, IsOptional } from 'class-validator';
 
 export class UpdateProductBundlingDto {
   @ApiProperty({ example: 1, required: true })
@@ -36,17 +36,6 @@ export class UpdateProductBundlingDto {
   })
   @IsOptional()
   slug?: string;
-
-  @ApiProperty({
-    example: 10,
-    minimum: 1,
-    required: true,
-  })
-  @IsNotEmpty()
-  @IsNumber()
-  @Type(() => Number)
-  @Min(1, { message: 'Minimum stock is 1' })
-  stock: number;
 
   @ApiProperty({
     example: 75000,
@@ -100,7 +89,10 @@ export class UpdateProductBundlingDto {
   width: number;
 
   @ApiProperty({
-    example: [8, 5, 4, 2, 1],
+    example: [
+      10, 5, 3, 2, 1, 0.2, 0.2, 0.2, 0.2, 0.2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1,
+      0.1, 0.1, 0.1, 0.1,
+    ],
     required: true,
   })
   @IsNotEmpty()
@@ -113,10 +105,10 @@ export class UpdateProductBundlingDto {
   @IsNotEmpty()
   coin_level: string[];
 
-  @ApiProperty({
-    example: { '18': 5, '19': 2, '20': 3 },
-    required: true,
-  })
-  @IsNotEmpty()
-  bundling: Record<string, number>;
+  // @ApiProperty({
+  //   example: { '18': 5, '19': 2, '20': 3 },
+  //   required: true,
+  // })
+  // @IsNotEmpty()
+  // bundling: Record<string, number>;
 }

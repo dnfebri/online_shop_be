@@ -75,7 +75,7 @@ export class TasksService {
             await this.coinMutation(user, queryRunner, {
               reference: reference,
               amount: user.coin,
-              description: `Coin Expired ${this.getDate}-${i}`,
+              description: `Coin Expired ${this.getDate()}-${i}`,
             });
           }),
         );

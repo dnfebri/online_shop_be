@@ -20,6 +20,7 @@ import { ErrorException } from 'src/shared/exceptions/error.exception';
 // import { UpdateProductBundlingDto } from './dto/update-bundling.dto';
 import { Category } from 'src/entities/category.entity';
 import { Brand } from 'src/entities/brand.entity';
+import { UpdateProductBundlingDto } from './dto/update-bundling.dto';
 // import { UpdateProductBundlingDto } from './dto/update-bundling.dto';
 
 @Injectable()
@@ -242,7 +243,6 @@ export class ProductBundlingService {
   //   payload: UpdateProductBundlingDto,
   //   id: number,
   // ): Promise<Product> {
-  //   console.log('payload', payload.coin_level);
   //   const brand = await this.brandService.findOne({
   //     id: +payload.brand_id,
   //   });
@@ -254,49 +254,62 @@ export class ProductBundlingService {
   //   const dataBundling = JSON.parse(payload.bundling.toString()) as {
   //     [key: string]: number;
   //   };
-  //   const parentProductId = Object.keys(dataBundling);
-  //   const parentProductValue = Object.values(dataBundling);
-  //   // const payloadBundling = payload.bundling.toString().split(',');
+  //   const payloadParentProductId = Object.keys(dataBundling);
 
-  //   const product = await this.productRepository.findOne({
+  //   const productBundling = await this.productRepository.findOne({
   //     where: { id, bundling: Not(IsNull()) },
   //   });
-  //   if (!product) {
+  //   if (!productBundling) {
   //     throw new ErrorException({
   //       message: 'Cant Not Product Bundling',
   //     });
   //   }
 
-  //   const productImg0 = [product.imgs[0]];
-  //   const productStockReturn = product.stock;
+  //   const productImg0 = [productBundling.imgs[0]];
+  //   const productStockReturn = productBundling.stock;
+  //   const productStockBundlingReturn = Object.entries(
+  //     productBundling.bundling,
+  //   ).map(([key, value]) => ({ [key]: value }));
+  //   // const productStockParentIdReturn = Object.keys(productBundling.bundling);
+  //   // const productStockParentValueReturn = Object.values(
+  //   //   productBundling.bundling,
+  //   // );
   //   // const productBundlingReturn = product.bundling ?? [];
   //   const queryRunner = this.dataSource.createQueryRunner();
   //   await queryRunner.connect();
   //   await queryRunner.startTransaction();
 
+  //   // check Parent Product dari payload
   //   const parentProducts = await this.productRepository.find({
-  //     where: { id: In(parentProductId), bundling: IsNull() },
+  //     where: { id: In(payloadParentProductId), bundling: IsNull() },
   //   });
-  //   if (parentProducts.length !== parentProductId.length) {
+  //   if (parentProducts.length !== payloadParentProductId.length) {
   //     throw new ErrorException({
   //       message: 'Parent Product Not Found',
   //     });
   //   }
+
+  //   // ==== MASIH ERROR CHANGED UPDATE NO STOCK ==== //
   //   parentProducts.forEach((item) => {
-  //     if (parentProductId.includes(item.id.toString())) {
-  //       item.stock += product.stock; // <<<<====================== iki pegel
+  //     if (payloadParentProductId.includes(item.id.toString())) {
+  //       const stockInColBundling = productStockBundlingReturn.find((ojb) =>
+  //         ojb.hasOwnProperty(item.id),
+  //       );
+  //       if (stockInColBundling) {
+  //         item.stock += productBundling.stock * stockInColBundling[item.id];
+  //       }
   //     }
-  //     productImg0.push(...item.imgs);
   //     if (item.stock - payload.stock < 0) {
   //       throw new ErrorException({
   //         message: 'Stock Product Parent Not Enough',
   //       });
   //     }
+  //     productImg0.push(...item.imgs);
   //   });
 
   //   try {
-  //     productBundlingReturn.map(async (idx) => {
-  //       if (!payloadBundling.includes(idx)) {
+  //     payloadParentProductId.map(async (idx) => {
+  //       if (!payloadParentProductId.includes(idx)) {
   //         const productReturn = await queryRunner.manager.findOneOrFail(
   //           Product,
   //           {
@@ -314,13 +327,13 @@ export class ProductBundlingService {
   //     });
 
   //     // Reduce Parent Product Stock
-  //     payloadBundling.map(async (idx: string) => {
+  //     payloadParentProductId.map(async (idx: string) => {
   //       const productReduce = await queryRunner.manager.findOneOrFail(Product, {
   //         where: { id: +idx },
   //       });
 
   //       // condition Return stock product Parent
-  //       if (productBundlingReturn.includes(productReduce.id.toString())) {
+  //       if (payloadParentProductId.includes(productReduce.id.toString())) {
   //         productReduce.stock += productStockReturn;
   //       }
 
@@ -402,6 +415,104 @@ export class ProductBundlingService {
   //     await queryRunner.release();
   //   }
   // }
+
+  async updateWithoutStock(
+    payload: UpdateProductBundlingDto,
+    id: number,
+  ): Promise<Product> {
+    const brand = await this.brandService.findOne({
+      id: +payload.brand_id,
+    });
+    if (!brand) {
+      throw new ErrorException({
+        message: 'Cant Not Brand',
+      });
+    }
+
+    const productBundling = await this.productRepository.findOne({
+      where: { id, bundling: Not(IsNull()) },
+    });
+    if (!productBundling) {
+      throw new ErrorException({
+        message: 'Cant Not Product Bundling',
+      });
+    }
+
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      Object.assign(productBundling, {
+        name: payload.name,
+        sku: payload.sku,
+        description: payload.description,
+        weight: payload.weight,
+        price: payload.price,
+        height: payload.height,
+        length: payload.length,
+        is_active: payload.is_active,
+        brand: brand?.id,
+      });
+
+      if (payload.category_id) {
+        productBundling.category = await this.categoryService.findOne({
+          id: payload.category_id,
+        });
+      }
+      if (payload.sub_category_id) {
+        productBundling.sub_category = await this.subCategoryService.findOne({
+          id: payload.sub_category_id,
+        });
+      }
+      if (payload.sub_sub_category_id) {
+        productBundling.sub_sub_category =
+          await this.subSubCategoryService.findOne({
+            id: payload.sub_sub_category_id,
+          });
+      }
+      const newReward = payload.reward.map((data, i) => ({
+        [`lvl${i + 1}`]: data,
+      }));
+      if (payload.reward) {
+        productBundling.reward = Object.assign(
+          productBundling.reward,
+          ...newReward,
+        );
+      }
+
+      if (payload.coin_level) {
+        const newCoinLevel = payload.coin_level.map((data, i) => {
+          return { [`lvl${i}`]: data };
+        });
+        // const newCoinLevel = payload.coin_level.map((data, i) => ({
+        //   [`lvl${i}`]: data,
+        // }));
+        if (!productBundling.coin_level) {
+          productBundling.coin_level = Object.assign({}, ...newCoinLevel);
+        } else
+          productBundling.coin_level = Object.assign(
+            productBundling.coin_level,
+            ...newCoinLevel,
+          );
+      }
+
+      await queryRunner.manager.update(Product, productBundling.id, {
+        ...productBundling,
+        __typename: undefined,
+      });
+
+      await queryRunner.commitTransaction();
+
+      return productBundling;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      console.log(error);
+      throw new InternalServerErrorException('Update Bundling Product error');
+    } finally {
+      await queryRunner.release();
+    }
+  }
 
   async remove(id: number): Promise<void> {
     const product = await this.productRepository.findOne({
