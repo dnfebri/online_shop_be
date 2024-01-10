@@ -114,9 +114,9 @@ export class UpdateProductBundlingDto {
   coin_level: string[];
 
   @ApiProperty({
-    example: ['8', '9', '10'],
+    example: { '18': 5, '19': 2, '20': 3 },
     required: true,
   })
   @IsNotEmpty()
-  bundling: string[];
+  bundling: Record<string, number>;
 }

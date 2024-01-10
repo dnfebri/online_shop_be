@@ -1,11 +1,8 @@
 import {
   Controller,
   UseGuards,
-  Request,
   Get,
   Post,
-  Put,
-  Delete,
   Param,
   SerializeOptions,
   HttpCode,
@@ -16,6 +13,9 @@ import {
   DefaultValuePipe,
   ParseIntPipe,
   UseInterceptors,
+  Delete,
+  Request,
+  Put,
 } from '@nestjs/common';
 import { ProductBundlingService } from './product-bundling.service';
 import { ApiBearerAuth, ApiConsumes, ApiQuery, ApiTags } from '@nestjs/swagger';
@@ -27,10 +27,10 @@ import { PaginationResultType } from 'src/shared/types/pagination-result.type';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { IsNull, Not } from 'typeorm';
-import { UpdateProductBundlingDto } from './dto/update-bundling.dto';
 import { AdminLogService } from '../admin-log/admin-log.service';
 import { Category } from 'src/entities/category.entity';
 import { Brand } from 'src/entities/brand.entity';
+import { UpdateProductBundlingDto } from './dto/update-bundling.dto';
 
 @ApiTags('Products Bundling')
 @ApiBearerAuth()
@@ -116,18 +116,18 @@ export class ProductBundlingController {
     });
   }
 
-  @SerializeOptions({
-    groups: ['admin'],
-  })
-  @HttpCode(HttpStatus.OK)
-  @Put(':id')
-  async update(
-    @Body() data: UpdateProductBundlingDto,
-    @Param('id') id: number,
-  ): Promise<Product> {
-    const result = await this.productBundlingService.update(data, id);
-    return result;
-  }
+  // @SerializeOptions({
+  //   groups: ['admin'],
+  // })
+  // @HttpCode(HttpStatus.OK)
+  // @Put(':id')
+  // async update(
+  //   @Body() data: UpdateProductBundlingDto,
+  //   @Param('id') id: number,
+  // ): Promise<Product> {
+  //   const result = await this.productBundlingService.update(data, id);
+  //   return result;
+  // }
 
   @HttpCode(HttpStatus.NO_CONTENT)
   @Delete(':id')

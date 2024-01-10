@@ -9,9 +9,11 @@ import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import {
   Between,
   DataSource,
+  IsNull,
   LessThanOrEqual,
   Like,
   MoreThan,
+  Not,
   Repository,
 } from 'typeorm';
 import { OrderFilter } from './order.interface';
@@ -265,7 +267,7 @@ export class OrdersService {
       } else if (status == OrderStatus.COMPLETED) {
         order.order_items.forEach(async (order_item: OrderItem) => {
           const item = await queryRunner.manager.findOneOrFail(OrderItem, {
-            select: { product: { bundling: true } },
+            select: { product: { bundling: Not(IsNull()) } },
             where: { id: order_item.id },
             relations: { product: true },
           });
