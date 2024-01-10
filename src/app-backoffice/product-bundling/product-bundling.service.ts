@@ -20,7 +20,7 @@ import { ErrorException } from 'src/shared/exceptions/error.exception';
 // import { UpdateProductBundlingDto } from './dto/update-bundling.dto';
 import { Category } from 'src/entities/category.entity';
 import { Brand } from 'src/entities/brand.entity';
-import { UpdateProductBundlingDto } from './dto/update-bundling.dto';
+// import { UpdateProductBundlingDto } from './dto/update-bundling.dto';
 
 @Injectable()
 export class ProductBundlingService {
