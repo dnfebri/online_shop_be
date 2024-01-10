@@ -164,7 +164,7 @@ export class ProductService {
         AND flash_sale.end > now() 
         AND flash_sale.margin_stock > 0
       ) f ON p.id = f.product_id
-      WHERE p.is_active = 1
+      WHERE p.is_active = 1 AND p.stock > 0
       ${
         filter.search
           ? 'AND p.name LIKE "%' + filter.search.toString() + '%"'
