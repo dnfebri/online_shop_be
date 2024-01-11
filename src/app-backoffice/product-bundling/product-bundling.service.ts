@@ -17,9 +17,11 @@ import { ProductService } from '../product/products.service';
 import { BrandService } from '../brand/brand.service';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { ErrorException } from 'src/shared/exceptions/error.exception';
-import { UpdateProductBundlingDto } from './dto/update-bundling.dto';
+// import { UpdateProductBundlingDto } from './dto/update-bundling.dto';
 import { Category } from 'src/entities/category.entity';
 import { Brand } from 'src/entities/brand.entity';
+import { UpdateProductBundlingDto } from './dto/update-bundling.dto';
+// import { UpdateProductBundlingDto } from './dto/update-bundling.dto';
 
 @Injectable()
 export class ProductBundlingService {
@@ -114,15 +116,30 @@ export class ProductBundlingService {
       id: payload.brand_id,
     });
 
-    const bundling = payload.bundling.toString().split(',');
+    const dataBundling = JSON.parse(payload.bundling.toString()) as {
+      [key: string]: number;
+    };
+    const parentProduct = Object.keys(dataBundling);
+    const parentProductValue = Object.values(dataBundling);
     const findPayloadBundling = await this.productRepository.find({
-      where: { id: In(bundling), bundling: IsNull() },
+      where: { id: In(parentProduct), bundling: IsNull() },
     });
-    if (findPayloadBundling.length !== bundling.length) {
+    if (findPayloadBundling.length !== parentProduct.length) {
       throw new NotFoundException('Parent Product Not Found');
     }
-    if (findPayloadBundling.some((data) => data.stock - payload.stock < 0)) {
-      throw new BadRequestException('Stock Product Parent Not Enough');
+    const isStockEnough = (data: any, stock: number, bStock: number) => {
+      return data.stock - stock * bStock < 0;
+    };
+
+    // Periksa setiap nilai di parentProductValue
+    for (const bStock of parentProductValue) {
+      if (
+        findPayloadBundling.some((data) =>
+          isStockEnough(data, payload.stock, bStock),
+        )
+      ) {
+        throw new BadRequestException('Stock Product Parent Not Enough');
+      }
     }
 
     const queryRunner = this.dataSource.createQueryRunner();
@@ -137,25 +154,27 @@ export class ProductBundlingService {
       );
 
       // Reduce Parent Product Stock
-      bundling.forEach(async (idx: string) => {
-        const product = await queryRunner.manager.findOneOrFail(Product, {
-          where: { id: +idx },
-        });
-
-        imagePaths.push(...product.imgs);
-        product.stock -= payload.stock;
-        if (product.stock < 0) {
-          await queryRunner.rollbackTransaction();
-          throw new ErrorException({
-            message: 'Stock Product Parent Not Enough',
+      if (parentProduct.length > 0) {
+        parentProduct.forEach(async (idProduct: string, i: number) => {
+          const product = await queryRunner.manager.findOneOrFail(Product, {
+            where: { id: +idProduct },
           });
-        }
-        await queryRunner.manager.update(
-          Product,
-          { id: product.id },
-          { stock: product.stock },
-        );
-      });
+
+          imagePaths.push(...product.imgs);
+          product.stock -= payload.stock * parentProductValue[i];
+          if (product.stock < 0) {
+            await queryRunner.rollbackTransaction();
+            throw new ErrorException({
+              message: 'Stock Product Parent Not Enough',
+            });
+          }
+          await queryRunner.manager.update(
+            Product,
+            { id: product.id },
+            { stock: product.stock },
+          );
+        });
+      }
 
       const rewardArray: string[] = String(payload.reward).split(',');
 
@@ -187,7 +206,7 @@ export class ProductBundlingService {
           sub_category,
           sub_sub_category,
           reward,
-          bundling: bundling,
+          bundling: dataBundling,
           brand: { id: brand?.id },
           coin_level,
         }),
@@ -220,11 +239,187 @@ export class ProductBundlingService {
     return product;
   }
 
-  async update(
+  // async update(
+  //   payload: UpdateProductBundlingDto,
+  //   id: number,
+  // ): Promise<Product> {
+  //   const brand = await this.brandService.findOne({
+  //     id: +payload.brand_id,
+  //   });
+  //   if (!brand) {
+  //     throw new ErrorException({
+  //       message: 'Cant Not Brand',
+  //     });
+  //   }
+  //   const dataBundling = JSON.parse(payload.bundling.toString()) as {
+  //     [key: string]: number;
+  //   };
+  //   const payloadParentProductId = Object.keys(dataBundling);
+
+  //   const productBundling = await this.productRepository.findOne({
+  //     where: { id, bundling: Not(IsNull()) },
+  //   });
+  //   if (!productBundling) {
+  //     throw new ErrorException({
+  //       message: 'Cant Not Product Bundling',
+  //     });
+  //   }
+
+  //   const productImg0 = [productBundling.imgs[0]];
+  //   const productStockReturn = productBundling.stock;
+  //   const productStockBundlingReturn = Object.entries(
+  //     productBundling.bundling,
+  //   ).map(([key, value]) => ({ [key]: value }));
+  //   // const productStockParentIdReturn = Object.keys(productBundling.bundling);
+  //   // const productStockParentValueReturn = Object.values(
+  //   //   productBundling.bundling,
+  //   // );
+  //   // const productBundlingReturn = product.bundling ?? [];
+  //   const queryRunner = this.dataSource.createQueryRunner();
+  //   await queryRunner.connect();
+  //   await queryRunner.startTransaction();
+
+  //   // check Parent Product dari payload
+  //   const parentProducts = await this.productRepository.find({
+  //     where: { id: In(payloadParentProductId), bundling: IsNull() },
+  //   });
+  //   if (parentProducts.length !== payloadParentProductId.length) {
+  //     throw new ErrorException({
+  //       message: 'Parent Product Not Found',
+  //     });
+  //   }
+
+  //   // ==== MASIH ERROR CHANGED UPDATE NO STOCK ==== //
+  //   parentProducts.forEach((item) => {
+  //     if (payloadParentProductId.includes(item.id.toString())) {
+  //       const stockInColBundling = productStockBundlingReturn.find((ojb) =>
+  //         ojb.hasOwnProperty(item.id),
+  //       );
+  //       if (stockInColBundling) {
+  //         item.stock += productBundling.stock * stockInColBundling[item.id];
+  //       }
+  //     }
+  //     if (item.stock - payload.stock < 0) {
+  //       throw new ErrorException({
+  //         message: 'Stock Product Parent Not Enough',
+  //       });
+  //     }
+  //     productImg0.push(...item.imgs);
+  //   });
+
+  //   try {
+  //     payloadParentProductId.map(async (idx) => {
+  //       if (!payloadParentProductId.includes(idx)) {
+  //         const productReturn = await queryRunner.manager.findOneOrFail(
+  //           Product,
+  //           {
+  //             where: { id: +idx },
+  //           },
+  //         );
+
+  //         productReturn.stock += productStockReturn;
+  //         await queryRunner.manager.update(
+  //           Product,
+  //           { id: productReturn.id },
+  //           { stock: productReturn.stock },
+  //         );
+  //       }
+  //     });
+
+  //     // Reduce Parent Product Stock
+  //     payloadParentProductId.map(async (idx: string) => {
+  //       const productReduce = await queryRunner.manager.findOneOrFail(Product, {
+  //         where: { id: +idx },
+  //       });
+
+  //       // condition Return stock product Parent
+  //       if (payloadParentProductId.includes(productReduce.id.toString())) {
+  //         productReduce.stock += productStockReturn;
+  //       }
+
+  //       productReduce.stock -= payload.stock;
+  //       await queryRunner.manager.update(
+  //         Product,
+  //         { id: productReduce.id },
+  //         { stock: productReduce.stock },
+  //       );
+  //     });
+
+  //     Object.assign(product, {
+  //       name: payload.name,
+  //       sku: payload.sku,
+  //       description: payload.description,
+  //       stock: payload.stock,
+  //       weight: payload.weight,
+  //       price: payload.price,
+  //       height: payload.height,
+  //       length: payload.length,
+  //       is_active: payload.is_active,
+  //       brand: brand?.id,
+  //       bundling: payloadBundling,
+  //       imgs: productImg0,
+  //     });
+
+  //     if (payload.category_id) {
+  //       product.category = await this.categoryService.findOne({
+  //         id: payload.category_id,
+  //       });
+  //     }
+  //     if (payload.sub_category_id) {
+  //       product.sub_category = await this.subCategoryService.findOne({
+  //         id: payload.sub_category_id,
+  //       });
+  //     }
+  //     if (payload.sub_sub_category_id) {
+  //       product.sub_sub_category = await this.subSubCategoryService.findOne({
+  //         id: payload.sub_sub_category_id,
+  //       });
+  //     }
+  //     const newReward = payload.reward.map((data, i) => ({
+  //       [`lvl${i + 1}`]: data,
+  //     }));
+  //     if (payload.reward) {
+  //       product.reward = Object.assign(product.reward, ...newReward);
+  //     }
+
+  //     if (payload.coin_level) {
+  //       const newCoinLevel = payload.coin_level.map((data, i) => {
+  //         console.log(data);
+  //         return { [`lvl${i}`]: data };
+  //       });
+  //       // const newCoinLevel = payload.coin_level.map((data, i) => ({
+  //       //   [`lvl${i}`]: data,
+  //       // }));
+  //       if (!product.coin_level) {
+  //         product.coin_level = Object.assign({}, ...newCoinLevel);
+  //       } else
+  //         product.coin_level = Object.assign(
+  //           product.coin_level,
+  //           ...newCoinLevel,
+  //         );
+  //     }
+
+  //     await queryRunner.manager.update(Product, product.id, {
+  //       ...product,
+  //       __typename: undefined,
+  //     });
+
+  //     await queryRunner.commitTransaction();
+
+  //     return product;
+  //   } catch (error) {
+  //     await queryRunner.rollbackTransaction();
+  //     console.log(error);
+  //     throw new InternalServerErrorException('Update Bundling Product error');
+  //   } finally {
+  //     await queryRunner.release();
+  //   }
+  // }
+
+  async updateWithoutStock(
     payload: UpdateProductBundlingDto,
     id: number,
   ): Promise<Product> {
-    console.log('payload', payload.coin_level);
     const brand = await this.brandService.findOne({
       id: +payload.brand_id,
     });
@@ -234,144 +429,82 @@ export class ProductBundlingService {
       });
     }
 
-    const payloadBundling = payload.bundling.toString().split(',');
-
-    const product = await this.productRepository.findOne({
+    const productBundling = await this.productRepository.findOne({
       where: { id, bundling: Not(IsNull()) },
     });
-    if (!product) {
+    if (!productBundling) {
       throw new ErrorException({
         message: 'Cant Not Product Bundling',
       });
     }
 
-    const productImg0 = [product.imgs[0]];
-    const productStockReturn = product.stock;
-    const productBundlingReturn = product.bundling ?? [];
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
 
-    const parentProducts = await this.productRepository.find({
-      where: { id: In(payloadBundling), bundling: IsNull() },
-    });
-    if (parentProducts.length !== payloadBundling.length) {
-      throw new ErrorException({
-        message: 'Parent Product Not Found',
-      });
-    }
-    parentProducts.forEach((item) => {
-      if (productBundlingReturn.includes(item.id.toString())) {
-        item.stock += product.stock;
-      }
-      productImg0.push(...item.imgs);
-      if (item.stock - payload.stock < 0) {
-        throw new ErrorException({
-          message: 'Stock Product Parent Not Enough',
-        });
-      }
-    });
-
     try {
-      productBundlingReturn.map(async (idx) => {
-        if (!payloadBundling.includes(idx)) {
-          const productReturn = await queryRunner.manager.findOneOrFail(
-            Product,
-            {
-              where: { id: +idx },
-            },
-          );
-
-          productReturn.stock += productStockReturn;
-          await queryRunner.manager.update(
-            Product,
-            { id: productReturn.id },
-            { stock: productReturn.stock },
-          );
-        }
-      });
-
-      // Reduce Parent Product Stock
-      payloadBundling.map(async (idx: string) => {
-        const productReduce = await queryRunner.manager.findOneOrFail(Product, {
-          where: { id: +idx },
-        });
-
-        // condition Return stock product Parent
-        if (productBundlingReturn.includes(productReduce.id.toString())) {
-          productReduce.stock += productStockReturn;
-        }
-
-        productReduce.stock -= payload.stock;
-        await queryRunner.manager.update(
-          Product,
-          { id: productReduce.id },
-          { stock: productReduce.stock },
-        );
-      });
-
-      Object.assign(product, {
+      Object.assign(productBundling, {
         name: payload.name,
         sku: payload.sku,
         description: payload.description,
-        stock: payload.stock,
         weight: payload.weight,
         price: payload.price,
         height: payload.height,
         length: payload.length,
         is_active: payload.is_active,
         brand: brand?.id,
-        bundling: payloadBundling,
-        imgs: productImg0,
       });
 
       if (payload.category_id) {
-        product.category = await this.categoryService.findOne({
+        productBundling.category = await this.categoryService.findOne({
           id: payload.category_id,
         });
       }
       if (payload.sub_category_id) {
-        product.sub_category = await this.subCategoryService.findOne({
+        productBundling.sub_category = await this.subCategoryService.findOne({
           id: payload.sub_category_id,
         });
       }
       if (payload.sub_sub_category_id) {
-        product.sub_sub_category = await this.subSubCategoryService.findOne({
-          id: payload.sub_sub_category_id,
-        });
+        productBundling.sub_sub_category =
+          await this.subSubCategoryService.findOne({
+            id: payload.sub_sub_category_id,
+          });
       }
       const newReward = payload.reward.map((data, i) => ({
         [`lvl${i + 1}`]: data,
       }));
       if (payload.reward) {
-        product.reward = Object.assign(product.reward, ...newReward);
+        productBundling.reward = Object.assign(
+          productBundling.reward,
+          ...newReward,
+        );
       }
 
       if (payload.coin_level) {
         const newCoinLevel = payload.coin_level.map((data, i) => {
-          console.log(data);
           return { [`lvl${i}`]: data };
         });
         // const newCoinLevel = payload.coin_level.map((data, i) => ({
         //   [`lvl${i}`]: data,
         // }));
-        if (!product.coin_level) {
-          product.coin_level = Object.assign({}, ...newCoinLevel);
+        if (!productBundling.coin_level) {
+          productBundling.coin_level = Object.assign({}, ...newCoinLevel);
         } else
-          product.coin_level = Object.assign(
-            product.coin_level,
+          productBundling.coin_level = Object.assign(
+            productBundling.coin_level,
             ...newCoinLevel,
           );
       }
 
-      await queryRunner.manager.update(Product, product.id, {
-        ...product,
+      await queryRunner.manager.update(Product, productBundling.id, {
+        ...productBundling,
         __typename: undefined,
       });
 
       await queryRunner.commitTransaction();
 
-      return product;
+      return productBundling;
     } catch (error) {
       await queryRunner.rollbackTransaction();
       console.log(error);
@@ -390,19 +523,22 @@ export class ProductBundlingService {
         message: 'Cant Not Product Bundling',
       });
     }
-
-    const productBundlingReturn = product.bundling ?? [];
+    const parentProduct = Object.entries(product.bundling).map(
+      ([key, value]) => ({ [key]: value }),
+    );
 
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
     // Return stock product Parent
     await queryRunner.startTransaction();
-    productBundlingReturn.map(async (idx) => {
+    parentProduct.map(async (obj) => {
+      console.log(Object.entries(obj));
+      const [idx, value] = Object.entries(obj)[0];
       const productReturn = await queryRunner.manager.findOneOrFail(Product, {
         where: { id: +idx },
       });
 
-      productReturn.stock += product.stock;
+      productReturn.stock += product.stock * +value;
       await queryRunner.manager.update(
         Product,
         { id: productReturn.id },

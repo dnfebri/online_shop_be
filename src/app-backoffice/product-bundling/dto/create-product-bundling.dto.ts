@@ -126,9 +126,9 @@ export class CreateProductBundlingDto {
   reward: string[];
 
   @ApiProperty({
-    example: ['18', '19', '20'],
+    example: { '18': 5, '19': 2, '20': 3 },
     required: true,
   })
   @IsNotEmpty()
-  bundling: string[];
+  bundling: Record<string, number>;
 }

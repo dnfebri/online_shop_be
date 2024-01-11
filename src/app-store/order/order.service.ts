@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Order } from 'src/entities/order.entity';
-import { DataSource, In, Not, QueryRunner, Repository } from 'typeorm';
+import { DataSource, In, IsNull, Not, QueryRunner, Repository } from 'typeorm';
 import {
   BalanceName,
   BalanceType,
@@ -296,7 +296,7 @@ export class OrderService {
         let coinBalance: any[] = [];
         order.order_items.forEach(async (order_item: OrderItem) => {
           const item = await queryRunner.manager.findOneOrFail(OrderItem, {
-            select: { product: { bundling: true, id: true } },
+            select: { product: { bundling: Not(IsNull()), id: true } },
             where: { id: order_item.id },
             relations: [
               'product',
