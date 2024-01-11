@@ -2,6 +2,7 @@ import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
 import {
   Column,
   Entity,
+  JoinColumn,
   ManyToOne,
   OneToMany,
   PrimaryGeneratedColumn,
@@ -69,6 +70,7 @@ export class OrderItem extends EntityHelper {
     onDelete: 'SET NULL',
     nullable: true,
   })
+  @JoinColumn()
   product: Product;
 
   @ManyToOne(() => ProductVariant, (variant) => variant.order_item, {

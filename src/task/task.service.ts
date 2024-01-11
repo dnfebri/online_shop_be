@@ -75,7 +75,7 @@ export class TasksService {
             await this.coinMutation(user, queryRunner, {
               reference: reference,
               amount: user.coin,
-              description: `Coin Expired ${this.getDate}-${i}`,
+              description: `Coin Expired ${this.getDate()}-${i}`,
             });
           }),
         );
@@ -87,6 +87,7 @@ export class TasksService {
         this.logger.log(usersWithCoin.length + ' data updated');
       } catch (error) {
         await queryRunner.rollbackTransaction();
+        console.log(error);
         this.logger.error(error);
         this.logger.error('task failed');
       } finally {
