@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Order } from 'src/entities/order.entity';
-import { DataSource, In, Not, QueryRunner, Repository } from 'typeorm';
+import { DataSource, In, IsNull, Not, QueryRunner, Repository } from 'typeorm';
 import {
   BalanceName,
   BalanceType,
@@ -299,7 +299,7 @@ export class OrderService {
           const item = await queryRunner.manager.findOneOrFail(OrderItem, {
             select: {
               product: {
-                bundling: true,
+                bundling: Not(IsNull()),
                 id: true,
                 minimum_item_calculation: true,
               },
@@ -407,7 +407,7 @@ export class OrderService {
                 price: true,
                 product: {
                   id: true,
-                  bundling: true,
+                  bundling: Not(IsNull()),
                   minimum_item_calculation: true,
                 },
               },

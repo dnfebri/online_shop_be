@@ -79,7 +79,7 @@ export class Product extends EntityHelper {
   audit_trail: AuditTrail;
 
   @Column({ type: 'json', nullable: true })
-  bundling: string[] | null;
+  bundling: object;
 
   @ManyToOne(() => Category, (category) => category.products, {
     nullable: false,
