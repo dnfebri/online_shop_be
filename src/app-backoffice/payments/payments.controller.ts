@@ -29,6 +29,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { AdminLogService } from '../admin-log/admin-log.service';
 import { customPagination } from 'src/shared/utils/pagination';
 import { PaginationResultType } from 'src/shared/types/pagination-result.type';
+import { HowToPayDto } from './dto/update-howToPay.dto';
 
 @ApiTags('Payments')
 @ApiBearerAuth()
@@ -157,6 +158,17 @@ export class PaymentsController {
         },
       });
     }
+    return res;
+  }
+
+  @SerializeOptions({ groups: ['admin'] })
+  @HttpCode(HttpStatus.OK)
+  @Put(':id/how-to-pay')
+  async updateHowToPay(
+    @Body() data: HowToPayDto,
+    @Param('id') id: number,
+  ): Promise<Payment> {
+    const res = await this.paymentService.updateHowToPay(id, data);
     return res;
   }
 

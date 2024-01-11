@@ -13,6 +13,7 @@ import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { Payment } from 'src/entities/payment.entity';
 import { FileService } from 'src/core/file/file.service';
 import { NullableType } from 'src/shared/types/nullable.type';
+import { HowToPayDto } from './dto/update-howToPay.dto';
 
 @Injectable()
 export class PaymentsService {
@@ -135,6 +136,17 @@ export class PaymentsService {
       const image = await this.fileService.upload(data.img, 'payments');
       payment.img = image.key;
     }
+    return payment.save();
+  }
+
+  async updateHowToPay(id: number, data: HowToPayDto): Promise<Payment> {
+    const payment = await this.paymentRepository.findOne({
+      where: { id: id },
+    });
+    if (!payment) {
+      throw new NotFoundException('cant find payment');
+    }
+    payment.how_to_pay = data.howToPay;
     return payment.save();
   }
 
