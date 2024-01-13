@@ -39,6 +39,7 @@ import { NewCustomer } from 'src/entities/new-customer.entity';
 import { OrderService } from 'src/app-store/order/order.service';
 import { CoinStatus } from 'src/enums/coin.enum';
 import { Coin } from 'src/entities/coin.entity';
+import { SUM_RANK_COMITION } from 'src/shared/constants/sum-rank-query.constant';
 
 @Injectable()
 export class OrdersService {
@@ -316,20 +317,20 @@ export class OrdersService {
       /**
        * SUM LEADERBOARD
        */
-      const sumRankComition = `SELECT user.id, user.name, user.avatar as img, COALESCE(SUM(reward.amount), 0) AS omset 
-                               FROM user
-                               JOIN reward ON user.id = reward.user_id
-                               JOIN order_item ON reward.order_item_id = order_item.id
-                               JOIN ${process.env.DATABASE_NAME}.order ON order_item.order_id = ${process.env.DATABASE_NAME}.order.id
-                               CROSS JOIN ${process.env.DATABASE_NAME}.widget_top_affiliate w
-                               WHERE reward.status NOT IN('${RewardStatus.CANCELED}')
-                                AND reward.level <= w.margin_level_comition
-                                AND reward.created_at >= w.start 
-                                AND reward.created_at <= w.end 
-                                AND ${process.env.DATABASE_NAME}.order.status 
-                                NOT IN('${OrderStatus.PENDING}', '${OrderStatus.NEW}')
-                               GROUP BY user.id
-                               ORDER BY omset DESC;`;
+      // const sumRankComition = `SELECT user.id, user.name, user.avatar as img, COALESCE(SUM(reward.amount), 0) AS omset
+      //                          FROM user
+      //                          JOIN reward ON user.id = reward.user_id
+      //                          JOIN order_item ON reward.order_item_id = order_item.id
+      //                          JOIN ${process.env.DATABASE_NAME}.order ON order_item.order_id = ${process.env.DATABASE_NAME}.order.id
+      //                          CROSS JOIN ${process.env.DATABASE_NAME}.widget_top_affiliate w
+      //                          WHERE reward.status NOT IN('${RewardStatus.CANCELED}')
+      //                           AND reward.level <= w.margin_level_comition
+      //                           AND reward.created_at >= w.start
+      //                           AND reward.created_at <= w.end
+      //                           AND ${process.env.DATABASE_NAME}.order.status
+      //                           NOT IN('${OrderStatus.PENDING}', '${OrderStatus.NEW}')
+      //                          GROUP BY user.id
+      //                          ORDER BY omset DESC;`;
 
       const thisPeriode = await queryRunner.manager.findOne(
         WidgetTopAffiliate,
@@ -342,7 +343,7 @@ export class OrdersService {
       );
 
       if (thisPeriode != null) {
-        const leaderboard = await queryRunner.manager.query(sumRankComition);
+        const leaderboard = await queryRunner.manager.query(SUM_RANK_COMITION);
         thisPeriode.top_ten = leaderboard;
         await queryRunner.manager.save(thisPeriode);
       }
