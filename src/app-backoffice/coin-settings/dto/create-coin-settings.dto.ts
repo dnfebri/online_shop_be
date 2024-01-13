@@ -29,32 +29,14 @@ export class CreateCoinSettingsDto {
   })
   is_bundling_calculate: boolean;
 
-  // @ApiProperty({ example: false })
-  // @IsNotEmpty()
-  // @Transform(({ value }) => {
-  //   if (value === 'true') return true;
-  //   if (value === 'false') return false;
-  //   return value;
-  // })
-  // is_referral_only: boolean;
-
-  // @ApiProperty({ example: false })
-  // @IsNotEmpty()
-  // @Transform(({ value }) => {
-  //   if (value === 'true') return true;
-  //   if (value === 'false') return false;
-  //   return value;
-  // })
-  // is_user_only: boolean;
-
-  // @ApiProperty({ example: false })
-  // @IsNotEmpty()
-  // @Transform(({ value }) => {
-  //   if (value === 'true') return true;
-  //   if (value === 'false') return false;
-  //   return value;
-  // })
-  // is_both: boolean;
+  @ApiProperty({ example: false })
+  @IsNotEmpty()
+  @Transform(({ value }) => {
+    if (value === 'true') return true;
+    if (value === 'false') return false;
+    return value;
+  })
+  is_item_calculate: boolean;
 
   @ApiProperty()
   @IsNotEmpty()

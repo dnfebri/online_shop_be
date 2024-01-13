@@ -78,6 +78,7 @@ export class CoinSettingsService {
         queryRunner.manager.create(CoinSettings, {
           is_bundling_calculate: payload.is_bundling_calculate,
           is_checkout_calculate: payload.is_checkout_calculate,
+          is_item_calculate: payload.is_item_calculate,
           term_and_condition: payload.term_and_condition,
           expired_at: payload.expired_at,
         }),
