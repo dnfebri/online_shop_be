@@ -20,6 +20,7 @@ export interface CartInterface {
   note: string;
   flash_sale?: IFlashSale;
   bundling?: string[] | null;
+  minimum_item_calculation?: number | null;
 
   product_id?: number;
   variant_id?: number;

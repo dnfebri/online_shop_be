@@ -293,10 +293,17 @@ export class OrderService {
           );
         }
       } else if (status == OrderStatus.COMPLETED) {
+        let isNotCheckout: number = order.amount;
         let coinBalance: any[] = [];
         order.order_items.forEach(async (order_item: OrderItem) => {
           const item = await queryRunner.manager.findOneOrFail(OrderItem, {
-            select: { product: { bundling: Not(IsNull()), id: true } },
+            select: {
+              product: {
+                bundling: Not(IsNull()),
+                id: true,
+                minimum_item_calculation: true,
+              },
+            },
             where: { id: order_item.id },
             relations: [
               'product',
@@ -314,63 +321,109 @@ export class OrderService {
           //end pending reward
 
           //new coin
-          if (item.product.bundling != null) {
+          if (
+            item.product.bundling != null ||
+            item.product.minimum_item_calculation != null
+          ) {
+            if (item.product.bundling) {
+              isNotCheckout = isNotCheckout - item.qty * item.price;
+            }
+            if (item.product.minimum_item_calculation) {
+              isNotCheckout =
+                isNotCheckout -
+                Math.floor(item.qty / item.product.minimum_item_calculation) *
+                  item.product.minimum_item_calculation *
+                  item.price;
+            }
             const coins = item.coins;
-            await Promise.all(
-              coins.map(async (coin: Coin) => {
-                // update order
-                coin.status = CoinStatus.DISBURSE;
-                await queryRunner.manager.save(coin);
-                const matchingObjects = coinBalance.filter(
-                  (obj: any) => obj.id == coin.user.id,
-                );
-                if (matchingObjects.length > 0) {
-                  coinBalance = coinBalance.map((obj) =>
-                    obj.id === coin.user.id
-                      ? {
-                          id: coin.user.id,
-                          value: obj.value + obj.amount,
-                          amount: coin.amount,
-                        }
-                      : obj,
+            if (coins)
+              await Promise.all(
+                coins.map(async (coin: Coin) => {
+                  // update order
+                  coin.status = CoinStatus.DISBURSE;
+                  await queryRunner.manager.save(coin);
+                  const matchingObjects = coinBalance.filter(
+                    (obj: any) => obj.id == coin.user.id,
                   );
-                } else {
-                  coinBalance.push({
-                    id: coin.user.id,
-                    value: coin.user.coin,
-                    amount: coin.amount,
-                  });
-                }
-                const reference = '#COIN-' + coin.id;
-                await this.coinMutation(
-                  coin.user,
-                  queryRunner,
-                  {
-                    reference,
-                    amount: coin.amount,
-                    description:
-                      coin.user.id == coin.user_referral.id
-                        ? `Pembelian Produk ${item.name}`
-                        : `Pembelian Produk ${item.name} dari Member`,
-                  },
-                  coinBalance,
-                );
-              }),
-            );
+                  if (matchingObjects.length > 0) {
+                    coinBalance = coinBalance.map((obj) =>
+                      obj.id === coin.user.id
+                        ? {
+                            id: coin.user.id,
+                            value: obj.value + obj.amount,
+                            amount: coin.amount,
+                          }
+                        : obj,
+                    );
+                  } else {
+                    coinBalance.push({
+                      id: coin.user.id,
+                      value: coin.user.coin,
+                      amount: coin.amount,
+                    });
+                  }
+                  const reference = '#COIN-' + coin.id;
+                  await this.coinMutation(
+                    coin.user,
+                    queryRunner,
+                    {
+                      reference,
+                      amount: coin.amount,
+                      description:
+                        coin.user.id == coin.user_referral.id
+                          ? `Pembelian Produk ${item.name} (${
+                              item.product.bundling
+                                ? item.qty
+                                : Math.floor(
+                                    item.qty /
+                                      item.product.minimum_item_calculation,
+                                  ) * item.product.minimum_item_calculation
+                            }x)`
+                          : `Pembelian Produk ${item.name} (${item.qty}x) Dari Member`,
+                    },
+                    coinBalance,
+                  );
+                }),
+              );
           }
 
           //end new coin
         });
 
         const coins = await queryRunner.manager.find(Coin, {
-          where: { order: { id: order.id } },
-          relations: { user: true, user_referral: true },
+          where: {
+            order: {
+              id: order.id,
+            },
+          },
+          select: {
+            order: {
+              id: true,
+              amount: true,
+              order_items: {
+                id: true,
+                qty: true,
+                // amount: true,
+                price: true,
+                product: {
+                  id: true,
+                  bundling: Not(IsNull()),
+                  minimum_item_calculation: true,
+                },
+              },
+            },
+          },
+          relations: [
+            'user',
+            'user_referral',
+            'order',
+            'order.order_items.product',
+          ],
         });
 
         if (coins.length > 0) {
           await Promise.all(
             coins.map(async (coin: Coin) => {
-              // update order
               coin.status = CoinStatus.DISBURSE;
               await queryRunner.manager.save(coin);
 
@@ -405,8 +458,12 @@ export class OrderService {
                   amount: coin.amount,
                   description:
                     coin.user.id == coin.user_referral.id
-                      ? 'Pembelian Produk'
-                      : 'Pembelian Produk dari Member',
+                      ? `Pembelian Produk Ecer Dengan Total Nilai Rp. ${isNotCheckout.toLocaleString(
+                          'id-ID',
+                        )}`
+                      : `Pembelian Produk Ecer Dengan Total Nilai Rp. ${isNotCheckout.toLocaleString(
+                          'id-ID',
+                        )} Dari Member`,
                 },
                 coinBalance,
               );

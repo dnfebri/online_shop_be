@@ -20,6 +20,9 @@ export class CoinSettings extends EntityHelper {
   @Column()
   is_bundling_calculate: boolean;
 
+  @Column()
+  is_item_calculate: boolean;
+
   // @Column()
   // is_referral_only: boolean;
 
