@@ -85,12 +85,6 @@ export class WidgetTopAffiliateController {
     return await this.widgetTopAffiliateService.findOne({ id: id });
   }
 
-  @Get('/top-ten/:id')
-  @HttpCode(HttpStatus.OK)
-  async getTopTenByID(@Param('id') id: number) {
-    return await this.widgetTopAffiliateService.getTopTenByID(id);
-  }
-
   @Put(':id')
   @HttpCode(HttpStatus.OK)
   async update(

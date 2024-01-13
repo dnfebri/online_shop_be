@@ -6,6 +6,7 @@ import {
   Injectable,
   UnauthorizedException,
   NotAcceptableException,
+  InternalServerErrorException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { User } from '../entities/user.entity';
@@ -38,6 +39,9 @@ import { AuthUserLoginDto } from './dto/auth-user-login.dto';
 import { compare } from 'src/shared/utils/hash';
 import { FileService } from 'src/core/file/file.service';
 import { CustomStatusException } from 'src/shared/exceptions/custom.exception';
+import { DataSource, LessThanOrEqual, MoreThan } from 'typeorm';
+import { WidgetTopAffiliate } from 'src/entities/widget-top-affiliate.entity';
+import { SUM_RANK_COMITION } from 'src/shared/constants/sum-rank-query.constant';
 
 @Injectable()
 export class AuthUserService {
@@ -50,6 +54,7 @@ export class AuthUserService {
     private eventEmitter: EventEmitter2,
     private whatsappService: EasywaService,
     private fileService: FileService,
+    private datasource: DataSource,
   ) {}
 
   OTPConfig: ValidTotpConfig = {
@@ -601,6 +606,47 @@ export class AuthUserService {
         'users/' + user.id,
       );
       Object.assign(userDto, { avatar: upload.key });
+
+      const queryRunner = this.datasource.createQueryRunner();
+
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      try {
+        const thisPeriode = await queryRunner.manager.findOne(
+          WidgetTopAffiliate,
+          {
+            where: {
+              start: LessThanOrEqual(new Date()),
+              end: MoreThan(new Date()),
+            },
+          },
+        );
+
+        if (thisPeriode != null) {
+          const leaderboard = await queryRunner.manager.query(
+            SUM_RANK_COMITION,
+          );
+          thisPeriode.top_ten = leaderboard.map((data) => {
+            if (data.id == user.id) {
+              return {
+                id: data.id,
+                name: user.name,
+                img: upload.key,
+                omset: data.omset,
+              };
+            }
+            return data;
+          });
+          await queryRunner.manager.save(thisPeriode);
+        }
+      } catch (error) {
+        console.log(error);
+        await queryRunner.rollbackTransaction();
+        throw new InternalServerErrorException(error);
+      } finally {
+        await queryRunner.release();
+      }
     }
 
     if (userDto.password) {
