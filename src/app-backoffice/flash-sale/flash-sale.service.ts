@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
@@ -12,6 +13,7 @@ import { CreateFlashSaleDTO } from './create-flash-sale.dto';
 import { ProductService } from '../product/products.service';
 import { UpdateFlashSaleDTO } from './update-flash-sale.dto';
 import { NullableType } from 'src/shared/types/nullable.type';
+import { ErrorException } from 'src/shared/exceptions/error.exception';
 
 @Injectable()
 export class FlashSaleService {
@@ -89,6 +91,11 @@ export class FlashSaleService {
     const product = await this.productService.findOne({
       id: data.product_id,
     });
+    if (product.stock < data.margin_stock) {
+      throw new ErrorException({
+        stock: 'Insufficient product stock',
+      });
+    }
     return await this.flashSaleRepository.save(
       this.flashSaleRepository.create({
         ...data,
@@ -101,9 +108,16 @@ export class FlashSaleService {
     const flashSale = await this.findOne({
       id,
     });
-    if (payload.product_id) {
-      flashSale.product = await this.productService.findOne({
-        id: payload.product_id,
+    const product = await this.productService.findOne({
+      id: payload.product_id,
+    });
+    if (!product) {
+      throw new BadRequestException();
+    }
+
+    if (product.stock < payload.margin_stock) {
+      throw new ErrorException({
+        stock: 'Insufficient product stock',
       });
     }
     Object.assign(flashSale, payload);
