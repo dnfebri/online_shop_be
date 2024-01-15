@@ -235,17 +235,21 @@ export class CartService {
           }),
         );
       const carts = order.order_items.map(async (items) => {
-        return this.create(
+        const test = await this.create(
           { product_id: items.product.id, qty: items.qty },
           user,
         );
+        console.log('test', test);
+        return test;
       });
 
       const results = await Promise.all(carts);
 
       return results;
-    } catch (error) {
-      console.log(error);
+    } catch (error: any) {
+      if (error?.response?.statusCode === 400) {
+        throw new BadRequestException(error?.response?.message);
+      }
       throw new InternalServerErrorException();
     }
   }
