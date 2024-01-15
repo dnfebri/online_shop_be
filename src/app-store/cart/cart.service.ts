@@ -235,12 +235,10 @@ export class CartService {
           }),
         );
       const carts = order.order_items.map(async (items) => {
-        const test = await this.create(
+        return await this.create(
           { product_id: items.product.id, qty: items.qty },
           user,
         );
-        console.log('test', test);
-        return test;
       });
 
       const results = await Promise.all(carts);
