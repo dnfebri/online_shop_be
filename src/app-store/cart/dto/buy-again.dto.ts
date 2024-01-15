@@ -4,5 +4,6 @@ import { IsNotEmpty } from 'class-validator';
 export class BuyAgainDTO {
   @ApiProperty()
   @IsNotEmpty()
-  product_list: Record<string, string>;
+  order_invoice: string;
+  //   product_list: Record<string, string>;
 }
