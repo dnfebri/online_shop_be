@@ -23,6 +23,9 @@ export class Admin extends EntityHelper {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
+  @Column({ nullable: true })
+  avatar?: string;
+
   @Column()
   @Expose({ groups: ['admin', 'me'] })
   name: string;
