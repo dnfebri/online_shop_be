@@ -18,6 +18,7 @@ import { CreateCartDto } from './dto/create-cart.dto';
 import { UpdateCartDto } from './dto/update-cart.dto';
 import { AuthUserGuard } from 'src/shared/guards/auth.guard';
 import { CartInterface } from './cart.interface';
+import { BuyAgainDTO } from './dto/buy-again.dto';
 
 @ApiBearerAuth()
 @UseGuards(AuthUserGuard)
@@ -40,6 +41,14 @@ export class CartController {
     @SessionUser() user: User,
   ): Promise<OkResponse<Cart>> {
     return okTransform(await this.cartService.create(createCartDto, user));
+  }
+
+  @Post('buy-again')
+  async buyAgain(
+    @Body() payload: BuyAgainDTO,
+    @SessionUser() user: User,
+  ): Promise<OkResponse<Cart[]>> {
+    return okTransform(await this.cartService.buyAgain(payload, user));
   }
 
   @Patch('toggle')

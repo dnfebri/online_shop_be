@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Cart } from 'src/entities/cart.entity';
 import { User } from 'src/entities/user.entity';
@@ -11,6 +15,7 @@ import { ProductVariantService } from '../product-variant/product-variant.servic
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { CartInterface, CartSummaryInterface } from './cart.interface';
 import { FlashSaleService } from '../flash-sale/flash-sale.service';
+import { BuyAgainDTO } from './dto/buy-again.dto';
 
 @Injectable()
 export class CartService {
@@ -211,6 +216,30 @@ export class CartService {
       throw new BadRequestException(`Stock not available`);
 
     return this.cartRepository.save(cart ?? createCartDto);
+  }
+
+  async buyAgain(payload: BuyAgainDTO, user: User): Promise<Cart[]> {
+    try {
+      const curentCart = await this.getAll(user);
+      if (curentCart)
+        await Promise.all(
+          curentCart.map(async (cart) => {
+            await this.delete(cart.id, user);
+          }),
+        );
+
+      const carts = Object.entries(payload.product_list).map(
+        async ([product_id, qty]: [string, string]) => {
+          return this.create({ product_id: +product_id, qty: +qty }, user);
+        },
+      );
+
+      const results = await Promise.all(carts);
+
+      return results;
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
   }
 
   async update(
