@@ -70,8 +70,12 @@ export class CoinRewardsService {
       });
     }
 
-    const thumbnailPath = (await this.fileService.upload(payload.thumbnails))
-      .key;
+    const thumbnailPath = (
+      await this.fileService.upload(payload.thumbnails, 'thumbnail', {
+        width: 200,
+        height: 100,
+      })
+    ).key;
 
     const bannerPath = (await this.fileService.upload(payload.banners)).key;
 

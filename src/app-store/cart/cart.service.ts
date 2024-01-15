@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Cart } from 'src/entities/cart.entity';
 import { User } from 'src/entities/user.entity';
@@ -11,6 +15,8 @@ import { ProductVariantService } from '../product-variant/product-variant.servic
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { CartInterface, CartSummaryInterface } from './cart.interface';
 import { FlashSaleService } from '../flash-sale/flash-sale.service';
+import { BuyAgainDTO } from './dto/buy-again.dto';
+import { OrderService } from '../order/order.service';
 
 @Injectable()
 export class CartService {
@@ -18,6 +24,7 @@ export class CartService {
     @InjectRepository(Cart)
     private cartRepository: Repository<Cart>,
     private productService: ProductService,
+    private orderService: OrderService,
     private productVariantService: ProductVariantService,
     private flashSaleService: FlashSaleService,
   ) {}
@@ -211,6 +218,36 @@ export class CartService {
       throw new BadRequestException(`Stock not available`);
 
     return this.cartRepository.save(cart ?? createCartDto);
+  }
+
+  async buyAgain(payload: BuyAgainDTO, user: User): Promise<Cart[]> {
+    try {
+      const order = await this.orderService.findOneByInvoice(
+        payload.order_invoice,
+        user,
+      );
+      if (!order) throw new BadRequestException();
+      const currentCart = await this.getAll(user);
+      if (currentCart)
+        await Promise.all(
+          currentCart.map(async (cart) => {
+            await this.delete(cart.id, user);
+          }),
+        );
+      const carts = order.order_items.map(async (items) => {
+        return this.create(
+          { product_id: items.product.id, qty: items.qty },
+          user,
+        );
+      });
+
+      const results = await Promise.all(carts);
+
+      return results;
+    } catch (error) {
+      console.log(error);
+      throw new InternalServerErrorException();
+    }
   }
 
   async update(
