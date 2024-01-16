@@ -12,7 +12,7 @@ export class NotificationTemplate extends EntityHelper {
   key: string;
 
   @Expose({ groups: ['admin'] })
-  @Column()
+  @Column({ type: 'text' })
   template: string;
 
   @Expose({ groups: ['admin'] })
