@@ -55,11 +55,15 @@ import { Coin } from 'src/entities/coin.entity';
 import { CoinService } from 'src/app-backoffice/coin/coin.service';
 import { CoinSettings } from 'src/entities/coin-settings.entity';
 import { CoinEvent } from 'src/entities/coin-event.entity';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { MSGEVEN } from 'src/shared/constants/events/message';
+import { CheckoutPaidEvent } from 'src/auth/events/chekcout-paid.event';
 
 @Injectable()
 export class CheckoutService {
   constructor(
     private readonly userService: UsersService,
+    private eventEmitter: EventEmitter2,
     private readonly settingService: SettingService,
     private readonly addressService: AddressService,
     private readonly paymentService: PaymentService,
@@ -379,6 +383,8 @@ export class CheckoutService {
   async checkout(payload: CreateCheckoutDto, auth: User): Promise<object> {
     let courier: any;
 
+    const order_items: OrderItem[] = [];
+
     //validation
     const user = await this.userService.findOne({ id: auth.id });
     if (!user) throw new BadRequestException('invalid User');
@@ -637,6 +643,8 @@ export class CheckoutService {
               variant: { id: cart.variant_id },
             }),
           );
+
+          order_items.push(item);
           //end create order items
 
           //referral depth level, default 20
@@ -1002,6 +1010,17 @@ export class CheckoutService {
           notification: 'New Order',
           content: order,
         });
+
+        this.eventEmitter.emit(
+          MSGEVEN.CHECKOUT_PAID,
+          new CheckoutPaidEvent(user, order_items, {
+            invoice: order.invoice,
+            payment_fee,
+            shipping_fee,
+            amount,
+            total_amount: total_amount,
+          }),
+        );
       }
 
       return { invoice: order.invoice };

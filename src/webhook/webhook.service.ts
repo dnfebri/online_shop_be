@@ -3,13 +3,16 @@ import {
   Injectable,
   InternalServerErrorException,
 } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectRepository } from '@nestjs/typeorm';
+import { CheckoutPaidEvent } from 'src/auth/events';
 import { DashboardNotification } from 'src/entities/dashboard-notification.entity';
 import { OrderLog } from 'src/entities/order-log.entity';
 import { OrderPayment } from 'src/entities/order-payment.entity';
 import { OrderShipping } from 'src/entities/order-shipping.entity';
 import { Order } from 'src/entities/order.entity';
 import { OrderStatus, PaymentStatus } from 'src/enums';
+import { MSGEVEN } from 'src/shared/constants/events/message';
 import { SocketService } from 'src/socket/socket.service';
 import { ShipperCallback } from 'src/vendor/shipper/shipper.interface';
 import { ShipperService } from 'src/vendor/shipper/shipper.service';
@@ -31,6 +34,7 @@ export class WebhookService {
     private datasource: DataSource,
     private shipperService: ShipperService,
     private notificationGateway: SocketService,
+    private eventEmitter: EventEmitter2,
   ) {}
 
   async handleXenditQRCode(
@@ -178,6 +182,16 @@ export class WebhookService {
         notification: 'New Order',
         content: order,
       });
+      this.eventEmitter.emit(
+        MSGEVEN.CHECKOUT_PAID,
+        new CheckoutPaidEvent(order.user, order.order_items, {
+          invoice: order.invoice,
+          payment_fee: order.payment_fee,
+          shipping_fee: order.shipping_fee,
+          amount: order.amount,
+          total_amount: order.total_amount,
+        }),
+      );
     } catch (error) {
       await queryRunner.rollbackTransaction();
       throw new InternalServerErrorException('transaction error');
