@@ -531,7 +531,6 @@ export class ProductBundlingService {
     // Return stock product Parent
     await queryRunner.startTransaction();
     parentProduct.map(async (obj) => {
-      console.log(Object.entries(obj));
       const [idx, value] = Object.entries(obj)[0];
       const productReturn = await queryRunner.manager.findOneOrFail(Product, {
         where: { id: +idx },

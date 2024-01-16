@@ -235,6 +235,9 @@ export class CartService {
           }),
         );
       const carts = order.order_items.map(async (items) => {
+        if (!items.product) {
+          throw new BadRequestException('Product not exist');
+        }
         return await this.create(
           { product_id: items.product.id, qty: items.qty },
           user,
