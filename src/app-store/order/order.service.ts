@@ -133,7 +133,7 @@ export class OrderService {
         user: { id: auth.id },
       },
       relations: [
-        'order_items',
+        'order_items.product',
         'order_logs',
         'payment',
         'payment.payment',
