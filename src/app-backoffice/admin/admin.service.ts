@@ -1,4 +1,5 @@
 import {
+  HttpStatus,
   Injectable,
   InternalServerErrorException,
   NotFoundException,
@@ -12,6 +13,8 @@ import { CreateAdminDto } from './dto/create-admin.dto';
 import { RoleService } from '../role/role.service';
 import { UpdateAdminDto } from './dto/update-admin.dto';
 import { NullableType } from 'src/shared/types/nullable.type';
+import { ErrorException } from 'src/shared/exceptions/error.exception';
+import { compare } from 'bcrypt';
 
 @Injectable()
 export class AdminService {
@@ -71,20 +74,78 @@ export class AdminService {
   }
 
   async update(id: string, payload: UpdateAdminDto): Promise<Admin> {
-    const admin = await this.findOne({
+    const currentUser = await this.findOne({
       id,
     });
+
+    if (!currentUser) {
+      throw new ErrorException(
+        {
+          user: 'userNotFound',
+        },
+        HttpStatus.UNPROCESSABLE_ENTITY,
+      );
+    }
+
+    if (payload.curent_password) {
+      const isValidCurrentPassword = compare(
+        payload.curent_password,
+        currentUser.password,
+      );
+      if (!isValidCurrentPassword) {
+        throw new ErrorException(
+          {
+            currentPassword: 'incorrectCurrentPassword',
+          },
+          HttpStatus.UNPROCESSABLE_ENTITY,
+        );
+      }
+      if (payload.curent_password === payload.password) {
+        throw new ErrorException(
+          {
+            password: 'password not changed',
+          },
+          HttpStatus.UNPROCESSABLE_ENTITY,
+        );
+      }
+    } else {
+      throw new ErrorException(
+        {
+          currentPassword: 'missingCurrentPassword',
+        },
+        HttpStatus.UNPROCESSABLE_ENTITY,
+      );
+    }
+
     if (payload.role_id) {
-      admin.role = await this.roleService.findOne({
+      const curentRole = await this.roleService.findOne({
         id: payload.role_id,
       });
+
+      if (!curentRole) {
+        throw new ErrorException(
+          {
+            role: 'role not found',
+          },
+          HttpStatus.NOT_FOUND,
+        );
+      }
     }
-    admin.name = payload.name;
-    admin.email = payload.email;
-    if (payload.password) {
-      admin.password = payload.password;
+
+    if (payload.email) {
+      if (!payload.email.match(/^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$/)) {
+        throw new ErrorException(
+          {
+            email: 'email format is not valid',
+          },
+          HttpStatus.NOT_ACCEPTABLE,
+        );
+      }
     }
-    return await admin.save();
+
+    return await this.adminsRepository.save(
+      this.adminsRepository.create({ id, ...payload }),
+    );
   }
 
   async delete(id: string): Promise<void> {

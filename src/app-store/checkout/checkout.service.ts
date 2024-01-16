@@ -242,8 +242,6 @@ export class CheckoutService {
       isNotBundlingAmount: number;
     },
   ) {
-    console.log('running');
-
     let user_coin_amount: number | undefined;
     if (cart && cart.coin_level) {
       switch (event_calculation_setting[0].type) {

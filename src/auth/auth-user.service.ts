@@ -600,55 +600,6 @@ export class AuthUserService {
       );
     }
 
-    if (userDto.file) {
-      const upload = await this.fileService.upload(
-        userDto.file,
-        'users/' + user.id,
-      );
-      Object.assign(userDto, { avatar: upload.key });
-
-      const queryRunner = this.datasource.createQueryRunner();
-
-      await queryRunner.connect();
-      await queryRunner.startTransaction();
-
-      try {
-        const thisPeriode = await queryRunner.manager.findOne(
-          WidgetTopAffiliate,
-          {
-            where: {
-              start: LessThanOrEqual(new Date()),
-              end: MoreThan(new Date()),
-            },
-          },
-        );
-
-        if (thisPeriode != null) {
-          const leaderboard = await queryRunner.manager.query(
-            SUM_RANK_COMITION,
-          );
-          thisPeriode.top_ten = leaderboard.map((data) => {
-            if (data.id == user.id) {
-              return {
-                id: data.id,
-                name: user.name,
-                img: upload.key,
-                omset: data.omset,
-              };
-            }
-            return data;
-          });
-          await queryRunner.manager.save(thisPeriode);
-        }
-      } catch (error) {
-        console.log(error);
-        await queryRunner.rollbackTransaction();
-        throw new InternalServerErrorException(error);
-      } finally {
-        await queryRunner.release();
-      }
-    }
-
     if (userDto.password) {
       if (userDto.currentPassword) {
         const isValidCurrentPassword = compare(
@@ -690,6 +641,54 @@ export class AuthUserService {
           },
           HttpStatus.UNPROCESSABLE_ENTITY,
         );
+      }
+    }
+
+    if (userDto.file) {
+      const upload = await this.fileService.upload(
+        userDto.file,
+        'users/' + user.id,
+      );
+      Object.assign(userDto, { avatar: upload.key });
+
+      const queryRunner = this.datasource.createQueryRunner();
+
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      try {
+        const thisPeriode = await queryRunner.manager.findOne(
+          WidgetTopAffiliate,
+          {
+            where: {
+              start: LessThanOrEqual(new Date()),
+              end: MoreThan(new Date()),
+            },
+          },
+        );
+
+        if (thisPeriode != null) {
+          const leaderboard = await queryRunner.manager.query(
+            SUM_RANK_COMITION,
+          );
+          thisPeriode.top_ten = leaderboard.map((data) => {
+            if (data.id == user.id) {
+              return {
+                id: data.id,
+                name: user.name,
+                img: upload.key,
+                omset: data.omset,
+              };
+            }
+            return data;
+          });
+          await queryRunner.manager.save(thisPeriode);
+        }
+      } catch (error) {
+        await queryRunner.rollbackTransaction();
+        throw new InternalServerErrorException(error);
+      } finally {
+        await queryRunner.release();
       }
     }
 

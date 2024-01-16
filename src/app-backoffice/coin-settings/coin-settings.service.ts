@@ -142,7 +142,6 @@ export class CoinSettingsService {
 
       return coin_setting;
     } catch (error) {
-      console.log(error);
       await queryRunner.rollbackTransaction();
       throw new InternalServerErrorException();
     }

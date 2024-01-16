@@ -1,21 +1,25 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsNotEmpty, IsOptional } from 'class-validator';
+import { IsEmail, IsOptional } from 'class-validator';
 
 export class UpdateAdminDto {
-  @ApiProperty({ example: 'Tegar Saputra' })
-  @IsNotEmpty()
-  name: string;
+  @ApiProperty({ example: 'Tegar Saputra', required: false })
+  @IsOptional()
+  name?: string;
 
-  @ApiProperty({ example: 'tegar@bbiz.com' })
+  @ApiProperty({ example: 'tegar@bbiz.com', required: false })
   @IsEmail()
-  @IsNotEmpty()
-  email: string;
+  @IsOptional()
+  email?: string;
 
-  @ApiProperty({ example: 'secret' })
+  @ApiProperty({ example: 'secret', required: false })
+  @IsOptional()
+  curent_password?: string;
+
+  @ApiProperty({ example: 'secret', required: false })
   @IsOptional()
   password?: string;
 
-  @ApiProperty({ example: 1 })
+  @ApiProperty({ example: 1, required: false })
   @IsOptional()
-  role_id: number;
+  role_id?: number;
 }
