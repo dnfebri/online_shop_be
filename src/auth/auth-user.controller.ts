@@ -57,7 +57,6 @@ export class AuthUserController {
   async registerCheckRef(
     @Query('referral') referral: string,
   ): Promise<OkResponse<boolean>> {
-    console.log(referral);
     return okTransform(await this.service.registerCheckRef(referral));
   }
 

@@ -87,7 +87,6 @@ export class TasksService {
         this.logger.log(usersWithCoin.length + ' data updated');
       } catch (error) {
         await queryRunner.rollbackTransaction();
-        console.log(error);
         this.logger.error(error);
         this.logger.error('task failed');
       } finally {

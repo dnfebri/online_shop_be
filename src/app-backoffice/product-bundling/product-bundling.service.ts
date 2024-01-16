@@ -507,7 +507,6 @@ export class ProductBundlingService {
       return productBundling;
     } catch (error) {
       await queryRunner.rollbackTransaction();
-      console.log(error);
       throw new InternalServerErrorException('Update Bundling Product error');
     } finally {
       await queryRunner.release();
