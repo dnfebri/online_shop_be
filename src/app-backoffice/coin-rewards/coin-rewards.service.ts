@@ -107,6 +107,9 @@ export class CoinRewardsService {
     coinRewards.name = payload.name;
     coinRewards.minimum_coin = Number(payload.minimum_coin);
     coinRewards.description = payload.descriptions;
+    if (payload.term_and_condition) {
+      coinRewards.term_and_condition = payload.term_and_condition;
+    }
     coinRewards.expired_at = payload.expired_at;
     coinRewards.is_active = payload.is_active;
     coinRewards.coin_reward_category = coin_reward_category;

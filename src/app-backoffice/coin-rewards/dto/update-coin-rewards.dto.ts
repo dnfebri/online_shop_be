@@ -26,6 +26,14 @@ export class UpdateCoinRewardsDTO {
   descriptions: string;
 
   @ApiProperty({
+    type: 'text',
+    example: 'Term and Condition example',
+    required: false,
+  })
+  @IsOptional()
+  term_and_condition?: string;
+
+  @ApiProperty({
     required: false,
   })
   @IsOptional()
