@@ -10,6 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import { AllConfigType } from 'src/shared/config/config.type';
 import * as sharp from 'sharp';
 import { S3 } from '@aws-sdk/client-s3';
+import * as path from 'path';
 
 @Injectable()
 export class FileService {
@@ -86,13 +87,15 @@ export class FileService {
       const defaultDirectory = 'assets/';
       const fileName =
         fileNames ??
-        file.originalname.replace(
-          /(\.[\w\d]+)?$/,
-          `_${Math.random().toString(36).substring(2, 8)}$1`,
-        );
+        path
+          .parse(file.originalname)
+          .name.replace(
+            /(\.[\w\d]+)?$/,
+            `_${Math.random().toString(36).substring(2, 8)}$1`,
+          ) + '.webp';
       const key =
         (directory ? defaultDirectory + directory + '/' : defaultDirectory) +
-        fileName;
+        fileName.replace(' ', '_');
       await this._s3.putObject({
         Bucket: this.configService.getOrThrow('file.awsDefaultS3Bucket', {
           infer: true,
