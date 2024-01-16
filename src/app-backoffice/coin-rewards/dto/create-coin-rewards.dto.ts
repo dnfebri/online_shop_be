@@ -35,10 +35,10 @@ export class CreateCoinRewardsDTO {
   @ApiProperty({
     type: 'text',
     example: 'TNC Example',
-    required: true,
+    required: false,
   })
-  @IsNotEmpty()
-  term_and_condition: string;
+  @IsOptional()
+  term_and_condition?: string;
 
   @ApiProperty({
     required: false,
