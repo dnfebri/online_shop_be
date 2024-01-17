@@ -87,35 +87,36 @@ export class AdminService {
       );
     }
 
-    if (payload.curent_password) {
-      const isValidCurrentPassword = compare(
-        payload.curent_password,
-        currentUser.password,
-      );
-      if (!isValidCurrentPassword) {
+    if (payload.password)
+      if (payload.curent_password) {
+        const isValidCurrentPassword = compare(
+          payload.curent_password,
+          currentUser.password,
+        );
+        if (!isValidCurrentPassword) {
+          throw new ErrorException(
+            {
+              currentPassword: 'incorrectCurrentPassword',
+            },
+            HttpStatus.UNPROCESSABLE_ENTITY,
+          );
+        }
+        if (payload.curent_password === payload.password) {
+          throw new ErrorException(
+            {
+              password: 'password not changed',
+            },
+            HttpStatus.UNPROCESSABLE_ENTITY,
+          );
+        }
+      } else {
         throw new ErrorException(
           {
-            currentPassword: 'incorrectCurrentPassword',
+            currentPassword: 'missingCurrentPassword',
           },
           HttpStatus.UNPROCESSABLE_ENTITY,
         );
       }
-      if (payload.curent_password === payload.password) {
-        throw new ErrorException(
-          {
-            password: 'password not changed',
-          },
-          HttpStatus.UNPROCESSABLE_ENTITY,
-        );
-      }
-    } else {
-      throw new ErrorException(
-        {
-          currentPassword: 'missingCurrentPassword',
-        },
-        HttpStatus.UNPROCESSABLE_ENTITY,
-      );
-    }
 
     if (payload.role_id) {
       const curentRole = await this.roleService.findOne({
