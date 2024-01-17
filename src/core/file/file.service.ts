@@ -92,10 +92,11 @@ export class FileService {
           .name.replace(
             /(\.[\w\d]+)?$/,
             `_${Math.random().toString(36).substring(2, 8)}$1`,
-          ) + '.webp';
+          )
+          .replace(/[&\/\\#,+()$~%.'":*?<>{}]/g, '') + '.webp';
       const key =
         (directory ? defaultDirectory + directory + '/' : defaultDirectory) +
-        fileName.replace(' ', '_');
+        fileName.split(' ').join('_');
       await this._s3.putObject({
         Bucket: this.configService.getOrThrow('file.awsDefaultS3Bucket', {
           infer: true,
