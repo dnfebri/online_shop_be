@@ -117,7 +117,10 @@ export class CoinRewardsService {
       coinRewards.banner = (await this.fileService.upload(payload.banners)).key;
     if (payload.thumbnails)
       coinRewards.thumbnail = (
-        await this.fileService.upload(payload.thumbnails)
+        await this.fileService.upload(payload.thumbnails, 'thumbnail', {
+          width: 200,
+          height: 100,
+        })
       ).key;
 
     try {
