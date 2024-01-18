@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   HttpStatus,
   Injectable,
   InternalServerErrorException,
@@ -15,14 +16,30 @@ import { UpdateAdminDto } from './dto/update-admin.dto';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { ErrorException } from 'src/shared/exceptions/error.exception';
 import { compare } from 'bcrypt';
+import { ChangePasswordDTO } from './dto/change-password.dto';
+import { UserService } from '../user/user.service';
+import { User } from 'src/entities/user.entity';
 
 @Injectable()
 export class AdminService {
   constructor(
     @InjectRepository(Admin)
     private adminsRepository: Repository<Admin>,
+    private userService: UserService,
     private roleService: RoleService,
   ) {}
+
+  async changePasswordUser(
+    user_id: string,
+    payload: ChangePasswordDTO,
+  ): Promise<User> {
+    const user = await this.userService.findOne({ id: user_id });
+    if (!user) throw new BadRequestException();
+    if (payload.password != payload.confirm_password)
+      throw new BadRequestException();
+    user.password = payload.password;
+    return await user.save();
+  }
 
   async findManyWithPagination(
     paginationOptions: IPaginationOptions,
