@@ -25,6 +25,7 @@ import { NullableType } from 'src/shared/types/nullable.type';
 import { CreateAdminDto } from './dto/create-admin.dto';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { AdminLogService } from '../admin-log/admin-log.service';
+import { ChangePasswordDTO } from './dto/change-password.dto';
 
 @ApiTags('Admin')
 @ApiBearerAuth()
@@ -81,6 +82,15 @@ export class AdminController {
   @HttpCode(HttpStatus.OK)
   async findBy(@Param('id') id: string): Promise<NullableType<Admin>> {
     return await this.adminService.findOne({ id });
+  }
+
+  @Put('/change-password-user/:user_id')
+  @HttpCode(HttpStatus.OK)
+  async changePasswordUser(
+    @Param('user_id') user_id: string,
+    @Body() payload: ChangePasswordDTO,
+  ) {
+    return await this.adminService.changePasswordUser(user_id, payload);
   }
 
   @SerializeOptions({
