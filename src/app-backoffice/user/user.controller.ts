@@ -422,7 +422,7 @@ export class UserController {
     if (limit > 50) {
       limit = 50;
     }
-    const [data, count] = await this.userService.fillterUserByReferral(
+    const [data, count] = await this.userService.filterMembershipByReferral(
       { page, limit },
       referral,
       { sort, orderBy },
@@ -503,6 +503,33 @@ export class UserController {
       { sort, orderBy },
     );
     return customPagination(data, count, { page, limit });
+  }
+
+  @SerializeOptions({
+    groups: ['admin', 'user'],
+  })
+  @HttpCode(HttpStatus.OK)
+  @Get('/search-membership-referral/:referral')
+  @ApiQuery({ name: 'page', required: true, example: 1 })
+  @ApiQuery({ name: 'limit', required: true, example: 10 })
+  @ApiQuery({ name: 'orderBy', required: true, example: 'balance' })
+  @ApiQuery({ name: 'sort', required: true, example: 'DESC' })
+  async fillterMembershipByReferral(
+    @Param('referral') referral: string,
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
+    @Query('sort') sort: 'ASC' | 'DESC' | undefined,
+    @Query('orderBy') orderBy: string,
+  ): Promise<PaginationResultType<User>> {
+    if (limit > 50) {
+      limit = 50;
+    }
+    const [data, count] = await this.userService.filterMembershipByReferral(
+      { page, limit },
+      referral,
+      { sort, orderBy },
+    );
+    return customPagination(data, count, { limit, page });
   }
 
   @Get(':id')

@@ -11,7 +11,6 @@ import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { Repository } from 'typeorm';
 import { CreateCoinRewardsDTO } from './dto/create-coin-rewards.dto';
 import { CoinRewardCategoryService } from '../coin-reward-category/coin-reward-category.service';
-import { CoinSettingsService } from '../coin-settings/coin-settings.service';
 import { ErrorException } from 'src/shared/exceptions/error.exception';
 import { FileService } from 'src/core/file/file.service';
 import { UpdateCoinRewardsDTO } from './dto/update-coin-rewards.dto';
@@ -22,7 +21,6 @@ export class CoinRewardsService {
     @InjectRepository(CoinRewards)
     private coinRewardRepository: Repository<CoinRewards>,
     private coinRewardCategoryService: CoinRewardCategoryService,
-    private coinSettingService: CoinSettingsService,
     private readonly fileService: FileService,
   ) {}
 

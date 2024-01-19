@@ -18,6 +18,8 @@ export enum PERMISSIONS {
   MEMBERSHIP_UPDATE_ACTIVATED = 'membership.update-activated',
   MEMBERSHIP_SEARCH_BY_NAME = 'membership.search-by-name',
   MEMBERSHIP_SEARCH_BY_PHONE = 'membership.search-by-phone',
+  MEMBERSHIP_SEARCH_BY_REFERRAL = 'membership.search-by-referral',
+  MEMBERSHIP_EXPORT_DOCUMENT = 'membership.export-document',
 
   COIN_SETTING = 'coin-setting',
   COIN_REWARD_CATEGORY = 'coin-reward-category',
