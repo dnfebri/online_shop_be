@@ -1025,6 +1025,67 @@ export class UserService {
     }
   }
 
+  async filterMembershipByReferral(
+    paginationOptions: IPaginationOptions,
+    context: string,
+    sort: IShortOptions,
+  ): Promise<[User[], number]> {
+    try {
+      if (sort.orderBy != 'order') {
+        const [data, count] = await this.userRepository
+          .createQueryBuilder('user')
+          .leftJoinAndSelect('user.membership', 'membership')
+          .leftJoinAndSelect('user.orders', 'orders')
+          .where('user.referral_code like :referral', {
+            referral: `%${context}%`,
+          })
+          .andWhere('membership.status = :status', {
+            status: MembershipStatus.ACTIVE,
+          })
+          .orderBy(`user.${sort.orderBy}`, sort.sort)
+          .skip((paginationOptions.page - 1) * paginationOptions.limit)
+          .take(paginationOptions.limit)
+          .getManyAndCount();
+        if (!data) throw new NotFoundException();
+        return [data, count];
+      } else if (sort.orderBy == 'order') {
+        const [data, count] = await this.userRepository
+          .createQueryBuilder('user')
+          .leftJoinAndSelect('user.membership', 'membership')
+          .leftJoinAndSelect('user.orders', 'orders')
+          .where('user.referral_code like :referral', {
+            referral: `%${context}%`,
+          })
+          .andWhere('membership.status = :status', {
+            status: MembershipStatus.ACTIVE,
+          })
+          .addSelect((subQuery: SelectQueryBuilder<any>) => {
+            return subQuery
+              .select('COUNT(subOrders.id)', 'orderCount')
+              .from('order', 'subOrders')
+              .where('subOrders.user_id = user.id')
+              .andWhere(`subOrders.status NOT IN (:...statusOrder)`, {
+                statusOrder: [
+                  OrderStatus.CANCELED,
+                  OrderStatus.COMPLAINT,
+                  OrderStatus.NEW,
+                  OrderStatus.PENDING,
+                ],
+              })
+              .groupBy('subOrders.user_id');
+          }, 'orderCount')
+          .orderBy('orderCount', sort.sort)
+          .skip((paginationOptions.page - 1) * paginationOptions.limit)
+          .take(paginationOptions.limit)
+          .getManyAndCount();
+        if (!data) throw new NotFoundException();
+        return [data, count];
+      } else throw new InternalServerErrorException();
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
+
   async findOne(fields: EntityCondition<User>): Promise<User> {
     const user = await this.userRepository.findOne({
       where: fields,
