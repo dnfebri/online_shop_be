@@ -161,6 +161,38 @@ export class CartService {
     return result;
   }
 
+  async getSummarySelectedV2(user: User): Promise<CartSummaryInterface> {
+    const carts = await this.cartRepository.find({
+      where: { user: { id: user.id }, is_checked: true },
+      relations: { product: true, flash_sale: true, variant: true },
+    });
+
+    const dimensions = carts.map((item) => {
+      const { flash_sale, variant, product, qty } = item;
+      const amount = flash_sale
+        ? flash_sale.discount_price * qty
+        : variant
+        ? variant.price * qty
+        : product.price * qty;
+      const dimension = variant ? variant : product;
+      return {
+        amount,
+        weight: (dimension.weight / 1000) * qty,
+        height: dimension.height,
+        width: dimension.width,
+        length: dimension.length,
+      };
+    });
+
+    const amount = dimensions.reduce((acc, dim) => acc + dim.amount, 0);
+    const weight = dimensions.reduce((acc, dim) => acc + dim.weight, 0);
+    const height = Math.max(...dimensions.map((dim) => dim.height));
+    const width = dimensions.reduce((acc, dim) => acc + dim.width, 0);
+    const length = Math.max(...dimensions.map((dim) => dim.length));
+
+    return { amount, weight, height, width, length };
+  }
+
   async create(createCartDto: CreateCartDto, user: User): Promise<Cart> {
     const product = await this.productService.findOne({
       id: createCartDto.product_id,
