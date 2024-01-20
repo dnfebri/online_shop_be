@@ -87,7 +87,7 @@ export class CheckoutService {
     const { expeditions } = await this.settingService.findByKey<ShipperSetting>(
       SETTING_SHIPPER,
     );
-    const { amount } = await this.cartService.getSummarySelected(user);
+    const { amount } = await this.cartService.getSummarySelectedV2(user);
 
     return {
       summary: { amount },
@@ -105,7 +105,7 @@ export class CheckoutService {
     // const app_key: string = process.env.APP_KEY || '';
 
     const { amount, weight, height, width, length } =
-      await this.cartService.getSummarySelected(user);
+      await this.cartService.getSummarySelectedV2(user);
 
     const { origin } = await this.settingService.findByKey<ShipperSetting>(
       SETTING_SHIPPER,
@@ -446,7 +446,7 @@ export class CheckoutService {
     });
     if (!address) throw new BadRequestException('invalid Address');
 
-    const { amount } = await this.cartService.getSummarySelected(user);
+    const { amount } = await this.cartService.getSummarySelectedV2(user);
 
     let shipping_fee: number;
     if (payload.use_insurance && payload.courier_hash != 'manual:GGWPJUMPER') {
