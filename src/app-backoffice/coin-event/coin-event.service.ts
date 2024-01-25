@@ -68,7 +68,12 @@ export class CoinEventService {
         });
       }
     }
-    const banner = (await this.fileService.upload(payload.banner)).key;
+    const banner = (
+      await this.fileService.upload(payload.banner, 'events/coin/banner', {
+        width: 1000,
+        height: 500,
+      })
+    ).key;
     return await this.coinEventRepository.save(
       this.coinEventRepository.create({
         ...payload,
@@ -89,7 +94,15 @@ export class CoinEventService {
     });
     if (!coin_event) throw new BadRequestException();
     if (payload.banner) {
-      coin_event.banner = (await this.fileService.upload(payload.banner)).key;
+      if (coin_event.banner != null) {
+        await this.fileService.deleteImage(coin_event.banner);
+      }
+      coin_event.banner = (
+        await this.fileService.upload(payload.banner, 'events/coin/banner', {
+          width: 1000,
+          height: 500,
+        })
+      ).key;
     }
     coin_event.margin_level = payload.margin_level;
     coin_event.is_referral_only = payload.is_referral_only;
@@ -108,7 +121,15 @@ export class CoinEventService {
     });
     if (!coin_event) throw new BadRequestException();
     if (payload.banner) {
-      coin_event.banner = (await this.fileService.upload(payload.banner)).key;
+      if (coin_event.banner != null) {
+        await this.fileService.deleteImage(coin_event.banner);
+      }
+      coin_event.banner = (
+        await this.fileService.upload(payload.banner, 'events/coin/banner', {
+          width: 1000,
+          height: 500,
+        })
+      ).key;
     }
     const coin_level: { [key: string]: number } = {};
 

@@ -69,13 +69,23 @@ export class CoinRewardsService {
     }
 
     const thumbnailPath = (
-      await this.fileService.upload(payload.thumbnails, 'thumbnail', {
-        width: 200,
-        height: 100,
-      })
+      await this.fileService.upload(
+        payload.thumbnails,
+        'events/coin/rewards/thumbnail',
+        {
+          width: 200,
+          height: 100,
+        },
+      )
     ).key;
 
-    const bannerPath = (await this.fileService.upload(payload.banners)).key;
+    const bannerPath = (
+      await this.fileService.upload(
+        payload.banners,
+        'events/coin/rewards/banner',
+        { width: 1000, height: 500 },
+      )
+    ).key;
 
     return await this.coinRewardRepository.save(
       this.coinRewardRepository.create({
@@ -111,15 +121,33 @@ export class CoinRewardsService {
     coinRewards.expired_at = payload.expired_at;
     coinRewards.is_active = payload.is_active;
     coinRewards.coin_reward_category = coin_reward_category;
-    if (payload.banners)
-      coinRewards.banner = (await this.fileService.upload(payload.banners)).key;
-    if (payload.thumbnails)
-      coinRewards.thumbnail = (
-        await this.fileService.upload(payload.thumbnails, 'thumbnail', {
-          width: 200,
-          height: 100,
-        })
+    if (payload.banners) {
+      if (coinRewards.banner != null) {
+        await this.fileService.deleteImage(coinRewards.banner);
+      }
+      coinRewards.banner = (
+        await this.fileService.upload(
+          payload.banners,
+          'events/coin/rewards/banner',
+          { width: 1000, height: 500 },
+        )
       ).key;
+    }
+    if (payload.thumbnails) {
+      if (coinRewards.thumbnail != null) {
+        await this.fileService.deleteImage(coinRewards.banner);
+      }
+      coinRewards.thumbnail = (
+        await this.fileService.upload(
+          payload.thumbnails,
+          'events/coin/rewards/thumbnail',
+          {
+            width: 200,
+            height: 100,
+          },
+        )
+      ).key;
+    }
 
     try {
       return await coinRewards.save();

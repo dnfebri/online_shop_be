@@ -73,11 +73,23 @@ export class WidgetTopAffiliateService {
 
       const imagePaths = await Promise.all(
         data.imgs.map(
-          async (file) => (await this.fileService.upload(file)).key,
+          async (file) =>
+            (
+              await this.fileService.upload(
+                file,
+                'events/leaderboard/rewards',
+                { width: 200, height: 200 },
+              )
+            ).key,
         ),
       );
 
-      const bannerPath = (await this.fileService.upload(data.file)).key;
+      const bannerPath = (
+        await this.fileService.upload(data.file, 'events/leaderboard/banners', {
+          width: 1000,
+          height: 500,
+        })
+      ).key;
       delete data.file;
 
       const reward = data.reward.map((rewardElement, key) => {
@@ -109,11 +121,24 @@ export class WidgetTopAffiliateService {
     if (!leaderboard) throw new NotFoundException();
     if (!pyaload.index) throw new BadRequestException('index is required');
     try {
+      if (pyaload.file) {
+        if (leaderboard.reward[pyaload.index].img != null) {
+          await this.fileService.deleteImage(
+            leaderboard.reward[pyaload.index].img,
+          );
+        }
+      }
       leaderboard.reward[pyaload.index] = {
         ...pyaload,
         img: !pyaload.file
           ? leaderboard.reward[pyaload.index].img
-          : (await this.fileService.upload(pyaload.file)).key,
+          : (
+              await this.fileService.upload(
+                pyaload.file,
+                'events/leaderboard/rewards',
+                { width: 200, height: 200 },
+              )
+            ).key,
       };
       return leaderboard.save();
     } catch (error) {
@@ -132,7 +157,13 @@ export class WidgetTopAffiliateService {
         img: 'Need minimum 1 Image',
       });
     try {
-      const imgPath = (await this.fileService.upload(reward.file)).key;
+      const imgPath = (
+        await this.fileService.upload(
+          reward.file,
+          'events/leaderboard/rewards',
+          { width: 200, height: 200 },
+        )
+      ).key;
       delete reward.file;
       Object.assign(reward, { img: imgPath });
       leaderboard.reward = [...leaderboard.reward, reward];
@@ -151,7 +182,16 @@ export class WidgetTopAffiliateService {
     if (!payload.file)
       throw new ErrorException({ img: 'Need minimum 1 image' });
     try {
-      const imgPath = (await this.fileService.upload(payload.file)).key;
+      if (leaderboard.banner != null) {
+        await this.fileService.deleteImage(leaderboard.banner);
+      }
+      const imgPath = (
+        await this.fileService.upload(
+          payload.file,
+          'events/leaderboard/banners',
+          { width: 1000, height: 500 },
+        )
+      ).key;
       leaderboard.banner = imgPath;
       return await leaderboard.save();
     } catch (error) {
