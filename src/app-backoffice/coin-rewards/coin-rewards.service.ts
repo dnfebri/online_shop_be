@@ -135,7 +135,7 @@ export class CoinRewardsService {
     }
     if (payload.thumbnails) {
       if (coinRewards.thumbnail != null) {
-        await this.fileService.deleteImage(coinRewards.banner);
+        await this.fileService.deleteImage(coinRewards.thumbnail);
       }
       coinRewards.thumbnail = (
         await this.fileService.upload(
