@@ -21,9 +21,9 @@ export class FileService {
     this._s3 = new S3({
       region: this.configService.get('file.awsS3Region', { infer: true }),
       forcePathStyle: true,
-      endpoint: this.configService.getOrThrow('file.awsDefaultS3Url', {
-        infer: true,
-      }),
+      // endpoint: this.configService.getOrThrow('file.awsDefaultS3Url', {
+      //   infer: true,
+      // }),
       credentials: {
         accessKeyId: this.configService.getOrThrow('file.accessKeyId', {
           infer: true,
@@ -134,8 +134,8 @@ export class FileService {
 
   async uploadProductImg(file: Express.Multer.File) {
     const resizeOptions = [
-      { directory: 'products/thumbnail', resized: { width: 100, height: 100 } },
-      { directory: 'products/small', resized: { width: 300, height: 300 } },
+      { directory: 'products/small', resized: { width: 100, height: 100 } },
+      { directory: 'products/thumbnail', resized: { width: 300, height: 300 } },
       { directory: 'products/medium', resized: { width: 500, height: 500 } },
       { directory: 'products/large', resized: { width: 1000, height: 1000 } },
     ];
@@ -149,5 +149,18 @@ export class FileService {
     );
 
     return originalFile;
+  }
+
+  async deleteImage(key: string) {
+    try {
+      await this._s3.deleteObject({
+        Bucket: this.configService.getOrThrow('file.awsDefaultS3Bucket', {
+          infer: true,
+        }),
+        Key: key,
+      });
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
   }
 }

@@ -11,8 +11,8 @@ export class CoinEvent extends EntityHelper {
   @Column({ unsigned: true, default: 0 })
   minimum_checkout: number;
 
-  @Column()
-  banner: string;
+  @Column({ nullable: true })
+  banner?: string;
 
   @Column({ type: 'text', nullable: true })
   term_and_condition: string;

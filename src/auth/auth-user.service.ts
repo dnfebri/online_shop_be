@@ -645,9 +645,13 @@ export class AuthUserService {
     }
 
     if (userDto.file) {
+      if (currentUser.avatar != null) {
+        await this.fileService.deleteImage(currentUser.avatar);
+      }
       const upload = await this.fileService.upload(
         userDto.file,
         'users/' + user.id,
+        { width: 300, height: 300 },
       );
       Object.assign(userDto, { avatar: upload.key });
 
