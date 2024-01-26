@@ -42,7 +42,12 @@ export class SliderBannerService {
     if (!data.img) {
       throw new BadRequestException('Need image for banner');
     }
-    const imgPath = (await this.fileService.upload(data.img)).key;
+    const imgPath = (
+      await this.fileService.upload(data.img, 'banners', {
+        width: 1200,
+        height: 600,
+      })
+    ).key;
 
     return await this.sliderBannerRepository.save(
       this.sliderBannerRepository.create({ ...data, img: imgPath }),
@@ -56,7 +61,15 @@ export class SliderBannerService {
     const sliderBanner = await this.findOne(condition);
     if (!sliderBanner) throw new NotFoundException();
     if (payload.img) {
-      const imgPath = (await this.fileService.upload(payload.img)).key;
+      if (sliderBanner.img != null) {
+        await this.fileService.deleteImage(sliderBanner.img);
+      }
+      const imgPath = (
+        await this.fileService.upload(payload.img, 'banners', {
+          width: 1200,
+          height: 600,
+        })
+      ).key;
       Object.assign(sliderBanner, { ...payload, img: imgPath });
     } else Object.assign(sliderBanner, payload);
     try {

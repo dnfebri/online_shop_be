@@ -384,7 +384,6 @@ export class ProductBundlingService {
 
   //     if (payload.coin_level) {
   //       const newCoinLevel = payload.coin_level.map((data, i) => {
-  //         console.log(data);
   //         return { [`lvl${i}`]: data };
   //       });
   //       // const newCoinLevel = payload.coin_level.map((data, i) => ({
