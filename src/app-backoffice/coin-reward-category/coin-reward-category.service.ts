@@ -32,7 +32,9 @@ export class CoinRewardCategoryService {
   ): Promise<CoinRewardCategory> {
     if (!payload.icon)
       throw new ErrorException({ icon: 'Need minimum 1 icon' });
-    const iconPath = (await this.fileService.upload(payload.icon)).key;
+    const iconPath = (
+      await this.fileService.upload(payload.icon, 'events/coin/reward-category')
+    ).key;
     delete payload.icon;
     return await this.coinRewardCategoryRepository.save(
       this.coinRewardCategoryRepository.create({ ...payload, icon: iconPath }),
@@ -54,7 +56,12 @@ export class CoinRewardCategoryService {
     const coinRewardCategory = await this.findOne({ id: id });
     if (!coinRewardCategory) throw new NotFoundException();
     if (payload.icon) {
-      const imgPath = (await this.fileService.upload(payload.icon)).key;
+      const imgPath = (
+        await this.fileService.upload(
+          payload.icon,
+          'events/coin/reward-category',
+        )
+      ).key;
       delete payload.icon;
       coinRewardCategory.icon = imgPath;
     }
