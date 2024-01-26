@@ -394,7 +394,7 @@ export class CheckoutService {
         logistic: {
           id: 1,
           name: 'Magnercare',
-          logo_url: `asset/IconBrand.png`,
+          logo_url: `assets/icons/IconBrand.png`,
           code: 'ADT',
           company_name: 'PT Magner International Group',
         },
