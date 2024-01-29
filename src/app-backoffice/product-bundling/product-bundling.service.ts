@@ -415,6 +415,82 @@ export class ProductBundlingService {
   //   }
   // }
 
+  async updateStock(id: number, addStock: number): Promise<number> {
+    const product = await this.findById({
+      id,
+      bundling: Not(IsNull()),
+    });
+
+    const dataBundling = product.bundling as {
+      [key: string]: number;
+    };
+    const parentProduct = Object.keys(dataBundling);
+    const parentProductValue = Object.values(dataBundling);
+    const findPayloadBundling = await this.productRepository.find({
+      where: { id: In(parentProduct), bundling: IsNull() },
+    });
+    if (findPayloadBundling.length !== parentProduct.length) {
+      throw new NotFoundException('Parent Product Not Found');
+    }
+    const isStockEnough = (data: any, stock: number) => {
+      return data.stock - stock < 0;
+    };
+
+    // Periksa setiap nilai di parentProductValue
+    for (const bStock of parentProductValue) {
+      if (
+        findPayloadBundling.some((data) =>
+          isStockEnough(data, addStock * bStock),
+        )
+      ) {
+        throw new BadRequestException('Stock Product Parent Not Enough');
+      }
+    }
+
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    try {
+      // Reduce Parent Product Stock
+      if (parentProduct.length > 0) {
+        parentProduct.forEach(async (idProduct: string, i: number) => {
+          const productParent = await queryRunner.manager.findOneOrFail(
+            Product,
+            {
+              where: { id: +idProduct },
+            },
+          );
+
+          productParent.stock -= addStock * parentProductValue[i];
+          if (productParent.stock < 0) {
+            await queryRunner.rollbackTransaction();
+            throw new ErrorException({
+              message: 'Stock Product Parent Not Enough',
+            });
+          }
+          await queryRunner.manager.update(
+            Product,
+            { id: productParent.id },
+            { stock: productParent.stock },
+          );
+        });
+      }
+      await queryRunner.manager.update(
+        Product,
+        { id: product.id },
+        { stock: product.stock + addStock },
+      );
+
+      await queryRunner.commitTransaction();
+      return product.stock + addStock;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException('Bundling Product error');
+    } finally {
+      await queryRunner.release();
+    }
+  }
+
   async updateWithoutStock(
     payload: UpdateProductBundlingDto,
     id: number,

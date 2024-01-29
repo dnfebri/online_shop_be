@@ -32,6 +32,8 @@ import { AdminLogService } from '../admin-log/admin-log.service';
 import { Category } from 'src/entities/category.entity';
 import { Brand } from 'src/entities/brand.entity';
 import { UpdateProductBundlingDto } from './dto/update-bundling.dto';
+import { CreateStockProductBundlingDto } from './dto/create-stock-bundling.dto';
+import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
 // import { UpdateProductBundlingDto } from './dto/update-bundling.dto';
 
 @ApiTags('Products Bundling')
@@ -132,6 +134,22 @@ export class ProductBundlingController {
       id,
     );
     return result;
+  }
+
+  @SerializeOptions({
+    groups: ['admin'],
+  })
+  @HttpCode(HttpStatus.OK)
+  @Put('stock/:id')
+  async updateStock(
+    @Body() data: CreateStockProductBundlingDto,
+    @Param('id') id: number,
+  ): Promise<OkResponse<number>> {
+    const result = await this.productBundlingService.updateStock(
+      id,
+      data.stock,
+    );
+    return okTransform(result);
   }
 
   @HttpCode(HttpStatus.NO_CONTENT)

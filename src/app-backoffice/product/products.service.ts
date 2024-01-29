@@ -18,6 +18,7 @@ import { SubCategoryService } from '../sub-category/sub-category.service';
 import { SubSubCategoryService } from '../sub-sub-category/sub-sub-category.service';
 import { UpdateProductStatusDto } from './dto/update-product-status.dto';
 import { UpdateRewardByCategoryDto } from '../brand/dto/update-reward.dto';
+import { UpdateProductStockDto } from './dto/update-product-stock.dto';
 
 @Injectable()
 export class ProductService {
@@ -127,6 +128,12 @@ export class ProductService {
   ): Promise<Product> {
     const product = await this.findOne({ id });
     Object.assign(product, { is_active: data.is_active });
+    return await this.productRepository.save(product);
+  }
+
+  async updateStock(data: UpdateProductStockDto, id: number): Promise<Product> {
+    const product = await this.findOne({ id });
+    Object.assign(product, { stock: product.stock + data.stock });
     return await this.productRepository.save(product);
   }
 
