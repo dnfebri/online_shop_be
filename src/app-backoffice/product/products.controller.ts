@@ -31,6 +31,7 @@ import { AdminLogService } from '../admin-log/admin-log.service';
 import { UpdateProductStatusDto } from './dto/update-product-status.dto';
 import { customPagination } from 'src/shared/utils/pagination';
 import { PaginationResultType } from 'src/shared/types/pagination-result.type';
+import { UpdateProductStockDto } from './dto/update-product-stock.dto';
 
 @ApiTags('Products')
 @ApiBearerAuth()
@@ -190,6 +191,32 @@ export class ProductsController {
         new: { is_active: data.is_active },
         old: {
           is_active: product.is_active,
+        },
+      });
+    }
+    return res;
+  }
+
+  @SerializeOptions({
+    groups: ['admin'],
+  })
+  @HttpCode(HttpStatus.OK)
+  @Put('/stock/:id')
+  async updateStock(
+    @Param('id') id: number,
+    @Body() data: UpdateProductStockDto,
+    @Request() req: any,
+  ): Promise<Product> {
+    const res = await this.productService.updateStock(data, id);
+    if (res) {
+      await this.adminLogService.createLog({
+        name: req.user.name,
+        role: req.user.role.name,
+        action_type: 'update',
+        action: `update -> product status -> ${res.name}`,
+        new: { stock: res.stock },
+        old: {
+          stock: res.stock - data.stock,
         },
       });
     }
