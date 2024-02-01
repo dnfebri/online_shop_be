@@ -1,18 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { WidgetTopAffiliateService } from 'src/app-backoffice/widget-top-affiliate/widget-top-affiliate.service';
 import { CreateBalanceDto } from 'src/app-store/balance/dto/create-balance.dto';
 import { BalanceMutation } from 'src/entities/balance-mutation.entity';
 import { CoinMutation } from 'src/entities/coin-mutation.entity';
 import { CoinSettings } from 'src/entities/coin-settings.entity';
-// import { CoinMutation } from 'src/entities/coin-mutation.entity';
-import { Coin } from 'src/entities/coin.entity';
 import { OrderItem } from 'src/entities/order-item.entity';
 import { Order } from 'src/entities/order.entity';
 import { Reward } from 'src/entities/reward.entity';
 import { User } from 'src/entities/user.entity';
 import { BalanceName, BalanceType, OrderStatus, RewardStatus } from 'src/enums';
-import { CoinStatus } from 'src/enums/coin.enum';
 import {
   DataSource,
   LessThan,
@@ -23,10 +19,7 @@ import {
 
 @Injectable()
 export class TasksService {
-  constructor(
-    private datasource: DataSource,
-    private readonly widgeTopAffiliateService: WidgetTopAffiliateService,
-  ) {}
+  constructor(private datasource: DataSource) {}
 
   private readonly logger = new Logger(TasksService.name);
 
@@ -170,27 +163,8 @@ export class TasksService {
                   { order_item: order_item.id, status: RewardStatus.NEW },
                   { status: RewardStatus.PENDING },
                 );
-                //new coin
-                if (order_item.product.bundling != null) {
-                  await queryRunner.manager.update(
-                    Coin,
-                    { order_item: order_item.id },
-                    { status: CoinStatus.NEW },
-                  );
-                }
-                //end new coin
               }),
             );
-            const coin = await queryRunner.manager.findOne(Coin, {
-              where: { order: { id: order.id } },
-            });
-            if (coin) {
-              await queryRunner.manager.update(
-                Coin,
-                { order: { id: order.id } },
-                { status: CoinStatus.NEW },
-              );
-            }
           }),
         );
 
