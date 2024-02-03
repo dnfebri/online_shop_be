@@ -114,6 +114,13 @@ export class ProductService {
       this.productRepository.create({
         ...payload,
         imgs: imagePaths,
+        meta_title: payload.meta_title ? payload.meta_title : undefined,
+        sub_description: payload.sub_description
+          ? payload.sub_description
+          : undefined,
+        heading_sub_description: payload.heading_sub_description
+          ? payload.heading_sub_description
+          : undefined,
         category,
         sub_category,
         sub_sub_category,
@@ -174,6 +181,9 @@ export class ProductService {
       length: payload.length,
       is_active: payload.is_active,
     });
+    if (payload.slug) {
+      product.slug = payload.slug;
+    }
 
     if (payload.category_id) {
       product.category = await this.categoryService.findOne({
