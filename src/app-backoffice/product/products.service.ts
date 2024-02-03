@@ -174,7 +174,6 @@ export class ProductService {
       name: payload.name,
       sku: payload.sku,
       description: payload.description,
-      stock: payload.stock,
       weight: payload.weight,
       price: payload.price,
       height: payload.height,
@@ -183,6 +182,15 @@ export class ProductService {
     });
     if (payload.slug) {
       product.slug = payload.slug;
+    }
+    if (payload.meta_title) {
+      product.meta_title = payload.meta_title;
+    }
+    if (payload.heading_sub_description) {
+      product.heading_sub_description = payload.heading_sub_description;
+    }
+    if (payload.sub_description) {
+      product.sub_description = payload.sub_description;
     }
 
     if (payload.category_id) {
