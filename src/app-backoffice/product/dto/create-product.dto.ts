@@ -1,6 +1,13 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsNotEmpty, IsNumber, IsOptional, Min } from 'class-validator';
+import {
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  Min,
+  Validate,
+} from 'class-validator';
+import { IsNotExist } from 'src/shared/validators/is-not-exists.validator';
 
 export class CreateProductDto {
   @ApiProperty({ example: 1, required: true })
@@ -26,6 +33,18 @@ export class CreateProductDto {
   @Type(() => Array<Buffer>)
   imgs?: Express.Multer.File[];
 
+  @ApiProperty({ required: false })
+  @IsOptional()
+  meta_title: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  heading_sub_description: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  sub_description: string;
+
   @ApiProperty({ example: 'Carburator Cleaner', required: true })
   @IsNotEmpty()
   name: string;
@@ -39,10 +58,13 @@ export class CreateProductDto {
 
   @ApiProperty({
     example: 'carburator-cleaner',
-    required: false,
+    required: true,
   })
-  @IsOptional()
-  slug?: string;
+  @Validate(IsNotExist, ['Product'], {
+    message: 'slug already exist',
+  })
+  @IsNotEmpty()
+  slug: string;
 
   @ApiProperty({
     example: 10,

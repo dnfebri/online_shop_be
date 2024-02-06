@@ -114,6 +114,13 @@ export class ProductService {
       this.productRepository.create({
         ...payload,
         imgs: imagePaths,
+        meta_title: payload.meta_title ? payload.meta_title : undefined,
+        sub_description: payload.sub_description
+          ? payload.sub_description
+          : undefined,
+        heading_sub_description: payload.heading_sub_description
+          ? payload.heading_sub_description
+          : undefined,
         category,
         sub_category,
         sub_sub_category,
@@ -167,13 +174,24 @@ export class ProductService {
       name: payload.name,
       sku: payload.sku,
       description: payload.description,
-      stock: payload.stock,
       weight: payload.weight,
       price: payload.price,
       height: payload.height,
       length: payload.length,
       is_active: payload.is_active,
     });
+    if (payload.slug) {
+      product.slug = payload.slug;
+    }
+    if (payload.meta_title) {
+      product.meta_title = payload.meta_title;
+    }
+    if (payload.heading_sub_description) {
+      product.heading_sub_description = payload.heading_sub_description;
+    }
+    if (payload.sub_description) {
+      product.sub_description = payload.sub_description;
+    }
 
     if (payload.category_id) {
       product.category = await this.categoryService.findOne({

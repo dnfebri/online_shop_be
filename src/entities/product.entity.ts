@@ -1,26 +1,25 @@
 import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
 import {
-  BeforeInsert,
-  BeforeUpdate,
   Column,
   Entity,
   ManyToOne,
-  Not,
   OneToMany,
   PrimaryGeneratedColumn,
+  Unique,
 } from 'typeorm';
 import { Cart } from './cart.entity';
 import { ProductVariant } from './product-variant.entity';
 import { OrderItem } from './order-item.entity';
 import { Category } from './category.entity';
 import { Expose } from 'class-transformer';
-import slugify from 'slugify';
+// import slugify from 'slugify';
 import { SubCategory } from './sub-category.entity';
 import { SubSubCategory } from './sub-sub-category.entity';
 import { FlashSale } from './flash-sale.entity';
 import { Brand } from './brand.entity';
 
 @Entity()
+@Unique('unique contraint', ['slug'])
 export class Product extends EntityHelper {
   @PrimaryGeneratedColumn()
   id: number;
@@ -43,8 +42,17 @@ export class Product extends EntityHelper {
   @Column({ unsigned: true })
   price: number;
 
+  @Column({ type: 'text', nullable: true })
+  meta_title: string;
+
   @Column({ type: 'text' })
   description: string;
+
+  @Column({ type: 'text', nullable: true })
+  heading_sub_description: string;
+
+  @Column({ type: 'text', nullable: true })
+  sub_description: string;
 
   @Column({
     default: true,
@@ -116,24 +124,24 @@ export class Product extends EntityHelper {
   @OneToMany(() => OrderItem, (orderItem) => orderItem.product)
   order_item: OrderItem[];
 
-  @BeforeInsert()
-  @BeforeUpdate()
-  private async _generateSlug() {
-    const slug = slugify(this.name, { lower: true });
+  // @BeforeInsert()
+  // @BeforeUpdate()
+  // private async _generateSlug() {
+  //   const slug = slugify(this.name, { lower: true });
 
-    let num = 2;
-    let uniqueSlug = slug;
+  //   let num = 2;
+  //   let uniqueSlug = slug;
 
-    // Check if slug is unique
-    while (
-      await Product.findOne({
-        where: { id: this.id ? Not(this.id) : this.id, slug: uniqueSlug },
-      })
-    ) {
-      uniqueSlug = `${slug}-${num}`;
-      num++;
-    }
+  //   // Check if slug is unique
+  //   while (
+  //     await Product.findOne({
+  //       where: { id: this.id ? Not(this.id) : this.id, slug: uniqueSlug },
+  //     })
+  //   ) {
+  //     uniqueSlug = `${slug}-${num}`;
+  //     num++;
+  //   }
 
-    this.slug = uniqueSlug;
-  }
+  //   this.slug = uniqueSlug;
+  // }
 }

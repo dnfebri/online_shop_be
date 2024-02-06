@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsNotEmpty, IsNumber, IsOptional, Min } from 'class-validator';
+import { IsNotEmpty, IsNumber, IsOptional, Validate } from 'class-validator';
+import { IsNotExist } from 'src/shared/validators/is-not-exists.validator';
 
 export class UpdateProductDto {
   @ApiProperty({ example: 1, required: true })
@@ -14,6 +15,18 @@ export class UpdateProductDto {
   @ApiProperty({ example: 1, required: true })
   @IsNotEmpty()
   sub_sub_category_id: number;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  meta_title: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  heading_sub_description: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  sub_description: string;
 
   @ApiProperty({ example: 'Carburator Cleaner', required: true })
   @IsNotEmpty()
@@ -30,19 +43,11 @@ export class UpdateProductDto {
     example: 'carburator-cleaner',
     required: false,
   })
+  @Validate(IsNotExist, ['Product'], {
+    message: 'slug already exist',
+  })
   @IsOptional()
   slug?: string;
-
-  @ApiProperty({
-    example: 10,
-    minimum: 1,
-    required: true,
-  })
-  @IsNotEmpty()
-  @IsNumber()
-  @Type(() => Number)
-  @Min(1, { message: 'Minimum stock is 1' })
-  stock: number;
 
   @ApiProperty({
     example: 75000,
