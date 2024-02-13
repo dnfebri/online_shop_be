@@ -19,7 +19,6 @@ export class DashboardService {
           'start', f.start,
           'end', f.end,
           'price', f.price,
-          'discount', f.discount,
           'margin_stock', f.margin_stock,
           'discount_price', f.discount_price
         )
