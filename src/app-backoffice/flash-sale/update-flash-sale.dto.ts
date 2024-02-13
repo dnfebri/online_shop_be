@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty } from 'class-validator';
+import { IsNotEmpty, IsOptional } from 'class-validator';
 
 export class UpdateFlashSaleDTO {
   @ApiProperty()
@@ -14,9 +14,13 @@ export class UpdateFlashSaleDTO {
   @IsNotEmpty()
   price: number;
 
-  @ApiProperty()
-  @IsNotEmpty()
-  discount: number;
+  @ApiProperty({ nullable: true })
+  @IsOptional()
+  discount_flat: number;
+
+  @ApiProperty({ nullable: true })
+  @IsOptional()
+  discount_percent: number;
 
   @ApiProperty()
   @IsNotEmpty()
