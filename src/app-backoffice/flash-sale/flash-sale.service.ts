@@ -120,7 +120,13 @@ export class FlashSaleService {
         stock: 'Insufficient product stock',
       });
     }
+
+    // empty the flashsale discount and then assign an updated one
+    flashSale.discount_flat = 0;
+    flashSale.discount_percent = 0;
+
     Object.assign(flashSale, payload);
+
     return await flashSale.save();
   }
 
