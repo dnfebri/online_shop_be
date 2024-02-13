@@ -24,8 +24,11 @@ export class FlashSale extends EntityHelper {
   @Column()
   price: number;
 
-  @Column({ default: 0 })
-  discount: number;
+  @Column({ nullable: true })
+  discount_flat: number;
+
+  @Column({ nullable: true })
+  discount_percent: number;
 
   @Column()
   margin_stock: number;
