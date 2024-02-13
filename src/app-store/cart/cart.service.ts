@@ -120,7 +120,7 @@ export class CartService {
           'ELSE JSON_OBJECT(' +
           ' "id", flash_sale_sub.id,' +
           ' "price", flash_sale_sub.price,' +
-          ' "discount", flash_sale_sub.discount,' +
+          // ' "discount", flash_sale_sub.discount,' +
           ' "discount_price", flash_sale_sub.discount_price,' +
           ' "margin_stock", flash_sale_sub.margin_stock,' +
           ' "start", flash_sale_sub.start,' +
