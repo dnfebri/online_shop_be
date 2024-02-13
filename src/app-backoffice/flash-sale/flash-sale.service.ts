@@ -68,7 +68,7 @@ export class FlashSaleService {
           'flash_sale.start',
           'flash_sale.end',
           'flash_sale.price',
-          'flash_sale.discount',
+          // 'flash_sale.discount',
           'flash_sale.margin_stock',
           'flash_sale.discount_price',
           'product.id',
