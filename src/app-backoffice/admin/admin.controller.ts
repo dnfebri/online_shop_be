@@ -11,7 +11,6 @@ import {
   Post,
   Put,
   Query,
-  Request,
   SerializeOptions,
   UseGuards,
 } from '@nestjs/common';
@@ -24,8 +23,8 @@ import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { CreateAdminDto } from './dto/create-admin.dto';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
-import { AdminLogService } from '../admin-log/admin-log.service';
 import { ChangePasswordDTO } from './dto/change-password.dto';
+import { SessionAdmin } from 'src/shared/decorators/admin.decorator';
 
 @ApiTags('Admin')
 @ApiBearerAuth()
@@ -35,10 +34,7 @@ import { ChangePasswordDTO } from './dto/change-password.dto';
   version: '1',
 })
 export class AdminController {
-  constructor(
-    private adminService: AdminService,
-    private adminLogService: AdminLogService,
-  ) {}
+  constructor(private adminService: AdminService) {}
 
   @SerializeOptions({
     groups: ['admin'],
@@ -100,18 +96,9 @@ export class AdminController {
   @HttpCode(HttpStatus.CREATED)
   async create(
     @Body() createAdminDto: CreateAdminDto,
-    @Request() req: any,
+    @SessionAdmin() admin: Admin,
   ): Promise<Admin> {
-    const res = await this.adminService.create(createAdminDto);
-    if (res) {
-      await this.adminLogService.createLog({
-        name: req.user.name,
-        role: req.user.role.name,
-        action_type: 'create',
-        action: `create -> admin -> ${createAdminDto.name}`,
-      });
-    }
-    return res;
+    return await this.adminService.create(createAdminDto, admin);
   }
 
   @SerializeOptions({
@@ -122,41 +109,17 @@ export class AdminController {
   async update(
     @Param('id') id: string,
     @Body() updateAdminDto: UpdateAdminDto,
-    @Request() req: any,
+    @SessionAdmin() session: Admin,
   ): Promise<Admin> {
-    const admin = await this.adminService.findOne({ id });
-    const res = await this.adminService.update(id, updateAdminDto);
-    if (res) {
-      if (!updateAdminDto.password)
-        await this.adminLogService.createLog({
-          name: req.user.name,
-          role: req.user.role.name,
-          action_type: 'update',
-          action: `update -> admin -> ${admin.name}`,
-          old: { name: admin.name, email: admin.email, role_id: admin.role.id },
-          new: { ...updateAdminDto },
-        });
-      else
-        await this.adminLogService.createLog({
-          name: req.user.name,
-          role: req.user.role.name,
-          action_type: 'update',
-          action: `update -> admin -> password -> ${admin.name}`,
-        });
-    }
-    return res;
+    return await this.adminService.update(id, updateAdminDto, session);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async delete(@Param('id') id: string, @Request() req: any): Promise<void> {
-    const admin = await this.findBy(id);
-    await this.adminLogService.createLog({
-      name: req.user.name,
-      role: req.user.role.name,
-      action_type: 'delete',
-      action: `delete -> admin -> ${admin?.name}`,
-    });
-    return await this.adminService.delete(id);
+  async delete(
+    @Param('id') id: string,
+    @SessionAdmin() session: Admin,
+  ): Promise<void> {
+    return await this.adminService.delete(id, session);
   }
 }

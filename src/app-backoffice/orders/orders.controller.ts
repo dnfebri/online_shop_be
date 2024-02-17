@@ -23,6 +23,8 @@ import { OrderStatus } from 'src/enums';
 import { AdminLogService } from '../admin-log/admin-log.service';
 import { PaginationResultType } from 'src/shared/types/pagination-result.type';
 import { customPagination } from 'src/shared/utils/pagination';
+import { SessionAdmin } from 'src/shared/decorators/admin.decorator';
+import { Admin } from 'src/entities/admin.entity';
 
 @ApiTags('Orders')
 @ApiBearerAuth()
@@ -107,18 +109,9 @@ export class OrdersController {
   async updateStatus(
     @Body('status') status: OrderStatus,
     @Param('id') id: number,
-    @Request() req: any,
+    @SessionAdmin() admin: Admin,
   ): Promise<Order> {
-    const order = this.ordersService.findOne({ id });
-    await this.adminLogService.createLog({
-      name: req.user.name,
-      role: req.user.role.name,
-      action_type: 'update',
-      action: `update -> status -> order -> ${(await order).invoice}`,
-      new: { status: status },
-      old: { status: (await order).status },
-    });
-    return await this.ordersService.updateStatus(id, status);
+    return await this.ordersService.updateStatus(id, status, admin);
   }
 
   @HttpCode(HttpStatus.OK)

@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Repository } from 'typeorm';
+import { DataSource, IsNull, Repository } from 'typeorm';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { CreateProductDto } from './dto/create-product.dto';
@@ -19,6 +19,12 @@ import { SubSubCategoryService } from '../sub-sub-category/sub-sub-category.serv
 import { UpdateProductStatusDto } from './dto/update-product-status.dto';
 import { UpdateRewardByCategoryDto } from '../brand/dto/update-reward.dto';
 import { UpdateProductStockDto } from './dto/update-product-stock.dto';
+import { Admin } from 'src/entities/admin.entity';
+import { AdminActivity } from 'src/entities/admin-activity.entity';
+import { updateLog } from 'src/shared/utils/log-action.helper';
+import { ModuleName } from 'src/enums/module-name.enum';
+import { Brand } from 'src/entities/brand.entity';
+import { ACTION_TYPE } from 'src/enums/log.enum';
 
 @Injectable()
 export class ProductService {
@@ -29,6 +35,7 @@ export class ProductService {
     private categoryService: CategoriesService,
     private subCategoryService: SubCategoryService,
     private subSubCategoryService: SubSubCategoryService,
+    private readonly datasource: DataSource,
   ) {}
 
   async getAllActiveProduct(): Promise<Product[]> {
@@ -147,22 +154,38 @@ export class ProductService {
   async updateRewardByBrand(
     brand_id: number,
     payload: UpdateRewardByCategoryDto,
+    admin: Admin,
   ) {
-    // const rewardArray: string[] = String(payload).split(',');
-
-    // const rewardFloatArray: number[] = rewardArray.map((value: string) =>
-    //   parseFloat(value),
-    // );
     const reward: { [key: string]: number } = {};
 
     payload.reward.map((data, i) => {
       Object.assign(reward, { [`lvl${i + 1}`]: data });
     });
-
-    const query = `update product set reward = '${JSON.stringify(
-      reward,
-    )}' where brand_id = ${brand_id}`;
-    return await this.productRepository.query(query);
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    const brand = await queryRunner.manager.findOneOrFail(Brand, {
+      where: { id: brand_id },
+      lock: { mode: 'pessimistic_write' },
+    });
+    try {
+      const query = `update product set reward = '${JSON.stringify(
+        reward,
+      )}' where brand_id = ${brand_id}`;
+      await queryRunner.manager.query(query);
+      await queryRunner.manager.insert(AdminActivity, {
+        action: updateLog(ModuleName.PRODUCT + ' reward', brand.name),
+        action_type: ACTION_TYPE.UPDATE,
+        admin,
+      });
+      await queryRunner.commitTransaction();
+      return brand;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
+    }
   }
 
   async update(payload: UpdateProductDto, id: number): Promise<Product> {

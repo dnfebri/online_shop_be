@@ -1,38 +1,36 @@
-import {
-  BadRequestException,
-  Injectable,
-  InternalServerErrorException,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, MoreThan, Repository } from 'typeorm';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
-import { FileService } from 'src/core/file/file.service';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { CoinSettings } from 'src/entities/coin-settings.entity';
-// import { CoinRewards } from 'src/entities/coin-rewards.entity';
-import { CoinRewardCategoryService } from '../coin-reward-category/coin-reward-category.service';
-// import { CoinRewardCategory } from 'src/entities/coin-reward-category.entity';
 import { CreateCoinSettingsDto } from './dto/create-coin-settings.dto';
 import { UpdateCoinSettingsDto } from './dto/update-coin-settings.dto';
 import { CoinEventType } from 'src/enums/coin.enum';
 import { UpdateCalculationStatusCoinSettingDto } from './dto/update-calculation-status.dto';
+import {
+  createLog,
+  deleteLog,
+  updateLog,
+} from 'src/shared/utils/log-action.helper';
+import { ModuleName } from 'src/enums/module-name.enum';
+import { ACTION_TYPE } from 'src/enums/log.enum';
+import { AdminActivity } from 'src/entities/admin-activity.entity';
+import { Admin } from 'src/entities/admin.entity';
+import { getDeepDiff } from 'src/shared/utils/deep-diff.helper';
 
 @Injectable()
 export class CoinSettingsService {
   constructor(
     @InjectRepository(CoinSettings)
     private coinSettingsRepository: Repository<CoinSettings>,
-    private readonly coinRewardCategoryService: CoinRewardCategoryService,
     private datasource: DataSource,
-    private readonly fileService: FileService,
   ) {}
 
   async findCurent(): Promise<NullableType<CoinSettings>> {
     const curentCoinSetting = await this.coinSettingsRepository.findOne({
       where: { expired_at: MoreThan(new Date()) },
-      // relations: { coin_rewards: true, coin_event: true },
     });
     return curentCoinSetting;
   }
@@ -50,24 +48,113 @@ export class CoinSettingsService {
   async updateCalculationStatus(
     coin_setting_id: number,
     payload: UpdateCalculationStatusCoinSettingDto,
+    admin: Admin,
   ) {
-    const coinSetting = await this.findOne({ id: coin_setting_id });
-    if (!coinSetting) throw new BadRequestException();
-    if (payload.calculation_type === CoinEventType.BUNDLING)
-      coinSetting.is_bundling_calculate = payload.status;
-    if (payload.calculation_type === CoinEventType.CHECKOUT)
-      coinSetting.is_checkout_calculate = payload.status;
-    return coinSetting.save();
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    const coinSetting = await queryRunner.manager.findOneOrFail(CoinSettings, {
+      where: { id: coin_setting_id },
+      lock: { mode: 'pessimistic_write' },
+    });
+
+    const meta = getDeepDiff(
+      {
+        is_bundling_calculate:
+          payload.calculation_type === CoinEventType.BUNDLING
+            ? payload.status
+            : coinSetting.is_bundling_calculate,
+        is_checkout_calculate:
+          payload.calculation_type === CoinEventType.CHECKOUT
+            ? payload.status
+            : coinSetting.is_checkout_calculate,
+      },
+      {
+        is_bundling_calculate: coinSetting.is_bundling_calculate,
+        is_checkout_calculate: coinSetting.is_checkout_calculate,
+      },
+    );
+
+    if (Object.values(meta).length <= 0) {
+      await queryRunner.rollbackTransaction();
+      return coinSetting;
+    }
+    try {
+      await queryRunner.manager.update(
+        CoinSettings,
+        { id: coinSetting },
+        {
+          is_bundling_calculate:
+            payload.calculation_type === CoinEventType.BUNDLING
+              ? payload.status
+              : coinSetting.is_bundling_calculate,
+          is_checkout_calculate:
+            payload.calculation_type === CoinEventType.CHECKOUT
+              ? payload.status
+              : coinSetting.is_checkout_calculate,
+        },
+      );
+
+      await queryRunner.manager.insert(AdminActivity, {
+        action: updateLog(ModuleName.COIN_SETTING, payload.calculation_type),
+        action_type: ACTION_TYPE.UPDATE,
+        meta,
+        admin,
+      });
+
+      await queryRunner.commitTransaction();
+      return coinSetting;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
+    }
   }
 
-  async updateStatus(id: number, status: boolean): Promise<CoinSettings> {
-    const coinSetting = await this.findOne({ id: id });
-    if (!coinSetting) throw new BadRequestException();
-    coinSetting.is_active = status;
-    return coinSetting.save();
+  async updateStatus(
+    id: number,
+    status: boolean,
+    admin: Admin,
+  ): Promise<CoinSettings> {
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    const coinSetting = await queryRunner.manager.findOneOrFail(CoinSettings, {
+      where: { id: id },
+    });
+    try {
+      await queryRunner.manager.update(
+        CoinSettings,
+        { id: id },
+        {
+          is_active: status,
+        },
+      );
+
+      await queryRunner.manager.insert(AdminActivity, {
+        action: status
+          ? `activated`
+          : `disactivated` + `-> coin setting -> id=${coinSetting.id}`,
+        action_type: ACTION_TYPE.UPDATE,
+        admin,
+      });
+
+      await queryRunner.commitTransaction();
+      return coinSetting;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
+    }
   }
 
-  async create(payload: CreateCoinSettingsDto): Promise<CoinSettings> {
+  async create(
+    payload: CreateCoinSettingsDto,
+    admin: Admin,
+  ): Promise<CoinSettings> {
     const queryRunner = this.datasource.createQueryRunner();
 
     await queryRunner.connect();
@@ -84,66 +171,20 @@ export class CoinSettingsService {
         }),
       );
 
-      // if (coin_setting && payload.thumbnails && payload.banners) {
-      //   const thumbnailPath = await Promise.all(
-      //     payload.thumbnails.map(
-      //       async (file) => (await this.fileService.upload(file)).key,
-      //     ),
-      //   );
-
-      //   const bannerPath = await Promise.all(
-      //     payload.banners.map(
-      //       async (file) => (await this.fileService.upload(file)).key,
-      //     ),
-      //   );
-      //   if (typeof payload.reward != 'string') {
-      //     await Promise.all(
-      //       payload.reward.map(async (reward, key) => {
-      //         const coin_reward_category = await queryRunner.manager.findOne(
-      //           CoinRewardCategory,
-      //           {
-      //             where: { id: JSON.parse(reward).category_id },
-      //           },
-      //         );
-
-      //         if (!coin_reward_category) {
-      //           await queryRunner.rollbackTransaction();
-      //           throw new NotFoundException();
-      //         }
-      //         await queryRunner.manager.insert(CoinRewards, {
-      //           thumbnail: thumbnailPath[key],
-      //           banner: bannerPath[key],
-      //           coin_setting,
-      //           coin_reward_category,
-      //           item_remaining: JSON.parse(reward).item_remaining,
-      //           name: JSON.parse(reward).name,
-      //           minimum_coin: JSON.parse(reward).minimum_coin,
-      //           description: JSON.parse(reward).description,
-      //         });
-      //       }),
-      //     );
-      //   } else
-      //     await queryRunner.manager.insert(CoinRewards, {
-      //       thumbnail: thumbnailPath[0],
-      //       banner: bannerPath[0],
-      //       coin_setting,
-      //       coin_reward_category: {
-      //         id: JSON.parse(payload.reward).category_id,
-      //       },
-      //       item_remaining: JSON.parse(payload.reward).item_remaining,
-      //       name: JSON.parse(payload.reward).name,
-      //       minimum_coin: JSON.parse(payload.reward).minimum_coin,
-      //       description: JSON.parse(payload.reward).description,
-      //     });
-      // }
+      await queryRunner.manager.insert(AdminActivity, {
+        action: createLog(ModuleName.COIN_SETTING, `id=${coin_setting.id}`),
+        action_type: ACTION_TYPE.CREATE,
+        admin,
+      });
 
       await queryRunner.commitTransaction();
-      await queryRunner.release();
 
       return coin_setting;
     } catch (error) {
       await queryRunner.rollbackTransaction();
       throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
     }
   }
 
@@ -159,50 +200,66 @@ export class CoinSettingsService {
   async update(
     id: number,
     payload: UpdateCoinSettingsDto,
+    admin: Admin,
   ): Promise<CoinSettings> {
-    const pointLeaderboard = await this.findOne({ id: id });
-    if (!pointLeaderboard) throw new NotFoundException();
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    const coinSetting = await queryRunner.manager.findOneOrFail(CoinSettings, {
+      where: { id: id },
+      lock: { mode: 'pessimistic_write' },
+    });
 
-    Object.assign(pointLeaderboard, payload);
-    return pointLeaderboard.save();
+    const meta = getDeepDiff(
+      { term_and_condition: payload.term_and_condition },
+      { term_and_condition: coinSetting.term_and_condition },
+    );
+    try {
+      await queryRunner.manager.update(
+        CoinSettings,
+        { id: coinSetting.id },
+        {
+          term_and_condition: payload.term_and_condition,
+        },
+      );
+
+      await queryRunner.manager.insert(AdminActivity, {
+        action: updateLog(ModuleName.COIN_SETTING, `id=${coinSetting.id}`),
+        action_type: ACTION_TYPE.UPDATE,
+        meta,
+        admin,
+      });
+      await queryRunner.commitTransaction();
+      return coinSetting;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
+    }
   }
 
-  // async updateReward(
-  //   id: number,
-  //   payload: UpdateRewardPointLeaderboardDTO,
-  // ): Promise<CoinSettings> {
-  //   const pointLeaderboard = await this.findOne({ id: id });
-  //   if (!pointLeaderboard) throw new NotFoundException();
-  //   pointLeaderboard.reward[payload.index] = {
-  //     ...payload,
-  //     img: !payload.file
-  //       ? pointLeaderboard.reward[payload.index].img
-  //       : (await this.fileService.upload(payload.file)).key,
-  //   };
-  //   try {
-  //     return pointLeaderboard.save();
-  //   } catch (error) {
-  //     throw new InternalServerErrorException();
-  //   }
-  // }
+  async deleteLeaderboard(id: number, admin: Admin): Promise<void> {
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
 
-  // async deleteReward(id: number, rewardNo: string): Promise<CoinSettings> {
-  //   const pointLeaderboard = await this.findOne({ id: id });
-  //   if (!pointLeaderboard) throw new NotFoundException();
-  //   if (pointLeaderboard.reward.length <= 1)
-  //     throw new ErrorException({ reward: 'Need minimum 1 reward' });
-  //   try {
-  //     const newReward = pointLeaderboard.reward.filter(
-  //       (reward) => reward.no !== rewardNo,
-  //     );
-  //     pointLeaderboard.reward = newReward;
-  //     return await pointLeaderboard.save();
-  //   } catch (error) {
-  //     throw new InternalServerErrorException();
-  //   }
-  // }
-
-  async deleteLeaderboard(id: number): Promise<void> {
-    await this.coinSettingsRepository.delete(id);
+    const coinSetting = await queryRunner.manager.findOneOrFail(CoinSettings, {
+      where: { id: id },
+    });
+    try {
+      await queryRunner.manager.delete(CoinSettings, { id: coinSetting.id });
+      await queryRunner.manager.insert(AdminActivity, {
+        action: deleteLog(ModuleName.COIN_SETTING, `id=${coinSetting.id}`),
+        action_type: ACTION_TYPE.DELETE,
+        admin,
+      });
+      await queryRunner.commitTransaction();
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
+    }
   }
 }

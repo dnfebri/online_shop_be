@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -17,6 +18,8 @@ import { UpdateRewardByCategoryDto } from './dto/update-reward.dto';
 import { CreateBrandDto } from './dto/create-brand.dto';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { UpdateBrandDto } from './dto/update-brand.dto';
+import { SessionAdmin } from 'src/shared/decorators/admin.decorator';
+import { Admin } from 'src/entities/admin.entity';
 
 @ApiBearerAuth()
 @UseGuards(AuthAdminGuard)
@@ -29,8 +32,11 @@ export class BrandController {
   constructor(private brandService: BrandService) {}
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  async createBrand(@Body() payload: CreateBrandDto): Promise<Brand> {
-    return await this.brandService.create(payload);
+  async createBrand(
+    @Body() payload: CreateBrandDto,
+    @SessionAdmin() session: Admin,
+  ): Promise<Brand> {
+    return await this.brandService.create(payload, session);
   }
 
   @Get()
@@ -49,9 +55,10 @@ export class BrandController {
   @HttpCode(HttpStatus.OK)
   async updateBrand(
     @Param('id') id: number,
-    payload: UpdateBrandDto,
+    @SessionAdmin() session: Admin,
+    @Body() payload: UpdateBrandDto,
   ): Promise<Brand> {
-    return await this.brandService.update(id, payload);
+    return await this.brandService.update(id, payload, session);
   }
 
   @Get('/reward-brand/:brand_id')
@@ -65,21 +72,17 @@ export class BrandController {
   async updateRewardByCategory(
     @Param('brand_id') id: number,
     @Body() data: UpdateRewardByCategoryDto,
-    // @Request() req: any,
+    @SessionAdmin() admin: Admin,
   ) {
-    const res = await this.brandService.updateReward(id, data);
-    // if (res) {
-    //   await this.adminLogService.createLog({
-    //     name: req.user.name,
-    //     role: req.user.role.name,
-    //     action_type: 'update',
-    //     action: `update -> product reward by category -> ${id}`,
-    //     // new: { is_active: data.is_active },
-    //     // old: {
-    //     //   is_active: product.is_active,
-    //     // },
-    //   });
-    // }
-    return res;
+    return await this.brandService.updateReward(id, data, admin);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Delete(':id')
+  async deleteBrand(
+    @Param('id') id: number,
+    @SessionAdmin() admin: Admin,
+  ): Promise<void> {
+    await this.brandService.deleteBrand(id, admin);
   }
 }

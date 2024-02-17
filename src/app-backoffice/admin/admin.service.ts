@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { Admin } from '../../entities/admin.entity';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
@@ -19,12 +19,24 @@ import { compare } from 'bcrypt';
 import { ChangePasswordDTO } from './dto/change-password.dto';
 import { UserService } from '../user/user.service';
 import { User } from 'src/entities/user.entity';
+import {
+  createLog,
+  deleteLog,
+  updateLog,
+  updatePasswordLog,
+} from 'src/shared/utils/log-action.helper';
+import { ModuleName } from 'src/enums/module-name.enum';
+import { ACTION_TYPE } from 'src/enums/log.enum';
+import { AdminActivity } from 'src/entities/admin-activity.entity';
+import { make } from 'src/shared/utils/hash';
+import { getDeepDiff } from 'src/shared/utils/deep-diff.helper';
 
 @Injectable()
 export class AdminService {
   constructor(
     @InjectRepository(Admin)
     private adminsRepository: Repository<Admin>,
+    private datasource: DataSource,
     private userService: UserService,
     private roleService: RoleService,
   ) {}
@@ -60,6 +72,7 @@ export class AdminService {
       },
       where: condition,
     });
+
     if (!admin) {
       throw new NotFoundException('Cant find admin');
     }
@@ -80,17 +93,40 @@ export class AdminService {
     }
   }
 
-  async create(data: CreateAdminDto): Promise<Admin> {
+  async create(data: CreateAdminDto, admin: Admin): Promise<Admin> {
     const role = await this.roleService.findOne({ id: data.role_id });
-    return await this.adminsRepository.save(
-      this.adminsRepository.create({
-        ...data,
-        role,
-      }),
-    );
+    if (!role) throw new BadRequestException();
+    const queryRunner = this.datasource.createQueryRunner();
+
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    try {
+      const res = await queryRunner.manager.save(
+        queryRunner.manager.create(Admin, {
+          ...data,
+          role,
+        }),
+      );
+      await queryRunner.manager.insert(AdminActivity, {
+        action: createLog(ModuleName.ADMIN, res.name),
+        action_type: ACTION_TYPE.CREATE,
+        admin,
+      });
+      await queryRunner.commitTransaction();
+      return res;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
+    }
   }
 
-  async update(id: string, payload: UpdateAdminDto): Promise<Admin> {
+  async update(
+    id: string,
+    payload: UpdateAdminDto,
+    session: Admin,
+  ): Promise<Admin> {
     const currentUser = await this.findOne({
       id,
     });
@@ -106,7 +142,7 @@ export class AdminService {
 
     if (payload.password)
       if (payload.curent_password) {
-        const isValidCurrentPassword = compare(
+        const isValidCurrentPassword = await compare(
           payload.curent_password,
           currentUser.password,
         );
@@ -161,16 +197,89 @@ export class AdminService {
       }
     }
 
-    return await this.adminsRepository.save(
-      this.adminsRepository.create({ id, ...payload }),
+    const queryRunner = this.datasource.createQueryRunner();
+
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    const admin = await queryRunner.manager.findOneOrFail(Admin, {
+      where: { id: id },
+      lock: { mode: 'pessimistic_write' },
+      relations: { role: true },
+    });
+
+    const deepDeef = getDeepDiff(
+      {
+        email: payload.email,
+        name: payload.name,
+        role_id: payload.role_id,
+      },
+      { email: admin.email, name: admin.name, role_id: admin.role.id },
     );
+    if (Object.values(deepDeef).length <= 0) {
+      await queryRunner.rollbackTransaction();
+      return admin;
+    }
+
+    try {
+      if (!payload.password) {
+        await queryRunner.manager.insert(AdminActivity, {
+          action: updateLog(ModuleName.ADMIN, admin.name),
+          action_type: ACTION_TYPE.UPDATE,
+          admin: session,
+          meta: deepDeef,
+        });
+      } else {
+        await queryRunner.manager.insert(AdminActivity, {
+          action: updatePasswordLog(ModuleName.ADMIN, admin.name),
+          action_type: ACTION_TYPE.UPDATE,
+          admin: session,
+        });
+      }
+      const role_id = payload.role_id;
+
+      delete payload.curent_password;
+      delete payload.role_id;
+      await queryRunner.manager.update(
+        Admin,
+        { id: admin.id },
+        payload.password
+          ? { password: make(payload.password) }
+          : { ...payload, role: { id: role_id } },
+      );
+      await queryRunner.commitTransaction();
+      return admin;
+    } catch (error) {
+      console.log(error);
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
+    }
   }
 
-  async delete(id: string): Promise<void> {
+  async delete(id: string, session: Admin): Promise<void> {
+    const queryRunner = this.datasource.createQueryRunner();
+
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    const admin = await queryRunner.manager.findOneOrFail(Admin, {
+      where: { id: id },
+      lock: { mode: 'pessimistic_write' },
+    });
     try {
-      await this.adminsRepository.delete(id);
+      await queryRunner.manager.delete(Admin, { id: id });
+      await queryRunner.manager.insert(AdminActivity, {
+        action: deleteLog(ModuleName.ADMIN, admin.name),
+        action_type: ACTION_TYPE.DELETE,
+        admin: session,
+      });
+      await queryRunner.commitTransaction();
     } catch (error) {
+      await queryRunner.rollbackTransaction();
       throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
     }
   }
 }

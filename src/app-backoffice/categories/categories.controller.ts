@@ -11,7 +11,6 @@ import {
   Post,
   Put,
   Query,
-  Request,
   SerializeOptions,
   UseGuards,
 } from '@nestjs/common';
@@ -25,6 +24,8 @@ import { NullableType } from 'src/shared/types/nullable.type';
 import { Category } from 'src/entities/category.entity';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { AdminLogService } from '../admin-log/admin-log.service';
+import { SessionAdmin } from 'src/shared/decorators/admin.decorator';
+import { Admin } from 'src/entities/admin.entity';
 
 @ApiBearerAuth()
 @ApiTags('Categories')
@@ -46,15 +47,9 @@ export class CategoriesController {
   @Post()
   async create(
     @Body() createCategoryDto: CreateCategoryDto,
-    @Request() req: any,
+    @SessionAdmin() admin: Admin,
   ) {
-    await this.adminLogService.createLog({
-      name: req.user.name,
-      role: req.user.role.name,
-      action_type: 'create',
-      action: `create -> category -> ${createCategoryDto.name}`,
-    });
-    return await this.categoryService.create(createCategoryDto);
+    return await this.categoryService.create(createCategoryDto, admin);
   }
 
   @SerializeOptions({
@@ -127,20 +122,9 @@ export class CategoriesController {
   async update(
     @Body() updateCategoryDto: UpdateCategoryDto,
     @Param('id') id: number,
-    @Request() req: any,
+    @SessionAdmin() session: Admin,
   ): Promise<Category> {
-    const category = this.categoryService.findOne({ id });
-    await this.adminLogService.createLog({
-      name: req.user.name,
-      role: req.user.role.name,
-      action_type: 'update',
-      action: `update -> category -> ${(await category).name}`,
-      old: {
-        name: (await category).name,
-      },
-      new: updateCategoryDto,
-    });
-    return await this.categoryService.update(id, updateCategoryDto);
+    return await this.categoryService.update(id, updateCategoryDto, session);
   }
 
   @SerializeOptions({
@@ -148,15 +132,10 @@ export class CategoriesController {
   })
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async remove(@Param('id') id: string, @Request() req: any): Promise<void> {
-    const newid = Number(id);
-    const category = this.categoryService.findOne({ id: newid });
-    await this.adminLogService.createLog({
-      name: req.user.name,
-      role: req.user.role.name,
-      action_type: 'delete',
-      action: `delete -> category -> ${(await category).name}`,
-    });
-    return await this.categoryService.softDelete(id);
+  async remove(
+    @Param('id') id: string,
+    @SessionAdmin() admin: Admin,
+  ): Promise<void> {
+    return await this.categoryService.softDelete(id, admin);
   }
 }

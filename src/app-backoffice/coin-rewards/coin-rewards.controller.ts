@@ -24,6 +24,8 @@ import { NullableType } from 'src/shared/types/nullable.type';
 import { PaginationResultType } from 'src/shared/types/pagination-result.type';
 import { customPagination } from 'src/shared/utils/pagination';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
+import { SessionAdmin } from 'src/shared/decorators/admin.decorator';
+import { Admin } from 'src/entities/admin.entity';
 
 @ApiBearerAuth()
 @ApiTags('Coin Rewards')
@@ -51,10 +53,11 @@ export class CoinRewardsController {
       thumbnails: Express.Multer.File[];
       banners: Express.Multer.File[];
     },
+    @SessionAdmin() admin: Admin,
   ): Promise<CoinRewards> {
     payload.thumbnails = files.thumbnails[0];
     payload.banners = files.banners[0];
-    return await this.coinRewardService.create(payload);
+    return await this.coinRewardService.create(payload, admin);
   }
 
   @Get()
@@ -103,6 +106,7 @@ export class CoinRewardsController {
       thumbnails: Express.Multer.File[];
       banners: Express.Multer.File[];
     },
+    @SessionAdmin() admin: Admin,
   ): Promise<CoinRewards> {
     if (files.banners) {
       payload.banners = files.banners[0];
@@ -110,12 +114,15 @@ export class CoinRewardsController {
     if (files.thumbnails) {
       payload.thumbnails = files.thumbnails[0];
     }
-    return await this.coinRewardService.update(id, payload);
+    return await this.coinRewardService.update(id, payload, admin);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async delete(@Param('id') id: number): Promise<void> {
-    await this.coinRewardService.delete(id);
+  async delete(
+    @Param('id') id: number,
+    @SessionAdmin() admin: Admin,
+  ): Promise<void> {
+    await this.coinRewardService.delete(id, admin);
   }
 }

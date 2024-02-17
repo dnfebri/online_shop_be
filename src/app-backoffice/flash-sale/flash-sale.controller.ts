@@ -26,6 +26,8 @@ import { AdminLogService } from '../admin-log/admin-log.service';
 import { ProductService } from '../product/products.service';
 import { PaginationResultType } from 'src/shared/types/pagination-result.type';
 import { customPagination } from 'src/shared/utils/pagination';
+import { SessionAdmin } from 'src/shared/decorators/admin.decorator';
+import { Admin } from 'src/entities/admin.entity';
 
 @ApiTags('Flash Sale')
 @ApiBearerAuth()
@@ -44,19 +46,9 @@ export class FlashSaleController {
   @HttpCode(HttpStatus.CREATED)
   async create(
     @Body() data: CreateFlashSaleDTO,
-    @Request() req: any,
+    @SessionAdmin() admin: Admin,
   ): Promise<FlashSale> {
-    const res = await this.flashSaleService.create(data);
-    const product = await this.productService.findOne({ id: data.product_id });
-    if (res) {
-      await this.adminLogService.createLog({
-        name: req.user.name,
-        role: req.user.role.name,
-        action_type: 'create',
-        action: `create -> flash_sale -> ${product.name}`,
-      });
-    }
-    return res;
+    return await this.flashSaleService.create(data, admin);
   }
 
   @Get()
@@ -100,48 +92,18 @@ export class FlashSaleController {
   async update(
     @Param('id') id: number,
     @Body() payload: UpdateFlashSaleDTO,
-    @Request() req: any,
+    @SessionAdmin() admin: Admin,
   ): Promise<FlashSale> {
-    const res = await this.flashSaleService.update(id, payload);
-    const product = await this.productService.findOne({
-      id: payload.product_id,
-    });
-    const flash_sale = await this.flashSaleService.findOne({ id: id });
-    if (res) {
-      await this.adminLogService.createLog({
-        name: req.user.name,
-        role: req.user.role.name,
-        action_type: 'update',
-        action: `update -> flash_sale -> ${product.name}`,
-        old: {
-          start: flash_sale.start,
-          end: flash_sale.end,
-          price: flash_sale.price,
-          discount_flat: flash_sale.discount_flat,
-          discount_percent: flash_sale.discount_percent,
-          margin_stock: flash_sale.margin_stock,
-          discount_price: flash_sale.discount_price,
-          product_id: flash_sale.product.id,
-        },
-        new: { ...payload },
-      });
-    }
-    return res;
+    return await this.flashSaleService.update(id, payload, admin);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async delete(@Param('id') id: number, @Request() req: any): Promise<void> {
-    const flash_sale = await this.flashSaleService.findOne({ id: id });
-    const product = await this.productService.findOne({
-      id: flash_sale.product.id,
-    });
-    await this.adminLogService.createLog({
-      name: req.user.name,
-      role: req.user.role.name,
-      action_type: 'delete',
-      action: `delete -> flash_sale -> ${product.name}`,
-    });
-    return await this.flashSaleService.delete(id);
+  async delete(
+    @Param('id') id: number,
+    @Request() req: any,
+    @SessionAdmin() admin: Admin,
+  ): Promise<void> {
+    return await this.flashSaleService.delete(id, admin);
   }
 }

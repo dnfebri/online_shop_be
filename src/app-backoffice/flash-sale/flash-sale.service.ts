@@ -8,12 +8,22 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { FlashSale } from 'src/entities/flash-sale.entity';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { CreateFlashSaleDTO } from './create-flash-sale.dto';
 import { ProductService } from '../product/products.service';
 import { UpdateFlashSaleDTO } from './update-flash-sale.dto';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { ErrorException } from 'src/shared/exceptions/error.exception';
+import {
+  createLog,
+  deleteLog,
+  updateLog,
+} from 'src/shared/utils/log-action.helper';
+import { ModuleName } from 'src/enums/module-name.enum';
+import { ACTION_TYPE } from 'src/enums/log.enum';
+import { Admin } from 'src/entities/admin.entity';
+import { AdminActivity } from 'src/entities/admin-activity.entity';
+import { getDeepDiff } from 'src/shared/utils/deep-diff.helper';
 
 @Injectable()
 export class FlashSaleService {
@@ -21,6 +31,7 @@ export class FlashSaleService {
     @InjectRepository(FlashSale)
     private flashSaleRepository: Repository<FlashSale>,
     private productService: ProductService,
+    private readonly datasource: DataSource,
   ) {}
 
   async findManyWithPagination(
@@ -87,30 +98,57 @@ export class FlashSaleService {
     }
   }
 
-  async create(data: CreateFlashSaleDTO): Promise<FlashSale> {
+  async create(data: CreateFlashSaleDTO, admin: Admin): Promise<FlashSale> {
     const product = await this.productService.findOne({
       id: data.product_id,
     });
+    if (!product) throw new BadRequestException();
     if (product.stock < data.margin_stock) {
       throw new ErrorException({
         stock: 'Insufficient product stock',
       });
     }
-    return await this.flashSaleRepository.save(
-      this.flashSaleRepository.create({
-        ...data,
-        product,
-      }),
-    );
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    try {
+      const res = await queryRunner.manager.save(
+        queryRunner.manager.create(FlashSale, {
+          start: data.start,
+          end: data.end,
+          price: data.price,
+          discount_price: data.discount_price,
+          discount_flat: data.discount_flat,
+          discount_percent: data.discount_percent,
+          margin_stock: data.margin_stock,
+          product,
+        }),
+      );
+      await queryRunner.manager.insert(AdminActivity, {
+        action: createLog(ModuleName.FLASH_SALE, res.product.name),
+        action_type: ACTION_TYPE.CREATE,
+        admin,
+      });
+      await queryRunner.commitTransaction();
+      return res;
+    } catch (error) {
+      console.log(error);
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
+    }
   }
 
-  async update(id: number, payload: UpdateFlashSaleDTO): Promise<FlashSale> {
-    const flashSale = await this.findOne({
-      id,
-    });
+  async update(
+    id: number,
+    payload: UpdateFlashSaleDTO,
+    admin: Admin,
+  ): Promise<FlashSale> {
     const product = await this.productService.findOne({
       id: payload.product_id,
     });
+
     if (!product) {
       throw new BadRequestException();
     }
@@ -121,20 +159,107 @@ export class FlashSaleService {
       });
     }
 
-    // empty the flashsale discount and then assign an updated one
-    flashSale.discount_flat = 0;
-    flashSale.discount_percent = 0;
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    const flashSale = await queryRunner.manager.findOneOrFail(FlashSale, {
+      where: { id: id },
+      relations: { product: true },
+      lock: { mode: 'pessimistic_write' },
+    });
 
-    Object.assign(flashSale, payload);
+    const meta = getDeepDiff(
+      {
+        start: payload.start,
+        end: payload.end,
+        price: payload.price,
+        discount_flat: payload.discount_flat,
+        discount_percent: payload.discount_percent,
+        margin_stock: payload.margin_stock,
+        product_id: payload.product_id,
+      },
+      {
+        start: flashSale.start,
+        end: flashSale.end,
+        price: flashSale.price,
+        discount_flat: flashSale.discount_flat,
+        discount_percent: flashSale.discount_percent,
+        margin_stock: flashSale.margin_stock,
+        product_id: flashSale.product.id,
+      },
+    );
 
-    return await flashSale.save();
+    if (Object.values(meta).length <= 0) {
+      await queryRunner.rollbackTransaction();
+      return flashSale;
+    }
+    try {
+      await queryRunner.manager.update(
+        FlashSale,
+        { id: flashSale.id },
+        {
+          start: payload.start,
+          end: payload.end,
+          price: payload.price,
+          discount_flat: payload.discount_flat,
+          discount_percent: payload.discount_percent,
+          margin_stock: payload.margin_stock,
+          product,
+        },
+      );
+
+      await queryRunner.manager.insert(AdminActivity, {
+        action: updateLog(ModuleName.FLASH_SALE, flashSale.product.name),
+        action_type: ACTION_TYPE.UPDATE,
+        meta,
+        admin,
+      });
+      await queryRunner.commitTransaction();
+      return flashSale;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
+    }
+
+    // if (product.stock < payload.margin_stock) {
+    //   throw new ErrorException({
+    //     stock: 'Insufficient product stock',
+    //   });
+    // }
+
+    // // empty the flashsale discount and then assign an updated one
+    // flashSale.discount_flat = 0;
+    // flashSale.discount_percent = 0;
+
+    // Object.assign(flashSale, payload);
+
+    // return await flashSale.save();
   }
 
-  async delete(id: number): Promise<void> {
+  async delete(id: number, admin: Admin): Promise<void> {
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    const flashSale = await queryRunner.manager.findOneOrFail(FlashSale, {
+      where: { id: id },
+      relations: { product: true },
+    });
     try {
-      await this.flashSaleRepository.delete(id);
+      await queryRunner.manager.delete(FlashSale, { id: flashSale.id });
+      await queryRunner.manager.insert(AdminActivity, {
+        action: deleteLog(ModuleName.FLASH_SALE, flashSale.product.name),
+        action_type: ACTION_TYPE.DELETE,
+        admin,
+      });
+      await queryRunner.commitTransaction();
     } catch (error) {
+      await queryRunner.rollbackTransaction();
       throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
     }
   }
 }
