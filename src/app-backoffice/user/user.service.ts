@@ -8,7 +8,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { User } from 'src/entities/user.entity';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
-import { Between, Repository, SelectQueryBuilder } from 'typeorm';
+import { Between, DataSource, Repository, SelectQueryBuilder } from 'typeorm';
 import { MembershipStatus, OrderStatus, UserStatus } from 'src/enums';
 import { UserMembership } from 'src/entities/user-membership.entity';
 import { NewCustomer } from 'src/entities/new-customer.entity';
@@ -18,6 +18,12 @@ import { MembershipActivatedEvent } from 'src/auth/events';
 import { IShortOptions } from 'src/shared/types/short-options';
 import { UpdateUserDto } from './update-user.dto';
 import { Order } from 'src/entities/order.entity';
+import { updateLog } from 'src/shared/utils/log-action.helper';
+import { ModuleName } from 'src/enums/module-name.enum';
+import { ACTION_TYPE } from 'src/enums/log.enum';
+import { Admin } from 'src/entities/admin.entity';
+import { AdminActivity } from 'src/entities/admin-activity.entity';
+import { getDeepDiff } from 'src/shared/utils/deep-diff.helper';
 
 @Injectable()
 export class UserService {
@@ -31,6 +37,7 @@ export class UserService {
     private eventEmitter: EventEmitter2,
     @InjectRepository(Order)
     private orderRepository: Repository<Order>,
+    private datasource: DataSource,
   ) {}
 
   async findAllStatusActive(): Promise<User[]> {
@@ -1118,45 +1125,152 @@ export class UserService {
     });
   }
 
-  async updateUserDev(updateUserDto: UpdateUserDto, id: string): Promise<User> {
-    const user = await this.findOne({ id });
-    if (!user) throw new NotFoundException();
-    Object.assign(user, updateUserDto);
-    return await this.userRepository.save(user);
+  async updateUserDev(
+    updateUserDto: UpdateUserDto,
+    id: string,
+    admin: Admin,
+  ): Promise<User> {
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    const user = await queryRunner.manager.findOneOrFail(User, {
+      where: { id: id },
+      lock: { mode: 'pessimistic_write' },
+    });
+
+    const meta = getDeepDiff(
+      {
+        name: user.name,
+        phone: user.phone,
+        referral_code: user.referral_code,
+      },
+      {
+        name: updateUserDto.name,
+        phone: updateUserDto.phone,
+        referral_code: updateUserDto.referral_code,
+      },
+    );
+
+    if (Object.values(meta).length <= 0) {
+      await queryRunner.rollbackTransaction();
+      return user;
+    }
+    try {
+      Object.assign(user, updateUserDto);
+
+      const res = await queryRunner.manager.save(user);
+
+      await queryRunner.manager.insert(AdminActivity, {
+        action: updateLog(ModuleName.USER, user.name),
+        action_type: ACTION_TYPE.UPDATE,
+        meta,
+        admin,
+      });
+
+      await queryRunner.commitTransaction();
+      return res;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
+    }
   }
 
-  async updateStatus(status: UserStatus, id: string): Promise<User> {
-    const user = await this.findOne({ id });
+  async updateStatus(
+    status: UserStatus,
+    id: string,
+    admin: Admin,
+  ): Promise<User> {
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    const user = await queryRunner.manager.findOneOrFail(User, {
+      where: { id: id },
+      lock: { mode: 'pessimistic_write' },
+    });
 
-    Object.assign(user, { status });
+    const meta = getDeepDiff(
+      {
+        status: user.status,
+      },
+      {
+        status: status,
+      },
+    );
 
-    return await this.userRepository.save(user);
+    if (Object.values(meta).length <= 0) {
+      await queryRunner.rollbackTransaction();
+      return user;
+    }
+    try {
+      Object.assign(user, { status });
+      const res = await queryRunner.manager.save(user);
+      await queryRunner.manager.insert(AdminActivity, {
+        action: updateLog(ModuleName.USER + ' status', res.name),
+        action_type: ACTION_TYPE.UPDATE,
+        meta,
+        admin,
+      });
+      await queryRunner.commitTransaction();
+      return res;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
+    }
   }
 
   async updateMembership(
     status: MembershipStatus,
     note: string,
     id: string,
+    admin: Admin,
   ): Promise<UserMembership> {
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    const user = await queryRunner.manager.findOneOrFail(User, {
+      where: { id: id },
+      relations: { membership: true },
+      lock: { mode: 'pessimistic_write' },
+    });
+    const { membership } = user;
+    if (!membership) {
+      await queryRunner.rollbackTransaction();
+      throw new BadRequestException('invalid membership');
+    }
+
+    const meta = getDeepDiff({ status: membership.status }, { status });
+    if (Object.values(meta).length <= 0) {
+      await queryRunner.rollbackTransaction();
+      return membership;
+    }
+
     try {
-      const user = await this.findOne({ id });
-      const { membership } = user;
-
-      if (!membership) throw new BadRequestException('invalid membership');
-
       Object.assign(membership, { status, note });
-      const membershipActivated = await this.userMembershipRepository.save(
-        membership,
-      );
+      const res = await queryRunner.manager.save(membership);
+
+      await queryRunner.manager.insert(AdminActivity, {
+        action: updateLog(ModuleName.USER + 'membership status', res.user.name),
+        action_type: ACTION_TYPE.UPDATE,
+        meta,
+        admin,
+      });
+      await queryRunner.commitTransaction();
 
       this.eventEmitter.emit(
         MSGEVEN.MEMBERSHIP_ACTIVATED,
         new MembershipActivatedEvent(user),
       );
 
-      return membershipActivated;
+      return res;
     } catch (error) {
+      await queryRunner.rollbackTransaction();
       throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
     }
   }
 
@@ -1243,13 +1357,43 @@ export class UserService {
     return [data, count];
   }
 
-  async bookmarkLeader(id: string, isLeader: boolean): Promise<User> {
-    const user = await this.findOne({ id });
-    if (!user) throw new NotFoundException();
+  async bookmarkLeader(
+    id: string,
+    isLeader: boolean,
+    admin: Admin,
+  ): Promise<User> {
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    const user = await queryRunner.manager.findOneOrFail(User, {
+      where: { id: id },
+      lock: { mode: 'pessimistic_write' },
+    });
+    const meta = getDeepDiff(
+      { is_leader: user.is_leader },
+      { is_leader: isLeader },
+    );
 
-    user.is_leader = isLeader;
-
-    return await this.userRepository.save(user);
+    if (Object.values(meta).length <= 0) {
+      await queryRunner.rollbackTransaction();
+      return user;
+    }
+    try {
+      user.is_leader = isLeader;
+      const res = await queryRunner.manager.save(user);
+      await queryRunner.manager.insert(AdminActivity, {
+        action: isLeader ? 'bookmark' : 'unbookmark' + 'leader -> ' + user.name,
+        action_type: ACTION_TYPE.UPDATE,
+        admin,
+      });
+      await queryRunner.commitTransaction();
+      return res;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
+    }
   }
 
   private async sumOmsetOfUser(id: string) {

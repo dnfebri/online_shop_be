@@ -167,25 +167,29 @@ export class FlashSaleService {
       relations: { product: true },
       lock: { mode: 'pessimistic_write' },
     });
+    console.log(
+      flashSale.start.toISOString(),
+      new Date(payload.start).toISOString(),
+    );
 
     const meta = getDeepDiff(
       {
-        start: payload.start,
-        end: payload.end,
-        price: payload.price,
-        discount_flat: payload.discount_flat,
-        discount_percent: payload.discount_percent,
-        margin_stock: payload.margin_stock,
-        product_id: payload.product_id,
-      },
-      {
-        start: flashSale.start,
-        end: flashSale.end,
+        start: flashSale.start.toISOString(),
+        end: flashSale.end.toISOString(),
         price: flashSale.price,
         discount_flat: flashSale.discount_flat,
         discount_percent: flashSale.discount_percent,
         margin_stock: flashSale.margin_stock,
         product_id: flashSale.product.id,
+      },
+      {
+        start: new Date(payload.start).toISOString(),
+        end: new Date(payload.end).toISOString(),
+        price: payload.price,
+        discount_flat: payload.discount_flat,
+        discount_percent: payload.discount_percent,
+        margin_stock: payload.margin_stock,
+        product_id: payload.product_id,
       },
     );
 

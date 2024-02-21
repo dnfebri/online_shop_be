@@ -7,7 +7,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { WidgetTopAffiliate } from 'src/entities/widget-top-affiliate.entity';
 import {
-  EntityManager,
+  DataSource,
   LessThanOrEqual,
   MoreThan,
   MoreThanOrEqual,
@@ -16,7 +16,6 @@ import {
 } from 'typeorm';
 import { CreateWdigetTopAffiliateDTO } from './dto/create-widget-top-affiliate.dto';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
-// import { SocketService } from 'src/socket/socket.service';
 import { User } from 'src/entities/user.entity';
 import { UpdateWidgetTopAffiliateDTO } from './dto/update-widget-top-affiliate.dto';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
@@ -28,16 +27,25 @@ import { UpdateBannerDTO } from './dto/update-banner.dto';
 import { UpdatePeriodeDTO } from './dto/update-periode.dto';
 import { UpdateTNCDTO } from './dto/update-tnc.dto';
 import { NullableType } from 'src/shared/types/nullable.type';
+import {
+  createLog,
+  deleteLog,
+  updateLog,
+} from 'src/shared/utils/log-action.helper';
+import { ModuleName } from 'src/enums/module-name.enum';
+import { ACTION_TYPE } from 'src/enums/log.enum';
+import { Admin } from 'src/entities/admin.entity';
+import { AdminActivity } from 'src/entities/admin-activity.entity';
+import { getDeepDiff } from 'src/shared/utils/deep-diff.helper';
 
 @Injectable()
 export class WidgetTopAffiliateService {
-  private db = process.env.DB_PREFIX;
+  private db = process.env.DATABASE_NAME;
   constructor(
     @InjectRepository(WidgetTopAffiliate)
     private topAffiliateRepository: Repository<WidgetTopAffiliate>,
-    private readonly entityManager: EntityManager,
-    // private readonly socketGateway: SocketService,
     private readonly fileService: FileService,
+    private readonly datasource: DataSource,
   ) {}
 
   async findManyWithPagination(
@@ -61,65 +69,117 @@ export class WidgetTopAffiliateService {
     }
   }
 
-  async create(data: CreateWdigetTopAffiliateDTO): Promise<WidgetTopAffiliate> {
+  async create(
+    data: CreateWdigetTopAffiliateDTO,
+    admin: Admin,
+  ): Promise<WidgetTopAffiliate> {
+    if (!data.imgs?.length) {
+      throw new BadRequestException('Need image for reward');
+    }
+
+    if (!data.file) {
+      throw new BadRequestException('Need image for banner');
+    }
+    const imagePaths = await Promise.all(
+      data.imgs.map(
+        async (file) =>
+          (
+            await this.fileService.upload(file, 'events/leaderboard/rewards', {
+              width: 200,
+              height: 200,
+            })
+          ).key,
+      ),
+    );
+
+    const bannerPath = (
+      await this.fileService.upload(data.file, 'events/leaderboard/banners', {
+        width: 1000,
+        height: 500,
+      })
+    ).key;
+    delete data.file;
+
+    const reward = data.reward.map((rewardElement, key) => {
+      return {
+        no: JSON.parse(rewardElement).no,
+        name: JSON.parse(rewardElement).name,
+        img: imagePaths[key],
+        minimum_comition: JSON.parse(rewardElement).minimum_comition,
+      };
+    });
+
+    delete data.imgs;
+
+    Object.assign(data, { reward: reward, banner: bannerPath });
+
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
     try {
-      if (!data.imgs?.length) {
-        throw new BadRequestException('Need image for reward');
-      }
-
-      if (!data.file) {
-        throw new BadRequestException('Need image for banner');
-      }
-
-      const imagePaths = await Promise.all(
-        data.imgs.map(
-          async (file) =>
-            (
-              await this.fileService.upload(
-                file,
-                'events/leaderboard/rewards',
-                { width: 200, height: 200 },
-              )
-            ).key,
-        ),
+      const res = await queryRunner.manager.save(
+        queryRunner.manager.create(WidgetTopAffiliate, data),
       );
 
-      const bannerPath = (
-        await this.fileService.upload(data.file, 'events/leaderboard/banners', {
-          width: 1000,
-          height: 500,
-        })
-      ).key;
-      delete data.file;
-
-      const reward = data.reward.map((rewardElement, key) => {
-        return {
-          no: JSON.parse(rewardElement).no,
-          name: JSON.parse(rewardElement).name,
-          img: imagePaths[key],
-          minimum_comition: JSON.parse(rewardElement).minimum_comition,
-        };
+      await queryRunner.manager.insert(AdminActivity, {
+        action: createLog(ModuleName.LEADERBOARD, 'season ' + res.season),
+        action_type: ACTION_TYPE.CREATE,
+        admin,
       });
-
-      delete data.imgs;
-
-      Object.assign(data, { reward: reward, banner: bannerPath });
-
-      return await this.topAffiliateRepository.save(
-        this.topAffiliateRepository.create(data),
-      );
+      await queryRunner.commitTransaction();
+      return res;
     } catch (error) {
+      await queryRunner.rollbackTransaction();
       throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
     }
   }
 
   async updateReward(
     id: number,
     pyaload: UpdateRewardDTO,
+    admin: Admin,
   ): Promise<WidgetTopAffiliate> {
-    const leaderboard = await this.findOne({ id: id });
-    if (!leaderboard) throw new NotFoundException();
     if (!pyaload.index) throw new BadRequestException('index is required');
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    const leaderboard = await queryRunner.manager.findOneOrFail(
+      WidgetTopAffiliate,
+      {
+        where: { id: id },
+        lock: { mode: 'pessimistic_write' },
+      },
+    );
+
+    const meta = getDeepDiff(
+      {
+        img: leaderboard.reward[pyaload.index].img,
+        minimum_comition: +leaderboard.reward[pyaload.index].minimum_comition,
+        no: leaderboard.reward[pyaload.index].no,
+        name: leaderboard.reward[pyaload.index].name,
+      },
+      {
+        img: !pyaload.file
+          ? leaderboard.reward[pyaload.index].img
+          : (
+              await this.fileService.upload(
+                pyaload.file,
+                'events/leaderboard/rewards',
+                { width: 200, height: 200 },
+              )
+            ).key,
+        minimum_comition: +pyaload.minimum_comition,
+        no: pyaload.no,
+        name: pyaload.name,
+      },
+    );
+
+    if (Object.values(meta).length <= 0) {
+      await queryRunner.rollbackTransaction();
+      return leaderboard;
+    }
     try {
       if (pyaload.file) {
         if (leaderboard.reward[pyaload.index].img != null) {
@@ -140,22 +200,46 @@ export class WidgetTopAffiliateService {
               )
             ).key,
       };
-      return leaderboard.save();
+
+      const res = await queryRunner.manager.save(leaderboard);
+      await queryRunner.manager.insert(AdminActivity, {
+        action: updateLog(
+          ModuleName.LEADERBOARD + ' reward',
+          'season ' + leaderboard.season,
+        ),
+        action_type: ACTION_TYPE.UPDATE,
+        meta,
+        admin,
+      });
+      await queryRunner.commitTransaction();
+      return res;
     } catch (error) {
+      await queryRunner.rollbackTransaction();
       throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
     }
   }
 
   async createReward(
     id: number,
     reward: CreateNewRewardDTO,
+    admin: Admin,
   ): Promise<WidgetTopAffiliate> {
-    const leaderboard = await this.findOne({ id: id });
-    if (!leaderboard) throw new NotFoundException();
     if (!reward.file)
       throw new ErrorException({
         img: 'Need minimum 1 Image',
       });
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    const leaderboard = await queryRunner.manager.findOneOrFail(
+      WidgetTopAffiliate,
+      {
+        where: { id: id },
+        lock: { mode: 'pessimistic_write' },
+      },
+    );
     try {
       const imgPath = (
         await this.fileService.upload(
@@ -167,20 +251,41 @@ export class WidgetTopAffiliateService {
       delete reward.file;
       Object.assign(reward, { img: imgPath });
       leaderboard.reward = [...leaderboard.reward, reward];
-      return await leaderboard.save();
+
+      const res = await queryRunner.manager.save(leaderboard);
+
+      await queryRunner.manager.insert(AdminActivity, {
+        action: `add -> leaderboard reward -> season ${res.season}`,
+        action_type: ACTION_TYPE.CREATE,
+        admin,
+      });
+      await queryRunner.commitTransaction();
+      return res;
     } catch (error) {
+      await queryRunner.rollbackTransaction();
       throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
     }
   }
 
   async updateBanner(
     id: number,
     payload: UpdateBannerDTO,
+    admin: Admin,
   ): Promise<WidgetTopAffiliate> {
-    const leaderboard = await this.findOne({ id: id });
-    if (!leaderboard) throw new NotFoundException();
     if (!payload.file)
       throw new ErrorException({ img: 'Need minimum 1 image' });
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    const leaderboard = await queryRunner.manager.findOneOrFail(
+      WidgetTopAffiliate,
+      {
+        where: { id: id },
+        lock: { mode: 'pessimistic_write' },
+      },
+    );
     try {
       if (leaderboard.banner != null) {
         await this.fileService.deleteImage(leaderboard.banner);
@@ -193,40 +298,100 @@ export class WidgetTopAffiliateService {
         )
       ).key;
       leaderboard.banner = imgPath;
-      return await leaderboard.save();
+
+      const res = await queryRunner.manager.save(leaderboard);
+      await queryRunner.manager.insert(AdminActivity, {
+        action: updateLog(
+          ModuleName.LEADERBOARD + ' banner ',
+          'season ' + res.season,
+        ),
+        action_type: ACTION_TYPE.UPDATE,
+        admin,
+      });
+      await queryRunner.commitTransaction();
+      return res;
     } catch (error) {
+      await queryRunner.rollbackTransaction();
       throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
     }
   }
 
   async updatePeriode(
     id: number,
     payload: UpdatePeriodeDTO,
+    admin: Admin,
   ): Promise<WidgetTopAffiliate> {
-    const leaderboard = await this.findOne({ id: id });
-    if (!leaderboard) {
-      throw new NotFoundException();
-    }
-
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    const leaderboard = await queryRunner.manager.findOneOrFail(
+      WidgetTopAffiliate,
+      {
+        where: { id: id },
+        lock: { mode: 'pessimistic_write' },
+      },
+    );
     try {
       Object.assign(leaderboard, payload);
-      return await leaderboard.save();
+      const res = await queryRunner.manager.save(leaderboard);
+
+      await queryRunner.manager.insert(AdminActivity, {
+        action: updateLog(
+          ModuleName.LEADERBOARD + ' periode ',
+          'season ' + res.season,
+        ),
+        action_type: ACTION_TYPE.UPDATE,
+        admin,
+      });
+
+      await queryRunner.commitTransaction();
+      return res;
     } catch (error) {
+      await queryRunner.rollbackTransaction();
       throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
     }
   }
 
   async updateTNC(
     id: number,
     payload: UpdateTNCDTO,
+    admin: Admin,
   ): Promise<WidgetTopAffiliate> {
-    const leaderboard = await this.findOne({ id: id });
-    if (!leaderboard) throw new NotFoundException();
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    const leaderboard = await queryRunner.manager.findOneOrFail(
+      WidgetTopAffiliate,
+      {
+        where: { id: id },
+        lock: { mode: 'pessimistic_write' },
+      },
+    );
     try {
       leaderboard.term_and_condition = `${payload.tnc}`;
-      return await leaderboard.save();
+
+      const res = await queryRunner.manager.save(leaderboard);
+
+      await queryRunner.manager.insert(AdminActivity, {
+        action: updateLog(
+          ModuleName.LEADERBOARD + ' Term And Condition ',
+          'season ' + res.season,
+        ),
+        action_type: ACTION_TYPE.UPDATE,
+        admin,
+      });
+
+      await queryRunner.commitTransaction();
+      return res;
     } catch (error) {
+      await queryRunner.rollbackTransaction();
       throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
     }
   }
 
@@ -246,27 +411,76 @@ export class WidgetTopAffiliateService {
     }
   }
 
-  async delete(id: number): Promise<void> {
+  async delete(id: number, admin: Admin): Promise<void> {
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    const leaderboard = await queryRunner.manager.findOneOrFail(
+      WidgetTopAffiliate,
+      {
+        where: { id: id },
+      },
+    );
     try {
-      await this.topAffiliateRepository.delete(id);
+      await queryRunner.manager.delete(WidgetTopAffiliate, {
+        id: leaderboard.id,
+      });
+      await queryRunner.manager.insert(AdminActivity, {
+        action: deleteLog(
+          ModuleName.LEADERBOARD,
+          ' season ' + leaderboard.season,
+        ),
+        action_type: ACTION_TYPE.DELETE,
+        admin,
+      });
+      await queryRunner.commitTransaction();
     } catch (error) {
+      await queryRunner.rollbackTransaction();
       throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
     }
   }
 
-  async deleteReward(id: number, rewardNo: string): Promise<void> {
-    const leaderboard = await this.findOne({ id: id });
-    if (!leaderboard) throw new NotFoundException();
-    if (leaderboard.reward.length <= 1)
+  async deleteReward(
+    id: number,
+    rewardNo: string,
+    admin: Admin,
+  ): Promise<void> {
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    const leaderboard = await queryRunner.manager.findOneOrFail(
+      WidgetTopAffiliate,
+      {
+        where: { id: id },
+        lock: { mode: 'pessimistic_write' },
+      },
+    );
+    if (leaderboard.reward.length <= 1) {
+      await queryRunner.rollbackTransaction();
       throw new ErrorException({ reward: 'Need minimum 1 reward' });
+    }
     try {
       const newReward = leaderboard.reward.filter(
         (reward) => reward.no !== rewardNo,
       );
       leaderboard.reward = newReward;
-      await leaderboard.save();
+      await queryRunner.manager.save(leaderboard);
+      await queryRunner.manager.insert(AdminActivity, {
+        action: deleteLog(
+          ModuleName.LEADERBOARD + ' reward',
+          ' season ' + leaderboard.season,
+        ),
+        action_type: ACTION_TYPE.DELETE,
+        admin,
+      });
+      await queryRunner.commitTransaction();
     } catch (error) {
+      await queryRunner.rollbackTransaction();
       throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
     }
   }
 
@@ -291,69 +505,10 @@ export class WidgetTopAffiliateService {
     try {
       thisPeriode.top_ten = payload;
       return queryRunner.manager.save(thisPeriode);
-      // return await thisPeriode.save();
     } catch (error) {
       throw new InternalServerErrorException();
     }
   }
-
-  // async sumRankAffiliate() {
-
-  // const data = await this.entityManager.query(`
-  //   SELECT user.id, user.name, user.avatar as img, COALESCE(SUM(reward.amount), 0) AS omset
-  //   FROM user
-  //   JOIN reward ON user.id = reward.user_id
-  //    JOIN order_item ON reward.order_item_id = order_item.id
-  //    JOIN ${process.env.DATABASE_NAME}.order ON order_item.order_id = ${process.env.DATABASE_NAME}.order.id
-  //   CROSS JOIN ${this.db}.widget_top_affiliate w
-  //   WHERE reward.status NOT IN('${RewardStatus.CANCELED}')
-  //    AND reward.level <= w.margin_level_comition
-  //    AND reward.created_at >= w.start
-  //    AND reward.created_at <= w.end
-  //    AND ${process.env.DATABASE_NAME}.order.status
-  //    NOT IN('${OrderStatus.PENDING}', '${OrderStatus.NEW}')
-  //   GROUP BY user.id
-  //   ORDER BY omset DESC;
-  // `);
-
-  // const data = await this.entityManager.query(`
-  //     SELECT
-  //       u.id AS id,
-  //       u.name AS name,
-  //       u.avatar AS img,
-  //     COALESCE(SUM(o.amount), 0) + COALESCE(parent_orders.parent_total_order_amount, 0) AS omset
-  //     FROM
-  //       ${this.db}.user u
-  //     CROSS JOIN
-  //       ${this.db}.widget_top_affiliate w
-  //     LEFT JOIN
-  //       ${this.db}.order o ON u.id = o.user_id AND o.status = 'completed' AND o.updated_at >= w.start AND o.updated_at <= w.end
-  //     LEFT JOIN (
-  //       SELECT
-  //         u.parent_id,
-  //         COALESCE(SUM(o.amount), 0) AS parent_total_order_amount
-  //       FROM
-  //         ${this.db}.user u
-  //       CROSS JOIN
-  //         ${this.db}.widget_top_affiliate w
-  //       LEFT JOIN
-  //         ${this.db}.order o ON u.id = o.user_id WHERE o.status = 'completed' AND o.updated_at >= w.start AND o.updated_at <= w.end
-  //       GROUP BY
-  //         u.parent_id
-  //     ) AS parent_orders ON u.id = parent_orders.parent_id
-  //     WHERE
-  //       w.start <= NOW()
-  //       AND w.end >= NOW()
-  //     GROUP BY
-  //       u.id, parent_orders.parent_total_order_amount
-  //     HAVING
-  //     COALESCE(SUM(o.amount), 0) + COALESCE(parent_orders.parent_total_order_amount, 0) > 0
-  //     ORDER BY
-  //       omset DESC;
-  // `);
-
-  // return data;
-  // }
 
   async getMyRank(user: User, affiliate_rank: any) {
     const myRankData = await affiliate_rank.find((z) => z.id == user.id);

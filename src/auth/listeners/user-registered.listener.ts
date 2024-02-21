@@ -20,6 +20,7 @@ export class UserRegisteredListener {
         key: NOTIFICATION_TEMPLATE.USER_REGISTER,
       })
       .then((result) => result?.template ?? '');
+    console.log('here', template);
 
     await this.whatsappService.sendMessage({
       message: template.replace('[passcode]', event.passcode),

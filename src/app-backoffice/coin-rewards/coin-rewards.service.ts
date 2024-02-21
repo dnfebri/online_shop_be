@@ -181,16 +181,6 @@ export class CoinRewardsService {
     }
     const meta = getDeepDiff(
       {
-        name: payload.name,
-        minimum_coin: +payload.minimum_coin,
-        description: payload.descriptions,
-        term_and_condition: payload.term_and_condition,
-        is_active: payload.is_active,
-        coin_reward_category,
-        banner: payload.banners ? banner : coinReward.banner,
-        thumbnaill: payload.thumbnails ? thumbnail : coinReward.thumbnail,
-      },
-      {
         name: coinReward.name,
         minimum_coin: +coinReward.minimum_coin,
         description: coinReward.description,
@@ -199,6 +189,16 @@ export class CoinRewardsService {
         coin_reward_category: coinReward.coin_reward_category,
         banner: coinReward.banner,
         thumbnail: coinReward.thumbnail,
+      },
+      {
+        name: payload.name,
+        minimum_coin: +payload.minimum_coin,
+        description: payload.descriptions,
+        term_and_condition: payload.term_and_condition,
+        is_active: payload.is_active,
+        coin_reward_category,
+        banner: payload.banners ? banner : coinReward.banner,
+        thumbnail: payload.thumbnails ? thumbnail : coinReward.thumbnail,
       },
     );
     if (Object.values(meta).length <= 0) {

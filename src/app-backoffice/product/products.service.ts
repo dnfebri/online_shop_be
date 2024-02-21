@@ -21,10 +21,17 @@ import { UpdateRewardByCategoryDto } from '../brand/dto/update-reward.dto';
 import { UpdateProductStockDto } from './dto/update-product-stock.dto';
 import { Admin } from 'src/entities/admin.entity';
 import { AdminActivity } from 'src/entities/admin-activity.entity';
-import { updateLog } from 'src/shared/utils/log-action.helper';
+import {
+  createLog,
+  deleteLog,
+  updateLog,
+} from 'src/shared/utils/log-action.helper';
 import { ModuleName } from 'src/enums/module-name.enum';
 import { Brand } from 'src/entities/brand.entity';
 import { ACTION_TYPE } from 'src/enums/log.enum';
+import { getDeepDiff } from 'src/shared/utils/deep-diff.helper';
+import * as deepDiffLib from 'deep-diff';
+import { _generateSlug } from 'src/shared/utils/generate-slug';
 
 @Injectable()
 export class ProductService {
@@ -83,7 +90,7 @@ export class ProductService {
     return product;
   }
 
-  async create(payload: CreateProductDto): Promise<Product> {
+  async create(payload: CreateProductDto, admin: Admin): Promise<Product> {
     if (!payload.imgs?.length) {
       throw new BadRequestException('Need minimum 1 image for product');
     }
@@ -117,38 +124,146 @@ export class ProductService {
       });
     }
 
-    return await this.productRepository.save(
-      this.productRepository.create({
-        ...payload,
-        imgs: imagePaths,
-        meta_title: payload.meta_title ? payload.meta_title : undefined,
-        sub_description: payload.sub_description
-          ? payload.sub_description
-          : undefined,
-        heading_sub_description: payload.heading_sub_description
-          ? payload.heading_sub_description
-          : undefined,
-        category,
-        sub_category,
-        sub_sub_category,
-        reward,
-      }),
-    );
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    try {
+      const res = await queryRunner.manager.save(
+        queryRunner.manager.create(Product, {
+          imgs: imagePaths,
+          meta_title: payload.meta_title ? payload.meta_title : undefined,
+          sub_description: payload.sub_description
+            ? payload.sub_description
+            : undefined,
+          heading_sub_description: payload.heading_sub_description
+            ? payload.heading_sub_description
+            : undefined,
+          name: payload.name,
+          sku: payload.sku,
+          slug: await _generateSlug(payload.name),
+          stock: +payload.stock,
+          price: +payload.price,
+          description: payload.description,
+          is_active: payload.is_active,
+          weight: +payload.weight,
+          height: +payload.height,
+          length: +payload.length,
+          width: +payload.width,
+          reward,
+          category,
+          sub_category,
+          sub_sub_category,
+        }),
+      );
+
+      await queryRunner.manager.insert(AdminActivity, {
+        action: createLog(ModuleName.PRODUCT, res.name),
+        action_type: ACTION_TYPE.CREATE,
+        admin,
+      });
+      await queryRunner.commitTransaction();
+      return res;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
+    }
+
+    // return await this.productRepository.save(
+    //   this.productRepository.create({
+    //     ...payload,
+    //     imgs: imagePaths,
+    //     meta_title: payload.meta_title ? payload.meta_title : undefined,
+    //     sub_description: payload.sub_description
+    //       ? payload.sub_description
+    //       : undefined,
+    //     heading_sub_description: payload.heading_sub_description
+    //       ? payload.heading_sub_description
+    //       : undefined,
+    //     category,
+    //     sub_category,
+    //     sub_sub_category,
+    //     reward,
+    //   }),
+    // );
   }
 
   async updateStatus(
     data: UpdateProductStatusDto,
     id: number,
+    admin: Admin,
   ): Promise<Product> {
-    const product = await this.findOne({ id });
-    Object.assign(product, { is_active: data.is_active });
-    return await this.productRepository.save(product);
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    const product = await queryRunner.manager.findOneOrFail(Product, {
+      where: { id: id },
+      lock: { mode: 'pessimistic_write' },
+    });
+    try {
+      await queryRunner.manager.update(
+        Product,
+        { id: product.id },
+        { is_active: data.is_active },
+      );
+
+      await queryRunner.manager.insert(AdminActivity, {
+        action: `${data.is_active ? 'activated' : 'disactivated'} -> ${
+          ModuleName.PRODUCT
+        } ${product.bundling ? 'bundling' : ''} -> ${product.name}`,
+        action_type: ACTION_TYPE.UPDATE,
+        admin,
+      });
+      await queryRunner.commitTransaction();
+      return product;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
+    }
   }
 
-  async updateStock(data: UpdateProductStockDto, id: number): Promise<Product> {
-    const product = await this.findOne({ id });
-    Object.assign(product, { stock: product.stock + data.stock });
-    return await this.productRepository.save(product);
+  async updateStock(
+    data: UpdateProductStockDto,
+    id: number,
+    admin: Admin,
+  ): Promise<Product> {
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    const product = await queryRunner.manager.findOneOrFail(Product, {
+      where: { id: id },
+      lock: { mode: 'pessimistic_write' },
+    });
+    try {
+      await queryRunner.manager.update(
+        Product,
+        {
+          id: product.id,
+        },
+        {
+          stock: +product.stock + +data.stock,
+        },
+      );
+
+      await queryRunner.manager.insert(AdminActivity, {
+        action: `update stock -> ${ModuleName.PRODUCT} -> ${product.name}`,
+        action_type: ACTION_TYPE.UPDATE,
+        admin,
+      });
+      await queryRunner.commitTransaction();
+      return product;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
+    }
+    // const product = await this.findOne({ id });
+    // Object.assign(product, { stock: product.stock + data.stock });
+    // return await this.productRepository.save(product);
   }
 
   async updateRewardByBrand(
@@ -168,13 +283,14 @@ export class ProductService {
       where: { id: brand_id },
       lock: { mode: 'pessimistic_write' },
     });
+
     try {
       const query = `update product set reward = '${JSON.stringify(
         reward,
       )}' where brand_id = ${brand_id}`;
       await queryRunner.manager.query(query);
       await queryRunner.manager.insert(AdminActivity, {
-        action: updateLog(ModuleName.PRODUCT + ' reward', brand.name),
+        action: updateLog(ModuleName.PRODUCT + ' reward by brand', brand.name),
         action_type: ACTION_TYPE.UPDATE,
         admin,
       });
@@ -188,86 +304,178 @@ export class ProductService {
     }
   }
 
-  async update(payload: UpdateProductDto, id: number): Promise<Product> {
-    const product = await this.findOne({
-      id,
+  async update(
+    payload: UpdateProductDto,
+    id: number,
+    admin: Admin,
+  ): Promise<Product> {
+    const category = await this.categoryService.findOne({
+      id: payload.category_id,
     });
 
-    Object.assign(product, {
-      name: payload.name,
-      sku: payload.sku,
-      description: payload.description,
-      weight: payload.weight,
-      price: payload.price,
-      height: payload.height,
-      length: payload.length,
-      is_active: payload.is_active,
-    });
-    if (payload.slug) {
-      product.slug = payload.slug;
-    }
-    if (payload.meta_title) {
-      product.meta_title = payload.meta_title;
-    }
-    if (payload.heading_sub_description) {
-      product.heading_sub_description = payload.heading_sub_description;
-    }
-    if (payload.sub_description) {
-      product.sub_description = payload.sub_description;
-    }
+    if (!category) throw new BadRequestException();
 
-    if (payload.category_id) {
-      product.category = await this.categoryService.findOne({
-        id: payload.category_id,
-      });
-    }
-    if (payload.sub_category_id) {
-      product.sub_category = await this.subCategoryService.findOne({
-        id: payload.sub_category_id,
-      });
-    }
-    if (payload.sub_sub_category_id) {
-      product.sub_sub_category = await this.subSubCategoryService.findOne({
-        id: payload.sub_sub_category_id,
-      });
-    }
+    const sub_category = await this.subCategoryService.findOne({
+      id: payload.sub_category_id,
+    });
+
+    if (!sub_category) throw new BadRequestException();
+
+    const sub_sub_category = await this.subSubCategoryService.findOne({
+      id: payload.sub_sub_category_id,
+    });
+
+    if (!sub_sub_category) throw new BadRequestException();
+
     const newReward = payload.reward.map((data, i) => ({
-      [`lvl${i + 1}`]: data,
+      [`lvl${i + 1}`]: +data,
     }));
 
-    if (payload.reward) {
-      product.reward = Object.assign(product.reward, ...newReward);
-      // product.reward = {
-      //   lvl1: payload.reward[0],
-      //   lvl2: payload.reward[1],
-      //   lvl3: payload.reward[2],
-      //   lvl4: payload.reward[3],
-      //   lvl5: payload.reward[4],
-      // };
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    const product = await queryRunner.manager.findOneOrFail(Product, {
+      where: { id: id },
+      lock: { mode: 'pessimistic_write' },
+      relations: { category: true, sub_category: true, sub_sub_category: true },
+    });
+
+    const meta = getDeepDiff(
+      {
+        name: product.name,
+        sku: product.sku,
+        description: product.description,
+        weight: product.weight,
+        price: product.price,
+        height: product.height,
+        length: product.length,
+        is_active: product.is_active,
+        slug: product.slug,
+        meta_title: product.meta_title,
+        heading_sub_description: product.heading_sub_description,
+        sub_description: product.sub_description,
+        category: product.category.name,
+        sub_category: product.sub_category.name,
+        sub_sub_category: product.sub_sub_category.name,
+      },
+      {
+        name: payload.name,
+        sku: payload.sku,
+        description: payload.description,
+        weight: payload.weight,
+        price: payload.price,
+        height: payload.height,
+        length: payload.length,
+        is_active: payload.is_active,
+        slug: payload.slug ? payload.slug : product.slug,
+        meta_title: payload.meta_title,
+        heading_sub_description: payload.heading_sub_description,
+        sub_description: payload.sub_description,
+        category: category.name,
+        sub_category: sub_category.name,
+        sub_sub_category: sub_sub_category.name,
+      },
+    );
+
+    const rewardDeepDiff: any[] = deepDiffLib(
+      {
+        reward: product.reward,
+      },
+      {
+        reward: Object.assign({}, ...newReward),
+      },
+    );
+    if (rewardDeepDiff) {
+      const metaReward = rewardDeepDiff.map((value) => {
+        return { [value.path[1]]: `${value.lhs} -> ${value.rhs}` };
+      });
+      const combinedMeta = metaReward.reduce((acc, currentValue) => {
+        return { ...acc, ...currentValue };
+      }, {});
+      Object.assign(meta, {
+        reward: combinedMeta,
+      });
     }
 
-    return await product.save();
+    if (Object.values(meta).length <= 0) {
+      await queryRunner.rollbackTransaction();
+      return product;
+    }
+    try {
+      const reward = Object.assign(product.reward, ...newReward);
+      await queryRunner.manager.update(
+        Product,
+        { id: product.id },
+        {
+          name: payload.name,
+          sku: payload.sku,
+          description: payload.description,
+          weight: payload.weight,
+          price: payload.price,
+          height: payload.height,
+          length: payload.length,
+          is_active: payload.is_active,
+          slug: payload.slug,
+          meta_title: payload.meta_title,
+          heading_sub_description: payload.heading_sub_description,
+          sub_description: payload.sub_description,
+          category,
+          sub_category,
+          sub_sub_category,
+          reward,
+        },
+      );
+
+      await queryRunner.manager.insert(AdminActivity, {
+        action: updateLog(ModuleName.PRODUCT, product.name),
+        action_type: ACTION_TYPE.UPDATE,
+        meta,
+        admin,
+      });
+      await queryRunner.commitTransaction();
+      return product;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
+    }
   }
 
   async updateImage(
     id: number,
     payload: UpdateProductImgDto,
+    admin: Admin,
   ): Promise<Product> {
-    const product = await this.findOne({ id });
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
 
-    if (!product) throw new BadRequestException('invalid product');
+    const product = await queryRunner.manager.findOneOrFail(Product, {
+      where: { id: id },
+      lock: { mode: 'pessimistic_write' },
+    });
 
     const imgs = product.imgs;
 
     if (payload.action == 'create') {
-      if (!payload.img) throw new BadRequestException('img is required');
+      if (!payload.img) {
+        await queryRunner.rollbackTransaction();
+        throw new BadRequestException('img is required');
+      }
       const upload = await this.fileService.uploadProductImg(payload.img);
       imgs.push(upload.key);
     }
 
     if (payload.action == 'update') {
-      if (!payload.img) throw new BadRequestException('img is required');
-      if (!payload.index) throw new BadRequestException('index is required');
+      if (!payload.img) {
+        await queryRunner.rollbackTransaction();
+        throw new BadRequestException('img is required');
+      }
+      if (!payload.index) {
+        await queryRunner.rollbackTransaction();
+        throw new BadRequestException('index is required');
+      }
 
       const upload = await this.fileService.uploadProductImg(payload.img);
       if (payload.index >= 0 && payload.index < imgs.length) {
@@ -276,18 +484,92 @@ export class ProductService {
     }
 
     if (payload.action == 'delete') {
-      if (!payload.index) throw new BadRequestException('index is required');
+      if (!payload.index) {
+        await queryRunner.rollbackTransaction();
+        throw new BadRequestException('index is required');
+      }
       imgs.splice(payload.index, 1);
     }
 
     product.imgs = imgs;
-    return await this.productRepository.save(product);
+
+    try {
+      const res = await queryRunner.manager.save(product);
+
+      await queryRunner.manager.insert(AdminActivity, {
+        action: updateLog(
+          ModuleName.PRODUCT + ` img (${payload.action})`,
+          product.name,
+        ),
+        action_type: ACTION_TYPE.UPDATE,
+        admin,
+      });
+      await queryRunner.commitTransaction();
+      return res;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
+    }
+
+    // const product = await this.findOne({ id });
+
+    // if (!product) throw new BadRequestException('invalid product');
+
+    // const imgs = product.imgs;
+
+    // if (payload.action == 'create') {
+    //   if (!payload.img) throw new BadRequestException('img is required');
+    //   const upload = await this.fileService.uploadProductImg(payload.img);
+    //   imgs.push(upload.key);
+    // }
+
+    // if (payload.action == 'update') {
+    //   if (!payload.img) throw new BadRequestException('img is required');
+    //   if (!payload.index) throw new BadRequestException('index is required');
+
+    //   const upload = await this.fileService.uploadProductImg(payload.img);
+    //   if (payload.index >= 0 && payload.index < imgs.length) {
+    //     imgs[payload.index] = upload.key;
+    //   }
+    // }
+
+    // if (payload.action == 'delete') {
+    //   if (!payload.index) throw new BadRequestException('index is required');
+    //   imgs.splice(payload.index, 1);
+    // }
+
+    // product.imgs = imgs;
+    // return await this.productRepository.save(product);
   }
 
-  async remove(id: number): Promise<void> {
-    const product = await this.findOne({
-      id,
+  async remove(id: number, admin: Admin): Promise<void> {
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    const product = await queryRunner.manager.findOneOrFail(Product, {
+      where: { id: id },
     });
-    await product.remove();
+    try {
+      await queryRunner.manager.delete(Product, { id: product.id });
+
+      await queryRunner.manager.insert(AdminActivity, {
+        action: deleteLog(ModuleName.PRODUCT, product.name),
+        action_type: ACTION_TYPE.DELETE,
+        admin,
+      });
+      await queryRunner.commitTransaction();
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
+    }
+    // const product = await this.findOne({
+    //   id,
+    // });
+    // await product.remove();
   }
 }

@@ -1,4 +1,5 @@
 export enum ModuleName {
+  USER = 'user',
   ADMIN = 'admin',
   BRAND = 'brand',
   PRODUCT = 'product',
@@ -10,4 +11,14 @@ export enum ModuleName {
   COIN_SETTING = 'coin setting',
   FLASH_SALE = 'flash sale',
   ORDER = 'order',
+  NOTIFICATION_TEMPLATE = 'notification template',
+  PAYMENT = 'payment',
+  PRODUCT_BUNDLING = 'product bundling',
+  ROLE = 'role',
+  SLIDER_BANNER = 'slider banner',
+  SUB_CATEGORY = 'sub category',
+  SUB_SUB_CATEGORY = 'sub sub category',
+  UPDATE_FEATURE = 'update feature',
+  LEADERBOARD = 'leaderboard',
+  SETTING = 'setting',
 }

@@ -11,7 +11,6 @@ import {
   Post,
   Put,
   Query,
-  Request,
   SerializeOptions,
   UseGuards,
 } from '@nestjs/common';
@@ -22,8 +21,6 @@ import { FlashSale } from 'src/entities/flash-sale.entity';
 import { FlashSaleService } from './flash-sale.service';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { UpdateFlashSaleDTO } from './update-flash-sale.dto';
-import { AdminLogService } from '../admin-log/admin-log.service';
-import { ProductService } from '../product/products.service';
 import { PaginationResultType } from 'src/shared/types/pagination-result.type';
 import { customPagination } from 'src/shared/utils/pagination';
 import { SessionAdmin } from 'src/shared/decorators/admin.decorator';
@@ -37,11 +34,7 @@ import { Admin } from 'src/entities/admin.entity';
   version: '1',
 })
 export class FlashSaleController {
-  constructor(
-    private flashSaleService: FlashSaleService,
-    private adminLogService: AdminLogService,
-    private productService: ProductService,
-  ) {}
+  constructor(private flashSaleService: FlashSaleService) {}
   @Post('/')
   @HttpCode(HttpStatus.CREATED)
   async create(
@@ -101,7 +94,6 @@ export class FlashSaleController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async delete(
     @Param('id') id: number,
-    @Request() req: any,
     @SessionAdmin() admin: Admin,
   ): Promise<void> {
     return await this.flashSaleService.delete(id, admin);

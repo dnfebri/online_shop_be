@@ -102,7 +102,7 @@ export class CoinEventService {
       await queryRunner.manager.insert(AdminActivity, {
         action: createLog(
           ModuleName.COIN_EVENT,
-          payload.type + `-id=${res.id}`,
+          payload.type + `-id=${coin_setting.id}`,
         ),
         action_type: ACTION_TYPE.CREATE,
         admin,
@@ -126,21 +126,24 @@ export class CoinEventService {
     await queryRunner.connect();
     await queryRunner.startTransaction();
     const eventBundling = await queryRunner.manager.findOneOrFail(CoinEvent, {
-      where: { id: coin_setting_id, type: CoinEventType.BUNDLING },
+      where: {
+        coin_setting: { id: coin_setting_id },
+        type: CoinEventType.BUNDLING,
+      },
       lock: { mode: 'pessimistic_write' },
     });
     const deepDiff = getDeepDiff(
-      {
-        margin_level: +payload.margin_level,
-        is_referral_only: payload.is_referral_only,
-        is_user_only: payload.is_user_only,
-        is_both: payload.is_both,
-      },
       {
         margin_level: +eventBundling.margin_level,
         is_referral_only: eventBundling.is_referral_only,
         is_user_only: eventBundling.is_user_only,
         is_both: eventBundling.is_both,
+      },
+      {
+        margin_level: +payload.margin_level,
+        is_referral_only: payload.is_referral_only,
+        is_user_only: payload.is_user_only,
+        is_both: payload.is_both,
       },
     );
 
@@ -163,7 +166,7 @@ export class CoinEventService {
       }
       await queryRunner.manager.update(
         CoinEvent,
-        { coin_setting_id: coin_setting_id, type: CoinEventType.BUNDLING },
+        { coin_setting: { id: coin_setting_id }, type: CoinEventType.BUNDLING },
         {
           margin_level: payload.margin_level,
           is_referral_only: payload.is_referral_only,
@@ -183,6 +186,7 @@ export class CoinEventService {
       await queryRunner.commitTransaction();
       return eventBundling;
     } catch (error) {
+      console.log(error);
       await queryRunner.rollbackTransaction();
       throw new InternalServerErrorException();
     } finally {
@@ -221,28 +225,28 @@ export class CoinEventService {
 
     const deepDiff = getDeepDiff(
       {
-        margin_level: +payload.margin_level,
-        minimum_checkout: +payload.minimum_checkout,
-        is_referral_only: payload.is_referral_only,
-        is_user_only: payload.is_user_only,
-        is_both: payload.is_both,
-      },
-      {
         margin_level: +eventCheckout.margin_level,
         minimum_checkout: +eventCheckout.minimum_checkout,
         is_referral_only: eventCheckout.is_referral_only,
         is_user_only: eventCheckout.is_user_only,
         is_both: eventCheckout.is_both,
       },
+      {
+        margin_level: +payload.margin_level,
+        minimum_checkout: +payload.minimum_checkout,
+        is_referral_only: payload.is_referral_only,
+        is_user_only: payload.is_user_only,
+        is_both: payload.is_both,
+      },
     );
     if (payload.coin_level) {
       const coin_level_deepDiff: any[] = deepDiffLib(
-        coin_level,
         eventCheckout.coin_level,
+        coin_level,
       );
       if (coin_level_deepDiff) {
         const meta = coin_level_deepDiff.map((value) => {
-          return { [value.path[0]]: `${value.rhs} -> ${value.lhs}` };
+          return { [value.path[0]]: `${value.lhs} -> ${value.rhs}` };
         });
         const combinedMeta = meta.reduce((acc, currentValue) => {
           return { ...acc, ...currentValue };

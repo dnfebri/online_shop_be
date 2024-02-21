@@ -1,10 +1,6 @@
-import {
-  Injectable,
-  InternalServerErrorException,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Like, Repository } from 'typeorm';
+import { DataSource, Like, Repository } from 'typeorm';
 import { CreateUpdateFeaturesDto } from './dto/create-update-features.dto';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { NullableType } from 'src/shared/types/nullable.type';
@@ -12,18 +8,54 @@ import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { UpdateUpdateFeaturesDto } from './dto/update-update-features.dto';
 import { UpdateFeatures } from 'src/entities/update-features.entity';
 import { IShortOptions } from 'src/shared/types/short-options';
+import {
+  createLog,
+  deleteLog,
+  updateLog,
+} from 'src/shared/utils/log-action.helper';
+import { ModuleName } from 'src/enums/module-name.enum';
+import { ACTION_TYPE } from 'src/enums/log.enum';
+import { AdminActivity } from 'src/entities/admin-activity.entity';
+import { Admin } from 'src/entities/admin.entity';
+import { getDeepDiff } from 'src/shared/utils/deep-diff.helper';
 
 @Injectable()
 export class UpdateFeaturesService {
   constructor(
     @InjectRepository(UpdateFeatures)
     private readonly updateFeaturesRepository: Repository<UpdateFeatures>,
+    private datasource: DataSource,
   ) {}
 
-  async create(payload: CreateUpdateFeaturesDto): Promise<UpdateFeatures> {
-    return await this.updateFeaturesRepository.save(
-      this.updateFeaturesRepository.create(payload),
-    );
+  async create(
+    payload: CreateUpdateFeaturesDto,
+    admin: Admin,
+  ): Promise<UpdateFeatures> {
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    try {
+      const res = await queryRunner.manager.save(
+        queryRunner.manager.create(UpdateFeatures, {
+          name: payload.name,
+          start: payload.start,
+          end: payload.end,
+          messages: payload.messages,
+        }),
+      );
+      await queryRunner.manager.insert(AdminActivity, {
+        action: createLog(ModuleName.UPDATE_FEATURE, res.name),
+        action_type: ACTION_TYPE.CREATE,
+        admin,
+      });
+      await queryRunner.commitTransaction();
+      return res;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
+    }
   }
 
   async findAllWithPagination(
@@ -62,18 +94,78 @@ export class UpdateFeaturesService {
   async update(
     id: number,
     payload: UpdateUpdateFeaturesDto,
+    admin: Admin,
   ): Promise<UpdateFeatures> {
-    const updateFeatures = await this.findOne({ id: id });
-    if (!updateFeatures) throw new NotFoundException();
-    Object.assign(updateFeatures, payload);
-    return updateFeatures.save();
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    const updateFeature = await queryRunner.manager.findOneOrFail(
+      UpdateFeatures,
+      {
+        where: { id: id },
+        lock: { mode: 'pessimistic_write' },
+      },
+    );
+
+    const meta = getDeepDiff(
+      { messages: updateFeature.messages },
+      { messages: payload.messages },
+    );
+
+    if (Object.values(meta).length <= 0) {
+      await queryRunner.rollbackTransaction();
+      return updateFeature;
+    }
+
+    try {
+      updateFeature.start = payload.start;
+      updateFeature.end = payload.end;
+      updateFeature.messages = payload.messages;
+      const res = await queryRunner.manager.save(updateFeature);
+
+      await queryRunner.manager.insert(AdminActivity, {
+        action: updateLog(ModuleName.UPDATE_FEATURE, res.name),
+        action_type: ACTION_TYPE.UPDATE,
+        meta,
+        admin,
+      });
+      await queryRunner.commitTransaction();
+      return res;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
+    }
   }
 
-  async delete(id: number): Promise<void> {
+  async delete(id: number, admin: Admin): Promise<void> {
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    const updateFeature = await queryRunner.manager.findOneOrFail(
+      UpdateFeatures,
+      {
+        where: { id: id },
+      },
+    );
     try {
-      await this.updateFeaturesRepository.delete(id);
+      await queryRunner.manager.delete(UpdateFeatures, {
+        id: updateFeature.id,
+      });
+
+      await queryRunner.manager.insert(AdminActivity, {
+        action: deleteLog(ModuleName.UPDATE_FEATURE, updateFeature.name),
+        action_type: ACTION_TYPE.DELETE,
+        admin,
+      });
+
+      await queryRunner.commitTransaction();
     } catch (error) {
+      await queryRunner.rollbackTransaction();
       throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
     }
   }
 }

@@ -104,12 +104,12 @@ export class CoinRewardCategoryService {
     });
     const meta = getDeepDiff(
       {
-        name: payload.name,
-        icon: imgPath ? imgPath : res.icon,
-      },
-      {
         name: res.name,
         icon: res.icon,
+      },
+      {
+        name: payload.name,
+        icon: imgPath ? imgPath : res.icon,
       },
     );
     if (Object.values(meta).length <= 0) {

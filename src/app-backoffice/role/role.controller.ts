@@ -11,7 +11,6 @@ import {
   Post,
   Put,
   Query,
-  Request,
   SerializeOptions,
   UseGuards,
 } from '@nestjs/common';
@@ -26,7 +25,8 @@ import { AdminRole } from 'src/entities/admin-role.entity';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
 import { PERMISSIONS } from 'src/enums';
-import { AdminLogService } from '../admin-log/admin-log.service';
+import { SessionAdmin } from 'src/shared/decorators/admin.decorator';
+import { Admin } from 'src/entities/admin.entity';
 
 @ApiTags('Role')
 @ApiBearerAuth()
@@ -36,10 +36,7 @@ import { AdminLogService } from '../admin-log/admin-log.service';
   path: '/backoffice/roles',
 })
 export class RoleController {
-  constructor(
-    private roleService: RoleService,
-    private adminLogService: AdminLogService,
-  ) {}
+  constructor(private roleService: RoleService) {}
 
   @SerializeOptions({
     groups: ['admin'],
@@ -90,17 +87,9 @@ export class RoleController {
   @HttpCode(HttpStatus.CREATED)
   async create(
     @Body() createRoledto: CreateRoleDto,
-    @Request() req: any,
+    @SessionAdmin() admin: Admin,
   ): Promise<AdminRole> {
-    const res = await this.roleService.create(createRoledto);
-    if (res)
-      await this.adminLogService.createLog({
-        name: req.user.name,
-        role: req.user.role.name,
-        action_type: 'create',
-        action: `create -> role -> ${createRoledto.name}`,
-      });
-    return res;
+    return await this.roleService.create(createRoledto, admin);
   }
 
   @SerializeOptions({
@@ -111,36 +100,17 @@ export class RoleController {
   async update(
     @Param('id') id: number,
     @Body() updateRoleDto: UpdateRoleDto,
-    @Request() req: any,
+    @SessionAdmin() admin: Admin,
   ): Promise<AdminRole> {
-    const role = await this.roleService.findOne({ id });
-    const res = await this.roleService.update(updateRoleDto, id);
-    if (res)
-      await this.adminLogService.createLog({
-        name: req.user.name,
-        role: req.user.role.name,
-        action_type: 'update',
-        action: `update -> role -> ${role.name}`,
-        new: updateRoleDto,
-        old: {
-          name: role.name,
-          permissions: role.permissions,
-        },
-      });
-
-    return res;
+    return await this.roleService.update(updateRoleDto, id, admin);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async remove(@Param('id') id: number, @Request() req: any): Promise<void> {
-    const role = this.roleService.findOne({ id });
-    await this.adminLogService.createLog({
-      name: req.user.name,
-      role: req.user.role.name,
-      action_type: 'delete',
-      action: `delete -> role -> ${(await role).name}`,
-    });
-    return await this.roleService.softDelete(id);
+  async remove(
+    @Param('id') id: number,
+    @SessionAdmin() admin: Admin,
+  ): Promise<void> {
+    return await this.roleService.softDelete(id, admin);
   }
 }

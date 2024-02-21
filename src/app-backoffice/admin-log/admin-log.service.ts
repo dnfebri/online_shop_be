@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { AdminLog } from 'src/entities/admin-log.entity';
+import { AdminActivity } from 'src/entities/admin-activity.entity';
 import { ACTION_TYPE } from 'src/enums/log.enum';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
@@ -12,7 +12,7 @@ import { Between, Like, Repository } from 'typeorm';
 
 interface LogFilter extends IPaginationOptions {
   action_type?: ACTION_TYPE;
-  role?: string;
+  role?: number;
   name?: string;
   created_at?: Date[];
 }
@@ -20,8 +20,8 @@ interface LogFilter extends IPaginationOptions {
 @Injectable()
 export class AdminLogService {
   constructor(
-    @InjectRepository(AdminLog)
-    private adminLogRepository: Repository<AdminLog>,
+    @InjectRepository(AdminActivity)
+    private adminLogRepository: Repository<AdminActivity>,
   ) {}
   createLog(data: any) {
     return this.adminLogRepository.save(
@@ -31,7 +31,7 @@ export class AdminLogService {
 
   async findManyWithPagination(
     condition: LogFilter,
-  ): Promise<[AdminLog[], number]> {
+  ): Promise<[AdminActivity[], number]> {
     let startDate;
     let endDate;
     if (condition.created_at) {
@@ -68,13 +68,16 @@ export class AdminLogService {
       const [data, count] = await this.adminLogRepository.findAndCount({
         skip: (condition.page - 1) * condition.limit,
         take: condition.limit,
+        relations: { admin: { role: true } },
         where: {
           action_type: condition.action_type,
           audit_trail: {
             created_at: condition.created_at && Between(startDate, endDate),
           },
-          role: condition.role,
-          name: condition.name && Like(`%${condition.name}%`),
+          admin: {
+            role: { id: condition.role },
+            name: condition.name && Like(`%${condition.name}%`),
+          },
         },
         order: { id: 'DESC' },
       });
@@ -84,8 +87,13 @@ export class AdminLogService {
     }
   }
 
-  async findOne(condition: EntityCondition<AdminLog>): Promise<AdminLog> {
-    const admin = await this.adminLogRepository.findOne({ where: condition });
+  async findOne(
+    condition: EntityCondition<AdminActivity>,
+  ): Promise<AdminActivity> {
+    const admin = await this.adminLogRepository.findOne({
+      where: condition,
+      relations: { admin: true },
+    });
     if (!admin) {
       throw new NotFoundException('Cant find admin');
     }

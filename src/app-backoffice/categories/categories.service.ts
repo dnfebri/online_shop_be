@@ -131,7 +131,7 @@ export class CategoriesService {
       lock: { mode: 'pessimistic_write' },
     });
 
-    const deepDeef = getDeepDiff({ name: data.name }, { name: category.name });
+    const deepDeef = getDeepDiff({ name: category.name }, { name: data.name });
     if (Object.values(deepDeef).length <= 0) {
       await queryRunner.rollbackTransaction();
       return category;

@@ -17,7 +17,6 @@ import { NullableType } from 'src/shared/types/nullable.type';
 import { ErrorException } from 'src/shared/exceptions/error.exception';
 import { compare } from 'bcrypt';
 import { ChangePasswordDTO } from './dto/change-password.dto';
-import { UserService } from '../user/user.service';
 import { User } from 'src/entities/user.entity';
 import {
   createLog,
@@ -37,20 +36,41 @@ export class AdminService {
     @InjectRepository(Admin)
     private adminsRepository: Repository<Admin>,
     private datasource: DataSource,
-    private userService: UserService,
     private roleService: RoleService,
   ) {}
 
   async changePasswordUser(
     user_id: string,
     payload: ChangePasswordDTO,
+    admin: Admin,
   ): Promise<User> {
-    const user = await this.userService.findOne({ id: user_id });
-    if (!user) throw new BadRequestException();
     if (payload.password != payload.confirm_password)
       throw new BadRequestException();
-    user.password = payload.password;
-    return await user.save();
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    const user = await queryRunner.manager.findOneOrFail(User, {
+      where: { id: user_id },
+      lock: { mode: 'pessimistic_write' },
+    });
+    try {
+      user.password = payload.password;
+      const res = await queryRunner.manager.save(user);
+
+      await queryRunner.manager.insert(AdminActivity, {
+        action: updateLog(ModuleName.USER + 'password', user.name),
+        action_type: ACTION_TYPE.UPDATE,
+        admin,
+      });
+
+      await queryRunner.commitTransaction();
+      return res;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
+    }
   }
 
   async findManyWithPagination(
@@ -209,12 +229,12 @@ export class AdminService {
     });
 
     const deepDeef = getDeepDiff(
+      { email: admin.email, name: admin.name, role_id: admin.role.id },
       {
         email: payload.email,
         name: payload.name,
         role_id: payload.role_id,
       },
-      { email: admin.email, name: admin.name, role_id: admin.role.id },
     );
     if (Object.values(deepDeef).length <= 0) {
       await queryRunner.rollbackTransaction();

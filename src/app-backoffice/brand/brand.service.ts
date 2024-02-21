@@ -84,8 +84,8 @@ export class BrandService {
     });
 
     const deepDeef = getDeepDiff(
-      { name: payload.name },
       { name: curentBrand.name },
+      { name: payload.name },
     );
     if (Object.values(deepDeef).length <= 0) {
       await queryRunner.rollbackTransaction();

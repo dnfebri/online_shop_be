@@ -23,7 +23,6 @@ import { UpdateCategoryDto } from './dto/update-categories.dto';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { Category } from 'src/entities/category.entity';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
-import { AdminLogService } from '../admin-log/admin-log.service';
 import { SessionAdmin } from 'src/shared/decorators/admin.decorator';
 import { Admin } from 'src/entities/admin.entity';
 
@@ -35,10 +34,7 @@ import { Admin } from 'src/entities/admin.entity';
   path: '/backoffice/categories',
 })
 export class CategoriesController {
-  constructor(
-    private categoryService: CategoriesService,
-    private adminLogService: AdminLogService,
-  ) {}
+  constructor(private categoryService: CategoriesService) {}
 
   @SerializeOptions({
     groups: ['admin'],

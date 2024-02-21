@@ -14,9 +14,7 @@ import {
   ParseIntPipe,
   UseInterceptors,
   Delete,
-  Request,
   Put,
-  // Put,
 } from '@nestjs/common';
 import { ProductBundlingService } from './product-bundling.service';
 import { ApiBearerAuth, ApiConsumes, ApiQuery, ApiTags } from '@nestjs/swagger';
@@ -28,12 +26,13 @@ import { PaginationResultType } from 'src/shared/types/pagination-result.type';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { IsNull, Not } from 'typeorm';
-import { AdminLogService } from '../admin-log/admin-log.service';
 import { Category } from 'src/entities/category.entity';
 import { Brand } from 'src/entities/brand.entity';
 import { UpdateProductBundlingDto } from './dto/update-bundling.dto';
 import { CreateStockProductBundlingDto } from './dto/create-stock-bundling.dto';
 import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
+import { SessionAdmin } from 'src/shared/decorators/admin.decorator';
+import { Admin } from 'src/entities/admin.entity';
 // import { UpdateProductBundlingDto } from './dto/update-bundling.dto';
 
 @ApiTags('Products Bundling')
@@ -45,10 +44,7 @@ import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
 })
 @Controller('product-bundling')
 export class ProductBundlingController {
-  constructor(
-    private productBundlingService: ProductBundlingService,
-    private adminLogService: AdminLogService,
-  ) {}
+  constructor(private productBundlingService: ProductBundlingService) {}
 
   @SerializeOptions({
     groups: ['admin'],
@@ -94,6 +90,7 @@ export class ProductBundlingController {
   async crete(
     @UploadedFiles() files: Express.Multer.File[],
     @Body() data: CreateProductBundlingDto,
+    @SessionAdmin() admin: Admin,
   ): Promise<Product> {
     data.imgs = files;
     if (!data.is_active) {
@@ -103,6 +100,7 @@ export class ProductBundlingController {
     }
     const result = await this.productBundlingService.createProductBundling(
       data,
+      admin,
     );
 
     return result;
@@ -128,10 +126,12 @@ export class ProductBundlingController {
   async update(
     @Body() data: UpdateProductBundlingDto,
     @Param('id') id: number,
+    @SessionAdmin() admin: Admin,
   ): Promise<Product> {
     const result = await this.productBundlingService.updateWithoutStock(
       data,
       id,
+      admin,
     );
     return result;
   }
@@ -144,24 +144,19 @@ export class ProductBundlingController {
   async updateStock(
     @Body() data: CreateStockProductBundlingDto,
     @Param('id') id: number,
+    @SessionAdmin() admin: Admin,
   ): Promise<OkResponse<number>> {
     const result = await this.productBundlingService.updateStock(
       id,
       data.stock,
+      admin,
     );
     return okTransform(result);
   }
 
   @HttpCode(HttpStatus.NO_CONTENT)
   @Delete(':id')
-  async remove(@Param('id') id: number, @Request() req: any) {
-    const product = await this.productBundlingService.findById({ id });
-    await this.adminLogService.createLog({
-      name: req.user.name,
-      role: req.user.role.name,
-      action_type: 'delete',
-      action: `delete -> product -> ${product.name}`,
-    });
-    return await this.productBundlingService.remove(product.id);
+  async remove(@Param('id') id: number, @SessionAdmin() admin: Admin) {
+    return await this.productBundlingService.remove(id, admin);
   }
 }

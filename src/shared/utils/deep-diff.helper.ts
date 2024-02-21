@@ -7,7 +7,7 @@ export function getDeepDiff(
   if (!diff) return {};
 
   const meta = diff.map((value) => {
-    return { [value.path[0]]: `${value.rhs} -> ${value.lhs}` };
+    return { [value.path[0]]: `${value.lhs} -> ${value.rhs}` };
   });
   const combinedMeta = meta.reduce((acc, currentValue) => {
     return { ...acc, ...currentValue };

@@ -85,8 +85,9 @@ export class AdminController {
   async changePasswordUser(
     @Param('user_id') user_id: string,
     @Body() payload: ChangePasswordDTO,
+    @SessionAdmin() admin: Admin,
   ) {
-    return await this.adminService.changePasswordUser(user_id, payload);
+    return await this.adminService.changePasswordUser(user_id, payload, admin);
   }
 
   @SerializeOptions({

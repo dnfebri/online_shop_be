@@ -61,6 +61,10 @@ export class CoinSettingsService {
 
     const meta = getDeepDiff(
       {
+        is_bundling_calculate: coinSetting.is_bundling_calculate,
+        is_checkout_calculate: coinSetting.is_checkout_calculate,
+      },
+      {
         is_bundling_calculate:
           payload.calculation_type === CoinEventType.BUNDLING
             ? payload.status
@@ -69,10 +73,6 @@ export class CoinSettingsService {
           payload.calculation_type === CoinEventType.CHECKOUT
             ? payload.status
             : coinSetting.is_checkout_calculate,
-      },
-      {
-        is_bundling_calculate: coinSetting.is_bundling_calculate,
-        is_checkout_calculate: coinSetting.is_checkout_calculate,
       },
     );
 
@@ -83,7 +83,7 @@ export class CoinSettingsService {
     try {
       await queryRunner.manager.update(
         CoinSettings,
-        { id: coinSetting },
+        { id: coinSetting.id },
         {
           is_bundling_calculate:
             payload.calculation_type === CoinEventType.BUNDLING
@@ -106,6 +106,7 @@ export class CoinSettingsService {
       await queryRunner.commitTransaction();
       return coinSetting;
     } catch (error) {
+      console.log(error);
       await queryRunner.rollbackTransaction();
       throw new InternalServerErrorException();
     } finally {
@@ -134,9 +135,9 @@ export class CoinSettingsService {
       );
 
       await queryRunner.manager.insert(AdminActivity, {
-        action: status
-          ? `activated`
-          : `disactivated` + `-> coin setting -> id=${coinSetting.id}`,
+        action: `${
+          status ? 'activated' : 'disactivated'
+        } -> coin setting -> id=${coinSetting.id}`,
         action_type: ACTION_TYPE.UPDATE,
         admin,
       });
@@ -211,8 +212,8 @@ export class CoinSettingsService {
     });
 
     const meta = getDeepDiff(
-      { term_and_condition: payload.term_and_condition },
       { term_and_condition: coinSetting.term_and_condition },
+      { term_and_condition: payload.term_and_condition },
     );
     try {
       await queryRunner.manager.update(

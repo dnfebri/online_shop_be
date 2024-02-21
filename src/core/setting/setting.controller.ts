@@ -6,7 +6,6 @@ import {
   HttpStatus,
   Param,
   Post,
-  Request,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
@@ -21,7 +20,8 @@ import { SettingEasywaDto } from './dto/setting-easywa.dto';
 import { SettingXenditDto } from './dto/setting-xendit.dto';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { SettingShipperDto } from './dto/setting-shipper.dto';
-import { AdminLogService } from 'src/app-backoffice/admin-log/admin-log.service';
+import { SessionAdmin } from 'src/shared/decorators/admin.decorator';
+import { Admin } from 'src/entities/admin.entity';
 
 @ApiTags('Setting')
 @ApiBearerAuth()
@@ -31,10 +31,7 @@ import { AdminLogService } from 'src/app-backoffice/admin-log/admin-log.service'
   version: '1',
 })
 export class SettingController {
-  constructor(
-    private readonly settingService: SettingService,
-    private adminLogService: AdminLogService,
-  ) {}
+  constructor(private readonly settingService: SettingService) {}
 
   @Get(':key')
   async findByKey(@Param('key') key: string): Promise<OkResponse<void>> {
@@ -63,108 +60,56 @@ export class SettingController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async saveEasywa(
     @Body() payload: SettingEasywaDto,
-    @Request() req: any,
+    @SessionAdmin() admin: Admin,
   ): Promise<OkResponse<void>> {
-    const easywa: any = await this.settingService.findByKey(SETTING_EASYWA);
-    const res = okTransform(
-      await this.settingService.save({
-        key: SETTING_EASYWA,
-        value: JSON.stringify(payload),
-      }),
+    return okTransform(
+      await this.settingService.save(
+        {
+          key: SETTING_EASYWA,
+          value: JSON.stringify(payload),
+        },
+        admin,
+      ),
       undefined,
       HttpStatus.NO_CONTENT,
     );
-    if (res)
-      await this.adminLogService.createLog({
-        name: req.user.name,
-        role: req.user.role.name,
-        action_type: 'update',
-        action: `update -> setting -> easywa`,
-        old: easywa
-          ? {
-              email: easywa.email,
-              'secret-key': easywa['secret-key'],
-            }
-          : {
-              data: 'empty data',
-            },
-        new: payload,
-      });
-
-    return res;
   }
 
   @Post('/xendit')
   @HttpCode(HttpStatus.NO_CONTENT)
   async saveXendit(
     @Body() payload: SettingXenditDto,
-    @Request() req: any,
+    @SessionAdmin() admin: Admin,
   ): Promise<OkResponse<void>> {
-    const xendit: any = await this.settingService.findByKey(SETTING_XENDIT);
-    const res = okTransform(
-      await this.settingService.save({
-        key: SETTING_XENDIT,
-        value: JSON.stringify(payload),
-      }),
+    return okTransform(
+      await this.settingService.save(
+        {
+          key: SETTING_XENDIT,
+          value: JSON.stringify(payload),
+        },
+        admin,
+      ),
       undefined,
       HttpStatus.NO_CONTENT,
     );
-
-    if (res)
-      await this.adminLogService.createLog({
-        name: req.user.name,
-        role: req.user.role.name,
-        action_type: 'update',
-        action: `update -> setting -> xendit`,
-        old: xendit
-          ? {
-              apiKey: xendit.apiKey,
-              callbackToken: xendit.callbackToken,
-            }
-          : { data: 'empty data' },
-        new: payload,
-      });
-
-    return res;
   }
 
   @Post('/shipper')
   @HttpCode(HttpStatus.NO_CONTENT)
   async saveShipper(
     @Body() payload: SettingShipperDto,
-    @Request() req: any,
+    @SessionAdmin() admin: Admin,
   ): Promise<OkResponse<void>> {
-    const shipper: any = await this.settingService.findByKey(SETTING_SHIPPER);
-    const res = okTransform(
-      await this.settingService.save({
-        key: SETTING_SHIPPER,
-        value: JSON.stringify(payload),
-      }),
+    return okTransform(
+      await this.settingService.save(
+        {
+          key: SETTING_SHIPPER,
+          value: JSON.stringify(payload),
+        },
+        admin,
+      ),
       undefined,
       HttpStatus.NO_CONTENT,
     );
-
-    if (res)
-      await this.adminLogService.createLog({
-        name: req.user.name,
-        role: req.user.role.name,
-        action_type: 'update',
-        action: `update -> setting -> shipper`,
-        old: shipper
-          ? {
-              'x-api-key': shipper['x-api-key'],
-              expeditions: shipper.expeditions,
-              consigner: JSON.stringify(shipper.consigner),
-              origin: JSON.stringify(shipper.origin),
-            }
-          : { data: 'empty data' },
-        new: {
-          ...payload,
-          consigner: JSON.stringify(payload.consigner),
-          origin: JSON.stringify(payload.origin),
-        },
-      });
-
-    return res;
   }
 }
