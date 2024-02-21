@@ -75,7 +75,7 @@ export class AdminLogService {
             created_at: condition.created_at && Between(startDate, endDate),
           },
           admin: {
-            role: { id: condition.role },
+            role: condition.role ? { id: condition.role } : undefined,
             name: condition.name && Like(`%${condition.name}%`),
           },
         },
@@ -83,6 +83,7 @@ export class AdminLogService {
       });
       return [data, count];
     } catch (error) {
+      console.log(error);
       throw new InternalServerErrorException();
     }
   }
