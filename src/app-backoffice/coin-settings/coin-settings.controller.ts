@@ -21,6 +21,8 @@ import { CoinSettings } from 'src/entities/coin-settings.entity';
 import { PaginationResultType } from 'src/shared/types/pagination-result.type';
 import { UpdateCalculationStatusCoinSettingDto } from './dto/update-calculation-status.dto';
 import { UpdateStatusCoinSettingDTO } from './dto/update-status.dto';
+import { SessionAdmin } from 'src/shared/decorators/admin.decorator';
+import { Admin } from 'src/entities/admin.entity';
 
 @ApiBearerAuth()
 @ApiTags('Coin Settings')
@@ -67,8 +69,13 @@ export class CoinSettingsController {
   async updateCalculationStatus(
     @Param('id') id: number,
     @Body() paylaod: UpdateCalculationStatusCoinSettingDto,
+    @SessionAdmin() admin: Admin,
   ): Promise<CoinSettings> {
-    return await this.coinSettingService.updateCalculationStatus(id, paylaod);
+    return await this.coinSettingService.updateCalculationStatus(
+      id,
+      paylaod,
+      admin,
+    );
   }
 
   @Put('/status/:id')
@@ -76,19 +83,30 @@ export class CoinSettingsController {
   async updateStatus(
     @Param('id') id: number,
     @Body() payload: UpdateStatusCoinSettingDTO,
+    @SessionAdmin() admin: Admin,
   ): Promise<CoinSettings> {
-    return await this.coinSettingService.updateStatus(id, payload.status);
+    return await this.coinSettingService.updateStatus(
+      id,
+      payload.status,
+      admin,
+    );
   }
 
   @Post('/')
   @HttpCode(HttpStatus.CREATED)
-  async create(@Body() payload: CreateCoinSettingsDto): Promise<CoinSettings> {
-    return await this.coinSettingService.create(payload);
+  async create(
+    @Body() payload: CreateCoinSettingsDto,
+    @SessionAdmin() admin: Admin,
+  ): Promise<CoinSettings> {
+    return await this.coinSettingService.create(payload, admin);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async delete(@Param('id') id: number): Promise<void> {
-    await this.coinSettingService.deleteLeaderboard(id);
+  async delete(
+    @Param('id') id: number,
+    @SessionAdmin() admin: Admin,
+  ): Promise<void> {
+    await this.coinSettingService.deleteLeaderboard(id, admin);
   }
 }

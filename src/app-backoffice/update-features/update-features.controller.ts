@@ -6,14 +6,11 @@ import {
   Get,
   HttpCode,
   HttpStatus,
-  InternalServerErrorException,
-  NotFoundException,
   Param,
   ParseIntPipe,
   Post,
   Put,
   Query,
-  Request,
   SerializeOptions,
   UseGuards,
 } from '@nestjs/common';
@@ -21,11 +18,12 @@ import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { CreateUpdateFeaturesDto } from './dto/create-update-features.dto';
 import { UpdateFeaturesService } from './update-features.service';
-import { AdminLogService } from '../admin-log/admin-log.service';
 import { UpdateFeatures } from 'src/entities/update-features.entity';
 import { PaginationResultType } from 'src/shared/types/pagination-result.type';
 import { customPagination } from 'src/shared/utils/pagination';
 import { NullableType } from 'src/shared/types/nullable.type';
+import { SessionAdmin } from 'src/shared/decorators/admin.decorator';
+import { Admin } from 'src/entities/admin.entity';
 
 @ApiTags('UpdateFeatures')
 @ApiBearerAuth()
@@ -35,28 +33,16 @@ import { NullableType } from 'src/shared/types/nullable.type';
   path: '/backoffice/update-features',
 })
 export class UpdateFeaturesController {
-  constructor(
-    private readonly updateFeatureService: UpdateFeaturesService,
-    private readonly adminLogService: AdminLogService,
-  ) {}
+  constructor(private readonly updateFeatureService: UpdateFeaturesService) {}
 
   @SerializeOptions({ groups: ['admin'] })
   @HttpCode(HttpStatus.CREATED)
   @Post()
   async create(
     @Body() data: CreateUpdateFeaturesDto,
-    @Request() req: any,
+    @SessionAdmin() admin: Admin,
   ): Promise<UpdateFeatures> {
-    const res = await this.updateFeatureService.create(data);
-    if (res) {
-      await this.adminLogService.createLog({
-        name: req.user.name,
-        role: req.user.role.name,
-        action_type: 'create',
-        action: `create -> update feature -> ${data.name}`,
-      });
-    }
-    return res;
+    return await this.updateFeatureService.create(data, admin);
   }
 
   @SerializeOptions({ groups: ['admin'] })
@@ -94,32 +80,9 @@ export class UpdateFeaturesController {
   async update(
     @Param('id') id: number,
     @Body() payload: CreateUpdateFeaturesDto,
-    @Request() req: any,
+    @SessionAdmin() admin: Admin,
   ): Promise<UpdateFeatures> {
-    const updateFeature = await this.updateFeatureService.findOne({ id: id });
-    if (!updateFeature) throw new NotFoundException();
-    const res = await this.updateFeatureService.update(id, payload);
-    if (res) {
-      await this.adminLogService.createLog({
-        name: req.user.name,
-        role: req.user.role.name,
-        action_type: 'update',
-        action: `update -> Update Feature -> ${updateFeature.name}`,
-        old: {
-          name: updateFeature.name,
-          start: updateFeature.start,
-          end: updateFeature.end,
-          messages: updateFeature.messages,
-        },
-        new: {
-          name: payload.name,
-          start: payload.start,
-          end: payload.end,
-          messages: payload.messages,
-        },
-      });
-    }
-    return res;
+    return await this.updateFeatureService.update(id, payload, admin);
   }
 
   @SerializeOptions({ groups: ['admin'] })
@@ -127,20 +90,8 @@ export class UpdateFeaturesController {
   @Delete(':id')
   async deleteUpdateFeature(
     @Param('id') id: number,
-    @Request() req: any,
+    @SessionAdmin() admin: Admin,
   ): Promise<void> {
-    const updateFeatures = await this.updateFeatureService.findOne({ id: id });
-    if (!updateFeatures) throw new NotFoundException();
-    try {
-      await this.updateFeatureService.delete(id);
-      await this.adminLogService.createLog({
-        name: req.user.name,
-        role: req.user.role.name,
-        action_type: 'delete',
-        action: `delete -> update features -> ${updateFeatures.name}`,
-      });
-    } catch (error) {
-      throw new InternalServerErrorException(0);
-    }
+    await this.updateFeatureService.delete(id, admin);
   }
 }

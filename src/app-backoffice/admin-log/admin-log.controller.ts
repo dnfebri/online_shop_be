@@ -12,11 +12,11 @@ import {
 } from '@nestjs/common';
 import { AdminLogService } from './admin-log.service';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { AdminLog } from 'src/entities/admin-log.entity';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { ACTION_TYPE } from 'src/enums/log.enum';
 import { customPagination } from 'src/shared/utils/pagination';
 import { PaginationResultType } from 'src/shared/types/pagination-result.type';
+import { AdminActivity } from 'src/entities/admin-activity.entity';
 
 @ApiTags('Admin Log')
 @ApiBearerAuth()
@@ -40,10 +40,10 @@ export class AdminLogController {
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
     @Query('action_type') action_type?: ACTION_TYPE,
-    @Query('role') role?: string,
+    @Query('role') role?: number,
     @Query('created_at') created_at?: Date[],
     @Query('name') name?: string,
-  ): Promise<PaginationResultType<AdminLog>> {
+  ): Promise<PaginationResultType<AdminActivity>> {
     if (limit > 50) {
       limit = 50;
     }

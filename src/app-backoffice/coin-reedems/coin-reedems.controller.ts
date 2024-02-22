@@ -18,6 +18,8 @@ import { NullableType } from 'src/shared/types/nullable.type';
 import { CoinReedems } from 'src/entities/coin-reedem.entity';
 import { PaginationResultType } from 'src/shared/types/pagination-result.type';
 import { UpdateCoinReedemDTO } from './dto/update-coin-reedem.dto';
+import { SessionAdmin } from 'src/shared/decorators/admin.decorator';
+import { Admin } from 'src/entities/admin.entity';
 
 @ApiBearerAuth()
 @ApiTags('Coin Reedems')
@@ -59,7 +61,8 @@ export class CoinReedemsController {
   async update(
     @Param('id') id: number,
     @Body() payload: UpdateCoinReedemDTO,
+    @SessionAdmin() admin: Admin,
   ): Promise<CoinReedems> {
-    return await this.coinReedemService.update(id, payload);
+    return await this.coinReedemService.update(id, payload, admin);
   }
 }

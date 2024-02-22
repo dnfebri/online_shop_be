@@ -22,6 +22,8 @@ import { customPagination } from 'src/shared/utils/pagination';
 import { PaginationResultType } from 'src/shared/types/pagination-result.type';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { SessionAdmin } from 'src/shared/decorators/admin.decorator';
+import { Admin } from 'src/entities/admin.entity';
 
 @ApiBearerAuth()
 @ApiTags('Coin Reward Category')
@@ -40,9 +42,10 @@ export class CoinRewardCategoryController {
   async create(
     @Body() payload: CreateCoinRewardCategoryDTO,
     @UploadedFile() icon: Express.Multer.File,
+    @SessionAdmin() admin: Admin,
   ): Promise<CoinRewardCategory> {
     payload.icon = icon;
-    return await this.coinRewardCategoryServive.create(payload);
+    return await this.coinRewardCategoryServive.create(payload, admin);
   }
 
   @Get()
@@ -79,14 +82,18 @@ export class CoinRewardCategoryController {
     @Param('id') id: number,
     @Body() payload: CreateCoinRewardCategoryDTO,
     @UploadedFile() icon: Express.Multer.File,
+    @SessionAdmin() admin: Admin,
   ): Promise<CoinRewardCategory> {
     payload.icon = icon;
-    return await this.coinRewardCategoryServive.update(id, payload);
+    return await this.coinRewardCategoryServive.update(id, payload, admin);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async delete(@Param('id') id: number): Promise<void> {
-    await this.coinRewardCategoryServive.delete(id);
+  async delete(
+    @Param('id') id: number,
+    @SessionAdmin() admin: Admin,
+  ): Promise<void> {
+    await this.coinRewardCategoryServive.delete(id, admin);
   }
 }

@@ -1,7 +1,8 @@
 import { Expose } from 'class-transformer';
 import { Entity, PrimaryGeneratedColumn, Column, ManyToOne } from 'typeorm';
-import { EntityHelper } from 'src/shared/utils/entity-helper';
+import { AuditTrail, EntityHelper } from 'src/shared/utils/entity-helper';
 import { Admin } from './admin.entity';
+import { ACTION_TYPE } from 'src/enums/log.enum';
 
 @Entity()
 export class AdminActivity extends EntityHelper {
@@ -12,15 +13,18 @@ export class AdminActivity extends EntityHelper {
   @Expose({ groups: ['admin'] })
   action: string;
 
-  @Column('json')
+  @Column()
+  @Expose({ groups: ['admin'] })
+  action_type: ACTION_TYPE;
+
+  @Column('json', { nullable: true })
   @Expose({ groups: ['admin'] })
   meta: object;
 
-  @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
-  timestamp: Date;
+  @Column(() => AuditTrail, { prefix: false })
+  audit_trail: AuditTrail;
 
   @ManyToOne(() => Admin, (entity) => entity.activities, {
-    onDelete: 'CASCADE',
     nullable: false,
     eager: false,
   })

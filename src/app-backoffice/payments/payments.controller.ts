@@ -6,13 +6,11 @@ import {
   Get,
   HttpCode,
   HttpStatus,
-  NotFoundException,
   Param,
   ParseIntPipe,
   Post,
   Put,
   Query,
-  Request,
   SerializeOptions,
   UploadedFile,
   UseGuards,
@@ -26,10 +24,11 @@ import { UpdatePaymentDto } from './dto/update-payments.dto';
 import { Payment } from 'src/entities/payment.entity';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { AdminLogService } from '../admin-log/admin-log.service';
 import { customPagination } from 'src/shared/utils/pagination';
 import { PaginationResultType } from 'src/shared/types/pagination-result.type';
 import { HowToPayDto } from './dto/update-howToPay.dto';
+import { SessionAdmin } from 'src/shared/decorators/admin.decorator';
+import { Admin } from 'src/entities/admin.entity';
 
 @ApiTags('Payments')
 @ApiBearerAuth()
@@ -39,10 +38,7 @@ import { HowToPayDto } from './dto/update-howToPay.dto';
   path: '/backoffice/payments',
 })
 export class PaymentsController {
-  constructor(
-    private paymentService: PaymentsService,
-    private adminLogService: AdminLogService,
-  ) {}
+  constructor(private paymentService: PaymentsService) {}
 
   @SerializeOptions({ groups: ['admin'] })
   @HttpCode(HttpStatus.CREATED)
@@ -52,18 +48,10 @@ export class PaymentsController {
   async create(
     @UploadedFile() file: Express.Multer.File,
     @Body() data: CreatePaymentDto,
-    @Request() req: any,
+    @SessionAdmin() admin: Admin,
   ): Promise<Payment> {
     data.img = file;
-    const res = await this.paymentService.create(data);
-    if (res)
-      await this.adminLogService.createLog({
-        name: req.user.name,
-        role: req.user.role.name,
-        action_type: 'create',
-        action: `create -> payment method -> ${data.name}`,
-      });
-    return res;
+    return await this.paymentService.create(data, admin);
   }
 
   @SerializeOptions({
@@ -115,50 +103,11 @@ export class PaymentsController {
     @UploadedFile() file: Express.Multer.File,
     @Body() data: UpdatePaymentDto,
     @Param('id') id: number,
-    @Request() req: any,
+    @SessionAdmin() admin: Admin,
   ): Promise<Payment> {
     data.img = file;
 
-    const payment = await this.paymentService
-      .findOne({
-        id: id,
-      })
-      .then((res) => {
-        return res;
-      })
-      .catch(() => {
-        throw new NotFoundException();
-      });
-
-    const res = await this.paymentService.update(id, data);
-
-    if (res) {
-      // const { __typename, audit_trail, ...oldPayment } = await payment;
-      // delete (await payment).__typename;
-      await this.adminLogService.createLog({
-        name: req.user.name,
-        role: req.user.role.name,
-        action_type: 'update',
-        action: `update -> payment method -> ${payment.name}`,
-        old: {
-          img: payment.img,
-          code: payment.code,
-          name: payment.name,
-          group: payment.group,
-          fee_flat: payment.fee_flat,
-          provider: payment.provider,
-          is_active: payment.is_active,
-          max_amount: payment.max_amount,
-          min_amount: payment.min_amount,
-          fee_percentage: payment.fee_percentage,
-        },
-        new: {
-          ...data,
-          img: data.img ? file.originalname : 'Tidak merubah gambar',
-        },
-      });
-    }
-    return res;
+    return await this.paymentService.update(id, data, admin);
   }
 
   @SerializeOptions({ groups: ['admin'] })
@@ -167,22 +116,18 @@ export class PaymentsController {
   async updateHowToPay(
     @Body() data: HowToPayDto,
     @Param('id') id: number,
+    @SessionAdmin() admin: Admin,
   ): Promise<Payment> {
-    const res = await this.paymentService.updateHowToPay(id, data);
-    return res;
+    return await this.paymentService.updateHowToPay(id, data, admin);
   }
 
   @SerializeOptions({ groups: ['admin'] })
   @HttpCode(HttpStatus.NO_CONTENT)
   @Delete(':id')
-  async remove(@Param('id') id: number, @Request() req: any): Promise<void> {
-    const payment = this.paymentService.findOne({ id });
-    await this.adminLogService.createLog({
-      name: req.user.name,
-      role: req.user.role.name,
-      action_type: 'delete',
-      action: `delete -> payment method -> ${(await payment).name}`,
-    });
-    return await this.paymentService.remove(id);
+  async remove(
+    @Param('id') id: number,
+    @SessionAdmin() admin: Admin,
+  ): Promise<void> {
+    return await this.paymentService.remove(id, admin);
   }
 }

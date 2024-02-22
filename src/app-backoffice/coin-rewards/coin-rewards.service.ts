@@ -8,12 +8,22 @@ import { CoinRewards } from 'src/entities/coin-rewards.entity';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { CreateCoinRewardsDTO } from './dto/create-coin-rewards.dto';
 import { CoinRewardCategoryService } from '../coin-reward-category/coin-reward-category.service';
 import { ErrorException } from 'src/shared/exceptions/error.exception';
 import { FileService } from 'src/core/file/file.service';
 import { UpdateCoinRewardsDTO } from './dto/update-coin-rewards.dto';
+import {
+  createLog,
+  deleteLog,
+  updateLog,
+} from 'src/shared/utils/log-action.helper';
+import { ModuleName } from 'src/enums/module-name.enum';
+import { ACTION_TYPE } from 'src/enums/log.enum';
+import { AdminActivity } from 'src/entities/admin-activity.entity';
+import { Admin } from 'src/entities/admin.entity';
+import { getDeepDiff } from 'src/shared/utils/deep-diff.helper';
 
 @Injectable()
 export class CoinRewardsService {
@@ -22,6 +32,7 @@ export class CoinRewardsService {
     private coinRewardRepository: Repository<CoinRewards>,
     private coinRewardCategoryService: CoinRewardCategoryService,
     private readonly fileService: FileService,
+    private readonly datasource: DataSource,
   ) {}
 
   async findManyWithPagination(
@@ -49,7 +60,10 @@ export class CoinRewardsService {
     });
   }
 
-  async create(payload: CreateCoinRewardsDTO): Promise<CoinRewards> {
+  async create(
+    payload: CreateCoinRewardsDTO,
+    admin: Admin,
+  ): Promise<CoinRewards> {
     const coin_reward_category = await this.coinRewardCategoryService.findOne({
       id: payload.coin_reward_category_id,
     });
@@ -68,7 +82,7 @@ export class CoinRewardsService {
       });
     }
 
-    const thumbnailPath = (
+    const thumbnail = (
       await this.fileService.upload(
         payload.thumbnails,
         'events/coin/rewards/thumbnail',
@@ -79,7 +93,7 @@ export class CoinRewardsService {
       )
     ).key;
 
-    const bannerPath = (
+    const banner = (
       await this.fileService.upload(
         payload.banners,
         'events/coin/rewards/banner',
@@ -87,45 +101,62 @@ export class CoinRewardsService {
       )
     ).key;
 
-    return await this.coinRewardRepository.save(
-      this.coinRewardRepository.create({
-        banner: bannerPath,
-        thumbnail: thumbnailPath,
-        name: payload.name,
-        minimum_coin: Number(payload.minimum_coin),
-        item_remaining: Number(payload.item_remaining),
-        description: payload.descriptions,
-        term_and_condition: payload.term_and_condition,
-        is_active: payload.is_active,
-        coin_reward_category,
-      }),
-    );
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    try {
+      const res = await queryRunner.manager.save(
+        queryRunner.manager.create(CoinRewards, {
+          banner,
+          thumbnail,
+          name: payload.name,
+          minimum_coin: +payload.minimum_coin,
+          item_remaining: +payload.item_remaining,
+          description: payload.descriptions,
+          term_and_condition: payload.term_and_condition,
+          is_active: payload.is_active,
+          coin_reward_category,
+        }),
+      );
+
+      await queryRunner.manager.insert(AdminActivity, {
+        action: createLog(ModuleName.COIN_REWARD, res.name),
+        action_type: ACTION_TYPE.CREATE,
+        admin,
+      });
+      await queryRunner.commitTransaction();
+      return res;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
+    }
   }
 
-  async update(id: number, payload: UpdateCoinRewardsDTO) {
+  async update(id: number, payload: UpdateCoinRewardsDTO, admin: Admin) {
     const coin_reward_category = await this.coinRewardCategoryService.findOne({
       id: payload.coin_reward_category_id,
     });
 
+    let banner: string | undefined;
+    let thumbnail: string | undefined;
+
     if (!coin_reward_category) throw new BadRequestException();
 
-    const coinRewards = await this.findOne({ id: id });
-    if (!coinRewards) throw new BadRequestException();
-
-    coinRewards.name = payload.name;
-    coinRewards.minimum_coin = Number(payload.minimum_coin);
-    coinRewards.description = payload.descriptions;
-    if (payload.term_and_condition) {
-      coinRewards.term_and_condition = payload.term_and_condition;
-    }
-    coinRewards.expired_at = payload.expired_at;
-    coinRewards.is_active = payload.is_active;
-    coinRewards.coin_reward_category = coin_reward_category;
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    const coinReward = await queryRunner.manager.findOneOrFail(CoinRewards, {
+      where: { id: id },
+      relations: { coin_reward_category: true },
+      lock: { mode: 'pessimistic_write' },
+    });
     if (payload.banners) {
-      if (coinRewards.banner != null) {
-        await this.fileService.deleteImage(coinRewards.banner);
+      if (coinReward.banner != null) {
+        await this.fileService.deleteImage(coinReward.banner);
       }
-      coinRewards.banner = (
+      banner = (
         await this.fileService.upload(
           payload.banners,
           'events/coin/rewards/banner',
@@ -134,10 +165,10 @@ export class CoinRewardsService {
       ).key;
     }
     if (payload.thumbnails) {
-      if (coinRewards.thumbnail != null) {
-        await this.fileService.deleteImage(coinRewards.thumbnail);
+      if (coinReward.thumbnail != null) {
+        await this.fileService.deleteImage(coinReward.thumbnail);
       }
-      coinRewards.thumbnail = (
+      thumbnail = (
         await this.fileService.upload(
           payload.thumbnails,
           'events/coin/rewards/thumbnail',
@@ -148,15 +179,85 @@ export class CoinRewardsService {
         )
       ).key;
     }
-
+    const meta = getDeepDiff(
+      {
+        name: coinReward.name,
+        minimum_coin: +coinReward.minimum_coin,
+        description: coinReward.description,
+        term_and_condition: coinReward.term_and_condition,
+        is_active: coinReward.is_active,
+        coin_reward_category: coinReward.coin_reward_category,
+        banner: coinReward.banner,
+        thumbnail: coinReward.thumbnail,
+      },
+      {
+        name: payload.name,
+        minimum_coin: +payload.minimum_coin,
+        description: payload.descriptions,
+        term_and_condition: payload.term_and_condition,
+        is_active: payload.is_active,
+        coin_reward_category,
+        banner: payload.banners ? banner : coinReward.banner,
+        thumbnail: payload.thumbnails ? thumbnail : coinReward.thumbnail,
+      },
+    );
+    if (Object.values(meta).length <= 0) {
+      await queryRunner.rollbackTransaction();
+      return coinReward;
+    }
     try {
-      return await coinRewards.save();
+      await queryRunner.manager.update(
+        CoinRewards,
+        {
+          id: coinReward.id,
+        },
+        {
+          name: payload.name,
+          minimum_coin: +payload.minimum_coin,
+          description: payload.descriptions,
+          term_and_condition: payload.term_and_condition,
+          is_active: payload.is_active,
+          coin_reward_category,
+        },
+      );
+
+      await queryRunner.manager.insert(AdminActivity, {
+        action: updateLog(ModuleName.COIN_REWARD, coinReward.name),
+        action_type: ACTION_TYPE.UPDATE,
+        meta,
+        admin,
+      });
+
+      await queryRunner.commitTransaction();
+      return coinReward;
     } catch (error) {
+      await queryRunner.rollbackTransaction();
       throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
     }
   }
 
-  async delete(id: number): Promise<void> {
-    await this.coinRewardRepository.delete(id);
+  async delete(id: number, admin: Admin): Promise<void> {
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    const coinReward = await queryRunner.manager.findOneOrFail(CoinRewards, {
+      where: { id: id },
+    });
+    try {
+      await queryRunner.manager.delete(CoinRewards, { id: coinReward.id });
+      await queryRunner.manager.insert(AdminActivity, {
+        action: deleteLog(ModuleName.COIN_REWARD, coinReward.name),
+        action_type: ACTION_TYPE.DELETE,
+        admin,
+      });
+      await queryRunner.commitTransaction();
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
+    }
   }
 }

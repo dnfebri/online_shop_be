@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Not, Repository } from 'typeorm';
+import { DataSource, Not, Repository } from 'typeorm';
 import { CreatePaymentDto } from './dto/create-payments.dto';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { UpdatePaymentDto } from './dto/update-payments.dto';
@@ -14,6 +14,16 @@ import { Payment } from 'src/entities/payment.entity';
 import { FileService } from 'src/core/file/file.service';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { HowToPayDto } from './dto/update-howToPay.dto';
+import {
+  createLog,
+  deleteLog,
+  updateLog,
+} from 'src/shared/utils/log-action.helper';
+import { ModuleName } from 'src/enums/module-name.enum';
+import { ACTION_TYPE } from 'src/enums/log.enum';
+import { Admin } from 'src/entities/admin.entity';
+import { AdminActivity } from 'src/entities/admin-activity.entity';
+import { getDeepDiff } from 'src/shared/utils/deep-diff.helper';
 
 @Injectable()
 export class PaymentsService {
@@ -21,9 +31,10 @@ export class PaymentsService {
     @InjectRepository(Payment)
     private paymentRepository: Repository<Payment>,
     private fileService: FileService,
+    private datasource: DataSource,
   ) {}
 
-  async create(data: CreatePaymentDto): Promise<Payment> {
+  async create(data: CreatePaymentDto, admin: Admin): Promise<Payment> {
     let imgKey = '';
     const isExist = await this.paymentRepository.exist({
       where: {
@@ -39,12 +50,38 @@ export class PaymentsService {
       const image = await this.fileService.upload(data.img, 'payments');
       imgKey = image.key;
     }
-    return await this.paymentRepository.save(
-      this.paymentRepository.create({
-        ...data,
-        img: imgKey,
-      }),
-    );
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    try {
+      const res = await queryRunner.manager.save(
+        queryRunner.manager.create(Payment, {
+          img: imgKey,
+          name: data.name,
+          provider: data.provider,
+          group: data.group,
+          code: data.code,
+          fee_flat: data.fee_flat,
+          fee_percentage: data.fee_percentage,
+          min_amount: data.min_amount,
+          max_amount: data.max_amount,
+        }),
+      );
+
+      await queryRunner.manager.insert(AdminActivity, {
+        action: createLog(ModuleName.PAYMENT, res.name),
+        action_type: ACTION_TYPE.CREATE,
+        admin,
+      });
+      await queryRunner.commitTransaction();
+      return res;
+    } catch (error) {
+      console.log(error);
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
+    }
   }
 
   async findOne(condition: EntityCondition<Payment>): Promise<Payment> {
@@ -108,13 +145,14 @@ export class PaymentsService {
     });
   }
 
-  async update(id: number, data: UpdatePaymentDto): Promise<Payment> {
-    const payment = await this.findOne({
-      id,
-    });
+  async update(
+    id: number,
+    data: UpdatePaymentDto,
+    admin: Admin,
+  ): Promise<Payment> {
     const isExist = await this.paymentRepository.exist({
       where: {
-        id: Not(payment.id),
+        id: Not(id),
         group: data.group,
         code: data.code,
       },
@@ -123,34 +161,137 @@ export class PaymentsService {
       throw new ConflictException('Already exist for code and group');
     }
 
-    payment.name = data.name;
-    payment.provider = data.provider;
-    payment.group = data.group;
-    payment.fee_flat = data.fee_flat;
-    payment.fee_percentage = data.fee_percentage;
-    payment.min_amount = data.min_amount;
-    payment.max_amount = data.max_amount;
-    payment.is_active = data.is_active;
-
+    let img: string | undefined;
     if (data.img) {
-      const image = await this.fileService.upload(data.img, 'payments');
-      payment.img = image.key;
+      img = (await this.fileService.upload(data.img, 'payments')).key;
     }
-    return payment.save();
-  }
-
-  async updateHowToPay(id: number, data: HowToPayDto): Promise<Payment> {
-    const payment = await this.paymentRepository.findOne({
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    const payment = await queryRunner.manager.findOneOrFail(Payment, {
       where: { id: id },
+      lock: { mode: 'pessimistic_write' },
     });
-    if (!payment) {
-      throw new NotFoundException('cant find payment');
+    const meta = getDeepDiff(
+      {
+        img: payment.img,
+        name: payment.name,
+        provider: payment.provider,
+        group: payment.group,
+        code: payment.code,
+        fee_flat: +payment.fee_flat,
+        fee_percentage: +payment.fee_percentage,
+        min_amount: +payment.min_amount,
+        max_amount: +payment.max_amount,
+      },
+      {
+        img: data.img ? img : payment.img,
+        name: data.name,
+        provider: data.provider,
+        group: data.group,
+        code: data.code,
+        fee_flat: +data.fee_flat,
+        fee_percentage: +data.fee_percentage,
+        min_amount: +data.min_amount,
+        max_amount: +data.max_amount,
+      },
+    );
+
+    if (Object.values(meta).length <= 0) {
+      await queryRunner.rollbackTransaction();
+      return payment;
     }
-    payment.how_to_pay = data.howToPay;
-    return payment.save();
+    try {
+      await queryRunner.manager.update(
+        Payment,
+        { id: payment.id },
+        {
+          img,
+          name: data.name,
+          provider: data.provider,
+          group: data.group,
+          code: data.code,
+          fee_flat: data.fee_flat,
+          fee_percentage: data.fee_percentage,
+          min_amount: data.min_amount,
+          max_amount: data.max_amount,
+        },
+      );
+
+      await queryRunner.manager.insert(AdminActivity, {
+        action: updateLog(ModuleName.PAYMENT, payment.name),
+        action_type: ACTION_TYPE.UPDATE,
+        meta,
+        admin,
+      });
+
+      await queryRunner.commitTransaction();
+      return payment;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
+    }
   }
 
-  async remove(id: number): Promise<void> {
-    await this.paymentRepository.delete(id);
+  async updateHowToPay(
+    id: number,
+    data: HowToPayDto,
+    admin: Admin,
+  ): Promise<Payment> {
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    const payment = await queryRunner.manager.findOneOrFail(Payment, {
+      where: { id: id },
+      lock: { mode: 'pessimistic_write' },
+    });
+    try {
+      payment.how_to_pay = data.howToPay;
+
+      const res = await queryRunner.manager.save(payment);
+
+      await queryRunner.manager.insert(AdminActivity, {
+        action: updateLog(ModuleName.PAYMENT + ' How to pay', payment.name),
+        action_type: ACTION_TYPE.UPDATE,
+        admin,
+      });
+
+      await queryRunner.commitTransaction();
+
+      return res;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
+    }
+  }
+
+  async remove(id: number, admin: Admin): Promise<void> {
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    const payment = await queryRunner.manager.findOneOrFail(Payment, {
+      where: { id: id },
+      lock: { mode: 'pessimistic_write' },
+    });
+    try {
+      await queryRunner.manager.delete(Payment, { id: payment.id });
+
+      await queryRunner.manager.insert(AdminActivity, {
+        action: deleteLog(ModuleName.PAYMENT, payment.name),
+        action_type: ACTION_TYPE.DELETE,
+        admin,
+      });
+
+      await queryRunner.commitTransaction();
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
+    }
   }
 }

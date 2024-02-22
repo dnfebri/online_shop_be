@@ -7,7 +7,6 @@ import {
   Param,
   Put,
   Query,
-  Request,
   SerializeOptions,
   UploadedFile,
   UseGuards,
@@ -23,7 +22,8 @@ import { WithdrawService } from './withdraw.service';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { UpdateWithdrawDto } from './dto/update-withdraw.dto';
 import { NullableType } from 'src/shared/types/nullable.type';
-import { AdminLogService } from '../admin-log/admin-log.service';
+import { SessionAdmin } from 'src/shared/decorators/admin.decorator';
+import { Admin } from 'src/entities/admin.entity';
 
 @ApiBearerAuth()
 @UseGuards(AuthAdminGuard)
@@ -33,10 +33,7 @@ import { AdminLogService } from '../admin-log/admin-log.service';
   version: '1',
 })
 export class WithdrawController {
-  constructor(
-    private readonly withdrawService: WithdrawService,
-    private adminLogService: AdminLogService,
-  ) {}
+  constructor(private readonly withdrawService: WithdrawService) {}
 
   @SerializeOptions({ groups: ['admin'] })
   @Get()
@@ -91,18 +88,9 @@ export class WithdrawController {
     @Param('id') id: number,
     @UploadedFile() file: Express.Multer.File,
     @Body() data: UpdateWithdrawDto,
-    @Request() req: any,
+    @SessionAdmin() admin: Admin,
   ): Promise<Withdraw> {
     data.file = file;
-    const withdraw = await this.withdrawService.findOne(id);
-    const res = await this.withdrawService.paid(data, id);
-    if (res)
-      await this.adminLogService.createLog({
-        name: req.user.name,
-        role: req.user.role.name,
-        action_type: 'update',
-        action: `confirm -> withdraw -> ${withdraw?.balance_mutation.reference}`,
-      });
-    return res;
+    return await this.withdrawService.paid(data, id, admin);
   }
 }

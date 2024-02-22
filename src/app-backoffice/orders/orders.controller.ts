@@ -10,7 +10,6 @@ import {
   Post,
   Put,
   Query,
-  Request,
   SerializeOptions,
   UseGuards,
 } from '@nestjs/common';
@@ -20,9 +19,10 @@ import { NullableType } from 'src/shared/types/nullable.type';
 import { ApiBearerAuth, ApiBody, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { OrderStatus } from 'src/enums';
-import { AdminLogService } from '../admin-log/admin-log.service';
 import { PaginationResultType } from 'src/shared/types/pagination-result.type';
 import { customPagination } from 'src/shared/utils/pagination';
+import { SessionAdmin } from 'src/shared/decorators/admin.decorator';
+import { Admin } from 'src/entities/admin.entity';
 
 @ApiTags('Orders')
 @ApiBearerAuth()
@@ -33,10 +33,7 @@ import { customPagination } from 'src/shared/utils/pagination';
 })
 @SerializeOptions({ groups: ['admin'] })
 export class OrdersController {
-  constructor(
-    private ordersService: OrdersService,
-    private adminLogService: AdminLogService,
-  ) {}
+  constructor(private ordersService: OrdersService) {}
 
   @Get()
   @HttpCode(HttpStatus.OK)
@@ -107,31 +104,18 @@ export class OrdersController {
   async updateStatus(
     @Body('status') status: OrderStatus,
     @Param('id') id: number,
-    @Request() req: any,
+    @SessionAdmin() admin: Admin,
   ): Promise<Order> {
-    const order = this.ordersService.findOne({ id });
-    await this.adminLogService.createLog({
-      name: req.user.name,
-      role: req.user.role.name,
-      action_type: 'update',
-      action: `update -> status -> order -> ${(await order).invoice}`,
-      new: { status: status },
-      old: { status: (await order).status },
-    });
-    return await this.ordersService.updateStatus(id, status);
+    return await this.ordersService.updateStatus(id, status, admin);
   }
 
   @HttpCode(HttpStatus.OK)
   @Post(':id/shipper')
-  async createShipperOrder(@Param('id') id: number, @Request() req: any) {
-    const order = this.ordersService.findOne({ id });
-    await this.adminLogService.createLog({
-      name: req.user.name,
-      role: req.user.role.name,
-      action_type: 'create',
-      action: `create -> shipper -> order -> ${(await order).invoice}`,
-    });
-    return await this.ordersService.createShipperOrder(id);
+  async createShipperOrder(
+    @Param('id') id: number,
+    @SessionAdmin() admin: Admin,
+  ) {
+    return await this.ordersService.createShipperOrder(id, admin);
   }
 
   @HttpCode(HttpStatus.OK)

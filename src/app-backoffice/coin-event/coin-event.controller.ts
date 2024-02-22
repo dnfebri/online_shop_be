@@ -23,6 +23,8 @@ import { NullableType } from 'src/shared/types/nullable.type';
 import { CreateCoinEventDTO } from './dto/create-coin-event.dto';
 import { UpdateCoinEventDTO } from './dto/update-coin-event.dto';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { SessionAdmin } from 'src/shared/decorators/admin.decorator';
+import { Admin } from 'src/entities/admin.entity';
 
 @ApiBearerAuth()
 @ApiTags('Coin Event')
@@ -74,9 +76,10 @@ export class CoinEventController {
   async create(
     @Body() payload: CreateCoinEventDTO,
     @UploadedFile() banner: Express.Multer.File,
+    @SessionAdmin() admin: Admin,
   ): Promise<CoinEvent> {
     payload.banner = banner;
-    return await this.coinEventService.create(payload);
+    return await this.coinEventService.create(payload, admin);
   }
 
   @Put('/cur-bundling/:coin_setting_id')
@@ -87,11 +90,13 @@ export class CoinEventController {
     @Param('coin_setting_id') coin_setting_id: number,
     @UploadedFile() banner: Express.Multer.File,
     @Body() payload: UpdateCoinEventDTO,
+    @SessionAdmin() admin: Admin,
   ) {
     payload.banner = banner;
     return await this.coinEventService.updateCurentBundling(
       payload,
       coin_setting_id,
+      admin,
     );
   }
 
@@ -103,17 +108,22 @@ export class CoinEventController {
     @Param('coin_setting_id') coin_setting_id: number,
     @UploadedFile() banner: Express.Multer.File,
     @Body() payload: UpdateCoinEventDTO,
+    @SessionAdmin() admin: Admin,
   ) {
     payload.banner = banner;
     return await this.coinEventService.updateCurentCheckout(
       payload,
       coin_setting_id,
+      admin,
     );
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async delete(@Param('id') id: number): Promise<void> {
-    await this.coinEventService.delete(id);
+  async delete(
+    @Param('id') id: number,
+    @SessionAdmin() admin: Admin,
+  ): Promise<void> {
+    await this.coinEventService.delete(id, admin);
   }
 }
