@@ -28,6 +28,9 @@ import { AdminActivity } from 'src/entities/admin-activity.entity';
 export class AdminLogController {
   constructor(private adminLogService: AdminLogService) {}
 
+  @SerializeOptions({
+    groups: ['admin'],
+  })
   @Get()
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'page', required: true, example: 1 })
