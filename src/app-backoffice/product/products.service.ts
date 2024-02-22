@@ -237,6 +237,16 @@ export class ProductService {
       where: { id: id },
       lock: { mode: 'pessimistic_write' },
     });
+
+    const meta = getDeepDiff(
+      { stock: +product.stock },
+      { stock: +product.stock + +data.stock },
+    );
+
+    if (Object.values(meta).length <= 0) {
+      await queryRunner.rollbackTransaction();
+      return product;
+    }
     try {
       await queryRunner.manager.update(
         Product,
@@ -251,6 +261,7 @@ export class ProductService {
       await queryRunner.manager.insert(AdminActivity, {
         action: `update stock -> ${ModuleName.PRODUCT} -> ${product.name}`,
         action_type: ACTION_TYPE.UPDATE,
+        meta,
         admin,
       });
       await queryRunner.commitTransaction();

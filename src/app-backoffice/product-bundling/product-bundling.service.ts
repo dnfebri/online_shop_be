@@ -475,6 +475,10 @@ export class ProductBundlingService {
       { stock: +product.stock + +addStock },
     );
 
+    if (Object.values(meta).length <= 0) {
+      return product.stock;
+    }
+
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();

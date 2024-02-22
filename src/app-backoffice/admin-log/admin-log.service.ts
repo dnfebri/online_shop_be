@@ -68,6 +68,7 @@ export class AdminLogService {
       const [data, count] = await this.adminLogRepository.findAndCount({
         skip: (condition.page - 1) * condition.limit,
         take: condition.limit,
+        select: { admin: { name: true } },
         relations: { admin: { role: true } },
         where: {
           action_type: condition.action_type,
