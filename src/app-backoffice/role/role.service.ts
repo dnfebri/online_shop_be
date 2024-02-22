@@ -106,7 +106,6 @@ export class RoleService {
       return role;
     }
     try {
-      const res = await queryRunner.manager.save(role);
       await queryRunner.manager.insert(AdminActivity, {
         action: updateLog(ModuleName.ROLE, role.name),
         action_type: ACTION_TYPE.UPDATE,
@@ -115,6 +114,7 @@ export class RoleService {
       });
       role.name = data.name ?? role.name;
       role.permissions = data.permissions ?? role.permissions;
+      const res = await queryRunner.manager.save(role);
       await queryRunner.commitTransaction();
       return res;
     } catch (error) {
