@@ -11,7 +11,6 @@ import {
   Post,
   Put,
   Query,
-  Request,
   SerializeOptions,
   UseGuards,
 } from '@nestjs/common';
@@ -20,12 +19,13 @@ import { InfinityPaginationResultType } from 'src/shared/types/infinity-paginati
 import { infinityPagination } from 'src/shared/utils/infinity-pagination';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
-import { AdminLogService } from '../admin-log/admin-log.service';
 import { SubSubCategoryService } from './sub-sub-category.service';
 import { CreateSubSubCategoryDto } from './dto/create-sub-sub-categories.dto';
 import { UpdateSubSubCategoryDto } from './dto/update-sub-sub-categories.dto';
 import { SubSubCategory } from 'src/entities/sub-sub-category.entity';
 import { SubCategoryService } from '../sub-category/sub-category.service';
+import { SessionAdmin } from 'src/shared/decorators/admin.decorator';
+import { Admin } from 'src/entities/admin.entity';
 
 @ApiBearerAuth()
 @ApiTags('Sub Sub Categories')
@@ -38,7 +38,6 @@ export class SubSubCategoryController {
   constructor(
     private subSubCategoryService: SubSubCategoryService,
     private subCategoryService: SubCategoryService,
-    private adminLogService: AdminLogService,
   ) {}
 
   @SerializeOptions({
@@ -48,15 +47,12 @@ export class SubSubCategoryController {
   @Post()
   async create(
     @Body() createSubSubCategoryDto: CreateSubSubCategoryDto,
-    @Request() req: any,
+    @SessionAdmin() admin: Admin,
   ) {
-    await this.adminLogService.createLog({
-      name: req.user.name,
-      role: req.user.role.name,
-      action_type: 'create',
-      action: `create -> sub_sub_category -> ${createSubSubCategoryDto.name}`,
-    });
-    return await this.subSubCategoryService.create(createSubSubCategoryDto);
+    return await this.subSubCategoryService.create(
+      createSubSubCategoryDto,
+      admin,
+    );
   }
 
   @SerializeOptions({
@@ -124,27 +120,13 @@ export class SubSubCategoryController {
   async update(
     @Body() updateSubSubCategoryDto: UpdateSubSubCategoryDto,
     @Param('id') id: number,
-    @Request() req: any,
+    @SessionAdmin() admin: Admin,
   ): Promise<SubSubCategory> {
-    const sub_sub_category = await this.subSubCategoryService.findOne({ id });
-    const new_sub = await this.subCategoryService.findOne({
-      id: updateSubSubCategoryDto.sub_category_id,
-    });
-    await this.adminLogService.createLog({
-      name: req.user.name,
-      role: req.user.role.name,
-      action_type: 'update',
-      action: `update -> sub_sub_category -> ${(await sub_sub_category).name}`,
-      old: {
-        sub_sub_category_name: sub_sub_category.name,
-        parent_name: sub_sub_category.sub_category?.name,
-      },
-      new: {
-        sub_sub_category_name: updateSubSubCategoryDto.name,
-        parent_name: new_sub.name,
-      },
-    });
-    return await this.subSubCategoryService.update(id, updateSubSubCategoryDto);
+    return await this.subSubCategoryService.update(
+      id,
+      updateSubSubCategoryDto,
+      admin,
+    );
   }
 
   @SerializeOptions({
@@ -152,15 +134,10 @@ export class SubSubCategoryController {
   })
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async remove(@Param('id') id: string, @Request() req: any): Promise<void> {
-    const newid = Number(id);
-    const sub_sub_category = this.subSubCategoryService.findOne({ id: newid });
-    await this.adminLogService.createLog({
-      name: req.user.name,
-      role: req.user.role.name,
-      action_type: 'delete',
-      action: `delete -> sub_sub_category -> ${(await sub_sub_category).name}`,
-    });
-    return await this.subSubCategoryService.softDelete(id);
+  async remove(
+    @Param('id') id: string,
+    @SessionAdmin() admin: Admin,
+  ): Promise<void> {
+    return await this.subSubCategoryService.softDelete(id, admin);
   }
 }

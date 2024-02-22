@@ -6,13 +6,11 @@ import {
   Get,
   HttpCode,
   HttpStatus,
-  NotFoundException,
   Param,
   ParseIntPipe,
   Post,
   Put,
   Query,
-  Request,
   SerializeOptions,
   UploadedFile,
   UploadedFiles,
@@ -25,7 +23,6 @@ import { WidgetTopAffiliate } from 'src/entities/widget-top-affiliate.entity';
 import { ApiBearerAuth, ApiConsumes, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { UpdateWidgetTopAffiliateDTO } from './dto/update-widget-top-affiliate.dto';
-import { AdminLogService } from '../admin-log/admin-log.service';
 import {
   FileFieldsInterceptor,
   FileInterceptor,
@@ -38,6 +35,8 @@ import { UpdateBannerDTO } from './dto/update-banner.dto';
 import { UpdatePeriodeDTO } from './dto/update-periode.dto';
 import { UpdateTNCDTO } from './dto/update-tnc.dto';
 import { NullableType } from 'src/shared/types/nullable.type';
+import { SessionAdmin } from 'src/shared/decorators/admin.decorator';
+import { Admin } from 'src/entities/admin.entity';
 
 @ApiBearerAuth()
 @ApiTags('Widget Top Affiliate')
@@ -51,10 +50,7 @@ import { NullableType } from 'src/shared/types/nullable.type';
 })
 @Controller('widget-top-affiliate')
 export class WidgetTopAffiliateController {
-  constructor(
-    private widgetTopAffiliateService: WidgetTopAffiliateService,
-    private adminLogService: AdminLogService,
-  ) {}
+  constructor(private widgetTopAffiliateService: WidgetTopAffiliateService) {}
 
   @Get()
   @HttpCode(HttpStatus.OK)
@@ -106,27 +102,16 @@ export class WidgetTopAffiliateController {
   @HttpCode(HttpStatus.CREATED)
   async create(
     @Body() data: CreateWdigetTopAffiliateDTO,
-    @Request() req: any,
     @UploadedFiles()
     files: {
       imgs: Express.Multer.File[];
       file: Express.Multer.File[];
     },
-    // @UploadedFiles() files: Express.Multer.File[],
-    // @UploadedFile() file: Express.Multer.File,
+    @SessionAdmin() admin: Admin,
   ): Promise<WidgetTopAffiliate> {
     data.imgs = files.imgs;
     data.file = files.file[0];
-    const res = await this.widgetTopAffiliateService.create(data);
-    if (res) {
-      await this.adminLogService.createLog({
-        name: req.user.name,
-        role: req.user.role.name,
-        action_type: 'create',
-        action: `create -> widget top affiliate -> season ${data.season}`,
-      });
-    }
-    return res;
+    return await this.widgetTopAffiliateService.create(data, admin);
   }
 
   @Put('/reward/:id')
@@ -137,9 +122,14 @@ export class WidgetTopAffiliateController {
     @Param('id') id: number,
     @Body() payload: UpdateRewardDTO,
     @UploadedFile() file: Express.Multer.File,
+    @SessionAdmin() admin: Admin,
   ): Promise<WidgetTopAffiliate> {
     payload.file = file;
-    return await this.widgetTopAffiliateService.updateReward(id, payload);
+    return await this.widgetTopAffiliateService.updateReward(
+      id,
+      payload,
+      admin,
+    );
   }
 
   @Put('/banner/:id')
@@ -150,9 +140,14 @@ export class WidgetTopAffiliateController {
     @Param('id') id: number,
     @Body() payload: UpdateBannerDTO,
     @UploadedFile() file: Express.Multer.File,
+    @SessionAdmin() admin: Admin,
   ): Promise<WidgetTopAffiliate> {
     payload.file = file;
-    return await this.widgetTopAffiliateService.updateBanner(id, payload);
+    return await this.widgetTopAffiliateService.updateBanner(
+      id,
+      payload,
+      admin,
+    );
   }
 
   @Put('/periode/:id')
@@ -160,8 +155,13 @@ export class WidgetTopAffiliateController {
   async updatePeriode(
     @Param('id') id: number,
     @Body() payload: UpdatePeriodeDTO,
+    @SessionAdmin() admin: Admin,
   ): Promise<WidgetTopAffiliate> {
-    return await this.widgetTopAffiliateService.updatePeriode(id, payload);
+    return await this.widgetTopAffiliateService.updatePeriode(
+      id,
+      payload,
+      admin,
+    );
   }
 
   @Put('/tnc/:id')
@@ -169,8 +169,9 @@ export class WidgetTopAffiliateController {
   async updateTNC(
     @Param('id') id: number,
     @Body() payload: UpdateTNCDTO,
+    @SessionAdmin() admin: Admin,
   ): Promise<WidgetTopAffiliate> {
-    return await this.widgetTopAffiliateService.updateTNC(id, payload);
+    return await this.widgetTopAffiliateService.updateTNC(id, payload, admin);
   }
 
   @Post('new-reward/:id')
@@ -181,9 +182,14 @@ export class WidgetTopAffiliateController {
     @Param('id') id: number,
     @Body() payload: CreateNewRewardDTO,
     @UploadedFile() file: Express.Multer.File,
+    @SessionAdmin() admin: Admin,
   ): Promise<WidgetTopAffiliate> {
     payload.file = file;
-    return await this.widgetTopAffiliateService.createReward(id, payload);
+    return await this.widgetTopAffiliateService.createReward(
+      id,
+      payload,
+      admin,
+    );
   }
 
   @Delete('/reward/:id')
@@ -191,34 +197,17 @@ export class WidgetTopAffiliateController {
   async deleteReward(
     @Param('id') id: number,
     @Query('no') no: string,
-    // @Request() req: any,
+    @SessionAdmin() admin: Admin,
   ): Promise<void> {
-    // const season = await this.widgetTopAffiliateService.findOne({ id: id });
-    // if (!season) {
-    //   throw new NotFoundException();
-    // }
-    // await this.adminLogService.createLog({
-    //   name: req.user.name,
-    //   role: req.user.role.name,
-    //   action_type: 'delete',
-    //   action: `delete -> widget top affiliate -> season ${season.season}`,
-    // });
-    await this.widgetTopAffiliateService.deleteReward(id, no);
+    await this.widgetTopAffiliateService.deleteReward(id, no, admin);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async delete(@Param('id') id: number, @Request() req: any): Promise<void> {
-    const season = await this.widgetTopAffiliateService.findOne({ id: id });
-    if (!season) {
-      throw new NotFoundException();
-    }
-    await this.adminLogService.createLog({
-      name: req.user.name,
-      role: req.user.role.name,
-      action_type: 'delete',
-      action: `delete -> widget top affiliate -> season ${season.season}`,
-    });
-    return await this.widgetTopAffiliateService.delete(id);
+  async delete(
+    @Param('id') id: number,
+    @SessionAdmin() admin: Admin,
+  ): Promise<void> {
+    return await this.widgetTopAffiliateService.delete(id, admin);
   }
 }

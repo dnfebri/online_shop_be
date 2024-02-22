@@ -1,11 +1,14 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { WithdrawStatus } from 'src/enums';
 import { Withdraw } from 'src/entities/withdraw.entity';
 import { UpdateWithdrawDto } from './dto/update-withdraw.dto';
 import { FileService } from 'src/core/file/file.service';
 import { NullableType } from 'src/shared/types/nullable.type';
+import { AdminActivity } from 'src/entities/admin-activity.entity';
+import { ACTION_TYPE } from 'src/enums/log.enum';
+import { Admin } from 'src/entities/admin.entity';
 
 @Injectable()
 export class WithdrawService {
@@ -13,6 +16,7 @@ export class WithdrawService {
     @InjectRepository(Withdraw)
     private WithdrawRepository: Repository<Withdraw>,
     private fileService: FileService,
+    private readonly datasource: DataSource,
   ) {}
 
   async findAll(option: {
@@ -80,18 +84,43 @@ export class WithdrawService {
     });
   }
 
-  async paid(payload: UpdateWithdrawDto, id: number): Promise<Withdraw> {
-    const withdraw = await this.WithdrawRepository.findOne({ where: { id } });
+  async paid(
+    payload: UpdateWithdrawDto,
+    id: number,
+    admin: Admin,
+  ): Promise<Withdraw> {
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    const withdraw = await queryRunner.manager.findOneOrFail(Withdraw, {
+      where: { id: id },
+      relations: { balance_mutation: true },
+      lock: { mode: 'pessimistic_write' },
+    });
+    try {
+      if (payload.file) {
+        const upload = await this.fileService.upload(payload.file, 'withdraw');
+        withdraw.file = upload.key;
+      }
 
-    if (!withdraw) throw new BadRequestException('invalid withdraw');
+      withdraw.status = WithdrawStatus.COMPLETED;
 
-    if (payload.file) {
-      const upload = await this.fileService.upload(payload.file, 'withdraw');
-      withdraw.file = upload.key;
+      const res = await queryRunner.manager.save(withdraw);
+
+      await queryRunner.manager.insert(AdminActivity, {
+        action: 'accept -> withdraw -> ' + withdraw.balance_mutation.reference,
+        action_type: ACTION_TYPE.UPDATE,
+        admin,
+      });
+
+      await queryRunner.commitTransaction();
+      return res;
+    } catch (error) {
+      console.log(error);
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
     }
-
-    withdraw.status = WithdrawStatus.COMPLETED;
-
-    return await withdraw.save();
   }
 }

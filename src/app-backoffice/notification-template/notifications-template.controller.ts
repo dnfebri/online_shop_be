@@ -11,7 +11,6 @@ import {
   Post,
   Put,
   Query,
-  Request,
   SerializeOptions,
   UseGuards,
 } from '@nestjs/common';
@@ -24,7 +23,8 @@ import { CreateNotificationTemplateDto } from './dto/create-notification-templat
 import { UpdateNotificationTemplateDto } from './dto/update-notification-template.dto';
 import { NotificationTemplateService } from './notification-template.service';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
-import { AdminLogService } from '../admin-log/admin-log.service';
+import { SessionAdmin } from 'src/shared/decorators/admin.decorator';
+import { Admin } from 'src/entities/admin.entity';
 
 @ApiTags('Notifications Template')
 @ApiBearerAuth()
@@ -36,7 +36,6 @@ import { AdminLogService } from '../admin-log/admin-log.service';
 export class NotificationTemplateController {
   constructor(
     private notificationTemplateService: NotificationTemplateService,
-    private adminLogService: AdminLogService,
   ) {}
 
   @SerializeOptions({ groups: ['admin'] })
@@ -44,17 +43,9 @@ export class NotificationTemplateController {
   @Post()
   async create(
     @Body() data: CreateNotificationTemplateDto,
-    @Request() req: any,
+    @SessionAdmin() admin: Admin,
   ): Promise<NotificationTemplate> {
-    const res = await this.notificationTemplateService.create(data);
-    if (res)
-      await this.adminLogService.createLog({
-        name: req.user.name,
-        role: req.user.role.name,
-        action_type: 'create',
-        action: `create -> notification template -> ${data.key}`,
-      });
-    return res;
+    return await this.notificationTemplateService.create(data, admin);
   }
 
   @SerializeOptions({
@@ -96,36 +87,18 @@ export class NotificationTemplateController {
   async update(
     @Body() data: UpdateNotificationTemplateDto,
     @Param('id') id: number,
-    @Request() req: any,
+    @SessionAdmin() admin: Admin,
   ): Promise<NotificationTemplate> {
-    const notification = await this.notificationTemplateService.findBy({ id });
-    const res = await this.notificationTemplateService.update(data, id);
-    if (res)
-      await this.adminLogService.createLog({
-        name: req.user.name,
-        role: req.user.role.name,
-        action_type: 'update',
-        action: `update -> notification template -> ${data.key}`,
-        new: data,
-        old: {
-          key: notification?.key,
-          template: notification?.template,
-        },
-      });
-    return res;
+    return await this.notificationTemplateService.update(data, id, admin);
   }
 
   @SerializeOptions({ groups: ['admin'] })
   @HttpCode(HttpStatus.NO_CONTENT)
   @Delete(':id')
-  async delete(@Param('id') id: number, @Request() req: any): Promise<void> {
-    const notification = await this.notificationTemplateService.findBy({ id });
-    await this.adminLogService.createLog({
-      name: req.user.name,
-      role: req.user.role.name,
-      action_type: 'delete',
-      action: `delete -> notification template -> ${notification?.key}`,
-    });
-    return await this.notificationTemplateService.delete(id);
+  async delete(
+    @Param('id') id: number,
+    @SessionAdmin() admin: Admin,
+  ): Promise<void> {
+    return await this.notificationTemplateService.delete(id, admin);
   }
 }

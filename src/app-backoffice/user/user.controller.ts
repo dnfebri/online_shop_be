@@ -9,7 +9,6 @@ import {
   ParseIntPipe,
   Put,
   Query,
-  Request,
   SerializeOptions,
   UseGuards,
 } from '@nestjs/common';
@@ -24,9 +23,10 @@ import { MembershipStatus, UserStatus } from 'src/enums';
 import { UserMembership } from 'src/entities/user-membership.entity';
 import { PaginationResultType } from 'src/shared/types/pagination-result.type';
 import { customPagination } from 'src/shared/utils/pagination';
-import { AdminLogService } from '../admin-log/admin-log.service';
 import { UpdateUserDto } from './update-user.dto';
 import { Order } from 'src/entities/order.entity';
+import { SessionAdmin } from 'src/shared/decorators/admin.decorator';
+import { Admin } from 'src/entities/admin.entity';
 
 @ApiBearerAuth()
 @ApiTags('User')
@@ -39,10 +39,7 @@ import { Order } from 'src/entities/order.entity';
   groups: ['admin'],
 })
 export class UserController {
-  constructor(
-    private userService: UserService,
-    private adminLogService: AdminLogService,
-  ) {}
+  constructor(private userService: UserService) {}
 
   @Get()
   @HttpCode(HttpStatus.OK)
@@ -546,8 +543,9 @@ export class UserController {
   async update(
     @Body() updateCategoryDto: UpdateUserDto,
     @Param('id') id: string,
+    @SessionAdmin() admin: Admin,
   ): Promise<User> {
-    return await this.userService.updateUserDev(updateCategoryDto, id);
+    return await this.userService.updateUserDev(updateCategoryDto, id, admin);
   }
 
   @Put(':id')
@@ -565,23 +563,9 @@ export class UserController {
   async updateStatus(
     @Body('status') status: UserStatus,
     @Param('id') id: string,
-    @Request() req: any,
+    @SessionAdmin() admin: Admin,
   ): Promise<User> {
-    const user = this.userService.findOne({ id });
-    await this.adminLogService.createLog({
-      name: req.user.name,
-      role: req.user.role.name,
-      action_type: 'update',
-      action: `update -> status -> ${(await user).name}`,
-      new: {
-        status: status,
-      },
-      old: {
-        status: (await user).status,
-      },
-    });
-
-    return await this.userService.updateStatus(status, id);
+    return await this.userService.updateStatus(status, id, admin);
   }
 
   @Put(':id/membership')
@@ -604,18 +588,9 @@ export class UserController {
     @Body('status') status: MembershipStatus,
     @Body('note') note: string,
     @Param('id') id: string,
-    @Request() req: any,
+    @SessionAdmin() admin: Admin,
   ): Promise<UserMembership> {
-    const user = this.userService.findOne({ id });
-    await this.adminLogService.createLog({
-      name: req.user.name,
-      role: req.user.role.name,
-      action_type: 'update',
-      action: `update -> membership -> status -> ${(await user).name}`,
-      new: { status: status },
-      old: { status: (await user).membership.status },
-    });
-    return await this.userService.updateMembership(status, note, id);
+    return await this.userService.updateMembership(status, note, id, admin);
   }
 
   @Get(':id/referrals')
@@ -650,18 +625,8 @@ export class UserController {
   async bookmarkLeader(
     @Param('id') id: string,
     @Query('isLeader') isLeader: boolean,
-    @Request() req: any,
+    @SessionAdmin() admin: Admin,
   ): Promise<User> {
-    const res = await this.userService.bookmarkLeader(id, isLeader);
-    if (res) {
-      await this.adminLogService.createLog({
-        name: req.user.name,
-        role: req.user.role.name,
-        action_type: 'create',
-        action: `update -> bookmark leader -> user ${res.name}`,
-      });
-    }
-
-    return res;
+    return await this.userService.bookmarkLeader(id, isLeader, admin);
   }
 }

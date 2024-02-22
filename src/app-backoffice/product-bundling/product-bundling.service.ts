@@ -21,6 +21,18 @@ import { ErrorException } from 'src/shared/exceptions/error.exception';
 import { Category } from 'src/entities/category.entity';
 import { Brand } from 'src/entities/brand.entity';
 import { UpdateProductBundlingDto } from './dto/update-bundling.dto';
+import {
+  createLog,
+  deleteLog,
+  updateLog,
+} from 'src/shared/utils/log-action.helper';
+import { ModuleName } from 'src/enums/module-name.enum';
+import { AdminActivity } from 'src/entities/admin-activity.entity';
+import { ACTION_TYPE } from 'src/enums/log.enum';
+import { Admin } from 'src/entities/admin.entity';
+import { getDeepDiff } from 'src/shared/utils/deep-diff.helper';
+import * as deepDiffLib from 'deep-diff';
+import { _generateSlug } from 'src/shared/utils/generate-slug';
 // import { UpdateProductBundlingDto } from './dto/update-bundling.dto';
 
 @Injectable()
@@ -97,6 +109,7 @@ export class ProductBundlingService {
 
   async createProductBundling(
     payload: CreateProductBundlingDto,
+    admin: Admin,
   ): Promise<Product> {
     if (!payload.imgs?.length) {
       throw new BadRequestException('Need minimum 1 image for product');
@@ -201,6 +214,7 @@ export class ProductBundlingService {
       const saveBundling = await queryRunner.manager.save(
         this.productRepository.create({
           ...payload,
+          slug: await _generateSlug(payload.name),
           imgs: imagePaths,
           category,
           sub_category,
@@ -211,6 +225,12 @@ export class ProductBundlingService {
           coin_level,
         }),
       );
+
+      await queryRunner.manager.insert(AdminActivity, {
+        action: createLog(ModuleName.PRODUCT_BUNDLING, saveBundling.name),
+        action_type: ACTION_TYPE.CREATE,
+        admin,
+      });
 
       await queryRunner.commitTransaction();
 
@@ -408,14 +428,17 @@ export class ProductBundlingService {
   //     return product;
   //   } catch (error) {
   //     await queryRunner.rollbackTransaction();
-  //     console.log(error);
   //     throw new InternalServerErrorException('Update Bundling Product error');
   //   } finally {
   //     await queryRunner.release();
   //   }
   // }
 
-  async updateStock(id: number, addStock: number): Promise<number> {
+  async updateStock(
+    id: number,
+    addStock: number,
+    admin: Admin,
+  ): Promise<number> {
     const product = await this.findById({
       id,
       bundling: Not(IsNull()),
@@ -446,6 +469,11 @@ export class ProductBundlingService {
         throw new BadRequestException('Stock Product Parent Not Enough');
       }
     }
+
+    const meta = getDeepDiff(
+      { stock: +product.stock },
+      { stock: +product.stock + +addStock },
+    );
 
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
@@ -481,6 +509,13 @@ export class ProductBundlingService {
         { stock: product.stock + addStock },
       );
 
+      await queryRunner.manager.insert(AdminActivity, {
+        action: updateLog(ModuleName.PRODUCT_BUNDLING + ' stock', product.name),
+        action_type: ACTION_TYPE.UPDATE,
+        meta,
+        admin,
+      });
+
       await queryRunner.commitTransaction();
       return product.stock + addStock;
     } catch (error) {
@@ -494,6 +529,7 @@ export class ProductBundlingService {
   async updateWithoutStock(
     payload: UpdateProductBundlingDto,
     id: number,
+    admin: Admin,
   ): Promise<Product> {
     const brand = await this.brandService.findOne({
       id: +payload.brand_id,
@@ -506,11 +542,112 @@ export class ProductBundlingService {
 
     const productBundling = await this.productRepository.findOne({
       where: { id, bundling: Not(IsNull()) },
+      relations: { category: true, sub_category: true, sub_sub_category: true },
     });
     if (!productBundling) {
       throw new ErrorException({
         message: 'Cant Not Product Bundling',
       });
+    }
+    const category = await this.categoryService.findOne({
+      id: payload.category_id,
+    });
+    if (!category) throw new BadRequestException();
+    const sub_category = await this.subCategoryService.findOne({
+      id: payload.sub_category_id,
+    });
+    if (!sub_category) throw new BadRequestException();
+    const sub_sub_category = await this.subSubCategoryService.findOne({
+      id: payload.sub_sub_category_id,
+    });
+    if (!sub_sub_category) throw new BadRequestException();
+    const newCoinLevel = payload.coin_level.map((data, i) => {
+      return { [`lvl${i}`]: data };
+    });
+
+    // const coin_level = {};
+    // if (!productBundling.coin_level) {
+    //   coin_level = Object.assign({}, ...newCoinLevel);
+    // } else
+    //   coin_level = Object.assign(productBundling.coin_level, ...newCoinLevel);
+
+    const meta = getDeepDiff(
+      {
+        name: productBundling.name,
+        sku: productBundling.sku,
+        description: productBundling.description,
+        weight: productBundling.weight,
+        price: productBundling.price,
+        height: productBundling.height,
+        length: productBundling.length,
+        category: productBundling.category.name,
+        sub_category: productBundling.sub_category.name,
+        sub_sub_category: productBundling.sub_sub_category.name,
+      },
+      {
+        name: payload.name,
+        sku: payload.sku,
+        description: payload.description,
+        weight: payload.weight,
+        price: payload.price,
+        height: payload.height,
+        length: payload.length,
+        category: category.name,
+        sub_category: sub_category.name,
+        sub_sub_category: sub_sub_category.name,
+      },
+    );
+
+    const coinLevelDeepDiff: any[] = deepDiffLib(
+      {
+        coin_level: productBundling.coin_level,
+      },
+      {
+        coin_level: Object.assign({}, ...newCoinLevel),
+      },
+    );
+
+    if (coinLevelDeepDiff) {
+      const metaCoinLevel = coinLevelDeepDiff.map((value) => {
+        return { [value.path[1]]: `${value.lhs} -> ${value.rhs}` };
+      });
+      const combinedMeta = metaCoinLevel.reduce((acc, currentValue) => {
+        return { ...acc, ...currentValue };
+      }, {});
+      Object.assign(meta, {
+        coin_level: combinedMeta,
+      });
+    }
+
+    const newReward = payload.reward.map((data, i) => ({
+      [`lvl${i + 1}`]: +data,
+    }));
+    // const reward = Object.assign(productBundling.reward, ...newReward);
+    console.log(productBundling.reward, Object.assign({}, ...newReward));
+
+    const rewardDeepDiff: any[] = deepDiffLib(
+      {
+        reward: productBundling.reward,
+      },
+      {
+        reward: Object.assign({}, ...newReward),
+      },
+    );
+
+    if (rewardDeepDiff) {
+      const metaReward = rewardDeepDiff.map((value) => {
+        return { [value.path[1]]: `${value.lhs} -> ${value.rhs}` };
+      });
+      const combinedMeta = metaReward.reduce((acc, currentValue) => {
+        return { ...acc, ...currentValue };
+      }, {});
+      Object.assign(meta, {
+        reward: combinedMeta,
+      });
+    }
+
+    if (Object.values(meta).length <= 0) {
+      return productBundling;
     }
 
     const queryRunner = this.dataSource.createQueryRunner();
@@ -530,51 +667,22 @@ export class ProductBundlingService {
         brand: brand?.id,
       });
 
-      if (payload.category_id) {
-        productBundling.category = await this.categoryService.findOne({
-          id: payload.category_id,
-        });
-      }
-      if (payload.sub_category_id) {
-        productBundling.sub_category = await this.subCategoryService.findOne({
-          id: payload.sub_category_id,
-        });
-      }
-      if (payload.sub_sub_category_id) {
-        productBundling.sub_sub_category =
-          await this.subSubCategoryService.findOne({
-            id: payload.sub_sub_category_id,
-          });
-      }
-      const newReward = payload.reward.map((data, i) => ({
-        [`lvl${i + 1}`]: data,
-      }));
-      if (payload.reward) {
-        productBundling.reward = Object.assign(
-          productBundling.reward,
-          ...newReward,
-        );
-      }
-
-      if (payload.coin_level) {
-        const newCoinLevel = payload.coin_level.map((data, i) => {
-          return { [`lvl${i}`]: data };
-        });
-        // const newCoinLevel = payload.coin_level.map((data, i) => ({
-        //   [`lvl${i}`]: data,
-        // }));
-        if (!productBundling.coin_level) {
-          productBundling.coin_level = Object.assign({}, ...newCoinLevel);
-        } else
-          productBundling.coin_level = Object.assign(
-            productBundling.coin_level,
-            ...newCoinLevel,
-          );
-      }
+      productBundling.category = category;
+      productBundling.sub_category = sub_category;
+      productBundling.sub_sub_category = sub_sub_category;
+      productBundling.reward = Object.assign({}, ...newReward);
+      productBundling.coin_level = Object.assign({}, ...newCoinLevel);
 
       await queryRunner.manager.update(Product, productBundling.id, {
         ...productBundling,
         __typename: undefined,
+      });
+
+      await queryRunner.manager.insert(AdminActivity, {
+        action: updateLog(ModuleName.PRODUCT_BUNDLING, productBundling.name),
+        action_type: ACTION_TYPE.UPDATE,
+        meta,
+        admin,
       });
 
       await queryRunner.commitTransaction();
@@ -588,7 +696,7 @@ export class ProductBundlingService {
     }
   }
 
-  async remove(id: number): Promise<void> {
+  async remove(id: number, admin: Admin): Promise<void> {
     const product = await this.productRepository.findOne({
       where: { id, bundling: Not(IsNull()) },
     });
@@ -617,6 +725,11 @@ export class ProductBundlingService {
         { id: productReturn.id },
         { stock: productReturn.stock },
       );
+    });
+    await queryRunner.manager.insert(AdminActivity, {
+      action: deleteLog(ModuleName.PRODUCT_BUNDLING, product.name),
+      action_type: ACTION_TYPE.DELETE,
+      admin,
     });
     await queryRunner.commitTransaction();
     await product.remove();

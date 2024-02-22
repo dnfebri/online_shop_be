@@ -44,6 +44,12 @@ import { Coin } from 'src/entities/coin.entity';
 import { SUM_RANK_COMITION } from 'src/shared/constants/sum-rank-query.constant';
 import { CoinMutation } from 'src/entities/coin-mutation.entity';
 import { User } from 'src/entities/user.entity';
+import { getDeepDiff } from 'src/shared/utils/deep-diff.helper';
+import { updateLog } from 'src/shared/utils/log-action.helper';
+import { ModuleName } from 'src/enums/module-name.enum';
+import { ACTION_TYPE } from 'src/enums/log.enum';
+import { Admin } from 'src/entities/admin.entity';
+import { AdminActivity } from 'src/entities/admin-activity.entity';
 
 @Injectable()
 export class OrdersService {
@@ -51,8 +57,6 @@ export class OrdersService {
   constructor(
     @InjectRepository(Order)
     private ordersRepository: Repository<Order>,
-    @InjectRepository(OrderShipping)
-    private ordersShippingRepository: Repository<OrderShipping>,
     private readonly balanceService: BalanceService,
     private shipperService: ShipperService,
     private datasource: DataSource,
@@ -173,7 +177,11 @@ export class OrdersService {
     return order;
   }
 
-  async updateStatus(order_id: number, status: OrderStatus): Promise<Order> {
+  async updateStatus(
+    order_id: number,
+    status: OrderStatus,
+    admin: Admin,
+  ): Promise<Order> {
     const queryRunner = this.datasource.createQueryRunner();
 
     await queryRunner.connect();
@@ -187,6 +195,8 @@ export class OrdersService {
       });
 
       if (!order) throw new Error('invalid order');
+
+      const meta = getDeepDiff({ status: order.status }, { status: status });
 
       const finals = [OrderStatus.COMPLETED, OrderStatus.CANCELED];
 
@@ -479,24 +489,6 @@ export class OrdersService {
       order.status = status;
       const update = await queryRunner.manager.save(order);
 
-      /**
-       * SUM LEADERBOARD
-       */
-      // const sumRankComition = `SELECT user.id, user.name, user.avatar as img, COALESCE(SUM(reward.amount), 0) AS omset
-      //                          FROM user
-      //                          JOIN reward ON user.id = reward.user_id
-      //                          JOIN order_item ON reward.order_item_id = order_item.id
-      //                          JOIN ${process.env.DATABASE_NAME}.order ON order_item.order_id = ${process.env.DATABASE_NAME}.order.id
-      //                          CROSS JOIN ${process.env.DATABASE_NAME}.widget_top_affiliate w
-      //                          WHERE reward.status NOT IN('${RewardStatus.CANCELED}')
-      //                           AND reward.level <= w.margin_level_comition
-      //                           AND reward.created_at >= w.start
-      //                           AND reward.created_at <= w.end
-      //                           AND ${process.env.DATABASE_NAME}.order.status
-      //                           NOT IN('${OrderStatus.PENDING}', '${OrderStatus.NEW}')
-      //                          GROUP BY user.id
-      //                          ORDER BY omset DESC;`;
-
       const thisPeriode = await queryRunner.manager.findOne(
         WidgetTopAffiliate,
         {
@@ -527,6 +519,13 @@ export class OrdersService {
           });
         }
       }
+
+      await queryRunner.manager.insert(AdminActivity, {
+        action: updateLog(ModuleName.ORDER, order.invoice),
+        action_type: ACTION_TYPE.UPDATE,
+        meta,
+        admin,
+      });
 
       await queryRunner.commitTransaction();
 
@@ -694,59 +693,81 @@ export class OrdersService {
     return this.shipperService.getOrder(order.invoice);
   }
 
-  async createShipperOrder(id: number): Promise<OrderShipping> {
-    const order = await this.findOne({ id });
+  async createShipperOrder(id: number, admin: Admin): Promise<OrderShipping> {
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    const order = await queryRunner.manager.findOneOrFail(Order, {
+      where: { id: id },
+      lock: { mode: 'pessimistic_write' },
+    });
+    try {
+      const {
+        consignee,
+        consigner,
+        courier,
+        is_cod,
+        is_insurance,
+        destination,
+        origin,
+      } = order.shipping;
 
-    const {
-      consignee,
-      consigner,
-      courier,
-      is_cod,
-      is_insurance,
-      destination,
-      origin,
-    } = order.shipping;
+      const items = order.order_items.map((item) => ({
+        name: item.name,
+        qty: item.qty,
+        price: item.price,
+      }));
 
-    const items = order.order_items.map((item) => ({
-      name: item.name,
-      qty: item.qty,
-      price: item.price,
-    }));
+      const { price, weight, height, width, length } = await this.calculateSum(
+        order.order_items,
+      );
 
-    const { price, weight, height, width, length } = await this.calculateSum(
-      order.order_items,
-    );
+      const payload = {
+        consignee,
+        consigner,
+        courier: {
+          cod: is_cod,
+          rate_id: courier.rate_id,
+          use_insurance: is_insurance,
+        },
+        external_id: order.invoice,
+        coverage: 'domestic',
+        payment_type: 'cash',
+        destination,
+        origin,
+        package: {
+          package_type: 2,
+          items,
+          price,
+          height,
+          length,
+          weight: Number(weight.toFixed(4)),
+          width,
+        },
+      };
 
-    const payload = {
-      consignee,
-      consigner,
-      courier: {
-        cod: is_cod,
-        rate_id: courier.rate_id,
-        use_insurance: is_insurance,
-      },
-      external_id: order.invoice,
-      coverage: 'domestic',
-      payment_type: 'cash',
-      destination,
-      origin,
-      package: {
-        package_type: 2,
-        items,
-        price,
-        height,
-        length,
-        weight: Number(weight.toFixed(4)),
-        width,
-      },
-    };
+      // return payload;
 
-    // return payload;
+      const shipper = await this.shipperService.createOrder(payload);
 
-    const shipper = await this.shipperService.createOrder(payload);
+      order.shipping.reference_id = shipper.order_id;
+      const res = await queryRunner.manager.save(order.shipping);
+      await queryRunner.manager.insert(AdminActivity, {
+        action: `order -> shipper -> ${order.invoice}`,
+        action_type: ACTION_TYPE.CREATE,
+        admin,
+      });
+      await queryRunner.commitTransaction();
+      return res;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
+    }
+    // const order = await this.findOne({ id });
 
-    order.shipping.reference_id = shipper.order_id;
-    return this.ordersShippingRepository.save(order.shipping);
+    // return this.ordersShippingRepository.save(order.shipping);
   }
 
   calculateSum(orderItems: OrderItem[]) {
