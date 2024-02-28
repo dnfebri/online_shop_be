@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { Brand } from 'src/entities/brand.entity';
 import { Product } from 'src/entities/product.entity';
 import { Repository } from 'typeorm';
 
@@ -8,20 +9,47 @@ export class ProductSeedService {
   constructor(
     @InjectRepository(Product)
     private repository: Repository<Product>,
+
+    @InjectRepository(Brand)
+    private repositoryBrand: Repository<Brand>,
   ) {}
 
   async run() {
     const countProduct = await this.repository.count();
+    const countBrand = await this.repository.count();
 
-    const reward = { lvl1: 10, lvl2: 5, lvl3: 3, lvl4: 2, lvl5: 1 };
+    const reward = {
+      lvl1: 10,
+      lvl2: 5,
+      lvl3: 3,
+      lvl4: 2,
+      lvl5: 1,
+      lvl6: 0.2,
+      lvl7: 0.2,
+      lvl8: 0.2,
+      lvl9: 0.2,
+      lvl10: 0.2,
+      lvl11: 0.1,
+      lvl12: 0.1,
+      lvl13: 0.1,
+      lvl14: 0.1,
+      lvl15: 0.1,
+      lvl16: 0.1,
+      lvl17: 0.1,
+      lvl18: 0.1,
+      lvl19: 0.1,
+      lvl20: 0.1,
+    };
 
-    if (!countProduct) {
-      for (let i = 1; i <= 10; i++) {}
+    if (!countProduct && !countBrand) {
+      const brand = await this.repositoryBrand.save(
+        this.repositoryBrand.create({ name: 'Magnercare' }),
+      );
       await this.repository.save(
         this.repository.create([
           {
             imgs: [
-              'assets/products/Aditif Oil product_5skms4.webp',
+              'assets/products/Aditif_Oil_product-512_2tfmu7.webp',
               'assets/products/SHOW Aditif Oil_0x5rv7.webp',
             ],
             slug: 'additive-oil',
@@ -40,10 +68,11 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
-              'assets/products/Belt Dressing Product_75wui2.webp',
+              'assets/products/Belt_Dressing_Product-512_30p771.webp',
               'assets/products/SHOW Belt Dressing_cca2un.webp',
             ],
             slug: 'belt-dressing',
@@ -62,10 +91,11 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
-              'assets/products/Black Restorer Product_4pmdu7.webp',
+              'assets/products/Black_Restorer_Product-512_gg59su.webp',
               'assets/products/SHOW Black Restorer_hg5g79.webp',
             ],
             slug: 'black-restore-trim',
@@ -84,10 +114,11 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
-              'assets/products/Bug and Tar Remover Product_wgg8lt.webp',
+              'assets/products/Bug_and_Tar_Remover_Product-512_dolsim.webp',
               'assets/products/Bug and Tar Remover Product_xcpe88.webp',
               'assets/products/SHOW Bug and Tar Remover_eodsux.webp',
             ],
@@ -107,10 +138,11 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
-              'assets/products/Chain Wax Product 100ml_17m7ph.webp',
+              'assets/products/Chain_Wax_Product_100ml-512_1qqg7z.webp',
               'assets/products/Chain Wax Product 100ml_dv8wca.webp',
               'assets/products/SHOW Chain Wax 100_nnnxbu.webp',
             ],
@@ -130,10 +162,11 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
-              'assets/products/Coolant Booster Product_tt2t73.webp',
+              'assets/products/Coolant_Booster_Product-512_47v8ra.webp',
               'assets/products/SHOW Coolant Booster_la6rzy.webp',
             ],
             slug: 'coolant-booster',
@@ -152,10 +185,11 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
-              'assets/products/Diesel Purge Product_0mxpes.webp',
+              'assets/products/Diesel_Purge_Product-512_3kkyt8.webp',
               'assets/products/SHOW Diesel Purge LABEL_3kv87p.webp',
             ],
             slug: 'diesel-purge-additive-oil',
@@ -174,10 +208,11 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
-              'assets/products/Engine Degreser Product_1e8rng.webp',
+              'assets/products/Engine_Degreser_Product-512_8299km.webp',
               'assets/products/Engine Degreser Product_gvw7nj.webp',
               'assets/products/SHOW Engine Degreaser_hctk7l.webp',
             ],
@@ -197,10 +232,11 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
-              'assets/products/Fog Protection Product_0hf5wy.webp',
+              'assets/products/Fog_Protection_Product-512_jax50q.webp',
               'assets/products/Fog Protection Product_sq9r5c.webp',
               'assets/products/SHOW Fog Protection_brt17i.webp',
             ],
@@ -220,6 +256,7 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
@@ -243,10 +280,11 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
-              'assets/products/Headlamp Polish Botol Product_hr66qx.webp',
+              'assets/products/Headlamp_Polish_Botol_Product-512_6wzx4m.webp',
               'assets/products/SHOW Headlamp Polish Botol_qb05zq.webp',
             ],
             slug: 'headlamp-polish',
@@ -265,10 +303,11 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
-              'assets/products/Helmet perfume Product_wn0y64.webp',
+              'assets/products/Helmet_perfume_Product-512_kvw82u.webp',
               'assets/products/SHOW Helmet perfume_uptxtn.webp',
             ],
             slug: 'helmet-parfume',
@@ -287,10 +326,11 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
-              'assets/products/Injector Cleaner Product_v1fzce.webp',
+              'assets/products/Injector_Cleaner_Product-512_f3gv4h.webp',
               'assets/products/SHOW Injector Cleaner_sno89j.jpg',
             ],
             slug: 'injector-cleaner-car',
@@ -309,10 +349,11 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
-              'assets/products/Injector Cleaner motor Product_g10p1o.webp',
+              'assets/products/Injector_Cleaner_motor_Product-512_wm6mjr.webp',
               'assets/products/SHOW Injector Cleaner motor_6tmaaq.jpg',
             ],
             slug: 'injector-cleaner-motorcycle',
@@ -331,10 +372,11 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
-              'assets/products/iNTERIOR CLEANER Product_8czb3n.webp',
+              'assets/products/iNTERIOR_CLEANER_Product-512_4e4i63.webp',
               'assets/products/SHOW Interior Cleaner_5iiv06.webp',
             ],
             slug: 'interior-cleaner',
@@ -353,10 +395,11 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
-              'assets/products/Multipurpose PO Product_k4fvz9.webp',
+              'assets/products/Multipurpose_PO_Product-512_5s1geg.webp',
               'assets/products/SHOW Multipurpose PO_n2efgv.webp',
             ],
             slug: 'multipurpose-penetrating-oil',
@@ -375,6 +418,7 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
@@ -397,10 +441,11 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
-              'assets/products/Petrol + Mobil Product_tp6g5i.webp',
+              'assets/products/Petrol__Mobil_Product-512_a8pwz8.webp',
               'assets/products/SHOW Petrol + bensin mobil_3lmxeu.webp',
             ],
             slug: 'petrol-plus-treatment-bensin',
@@ -419,10 +464,11 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
-              'assets/products/Petrol + motor Product_kysnhe.webp',
+              'assets/products/Petrol__Motor_Product-512_0bz06a.webp',
               'assets/products/SHOW Petrol + bensin motor_5k7dlg.webp',
             ],
             slug: 'petrol-plus-treatment-for-motorcylce-bensin',
@@ -441,10 +487,11 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
-              'assets/products/Petrol + Solar Product_m3r2yg.webp',
+              'assets/products/Petrol__Solar_Product-512_7xapve.webp',
               'assets/products/SHOW Petrol + solar_0g31il.webp',
             ],
             slug: 'petrol-plus-treatment-solar',
@@ -463,10 +510,11 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
-              'assets/products/Radiator Coolant product_ic7kel.webp',
+              'assets/products/Radiator_Coolant_product-512_aupepl.webp',
               'assets/products/Radiator Coolant 5 lt product_54vxzm.webp',
               'assets/products/SHOW Radiator Coolant_k8dw46.webp',
             ],
@@ -486,10 +534,11 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
-              'assets/products/Radiator Flush Product_0898bn.webp',
+              'assets/products/Radiator_Flush_Product-512_byyeuf.webp',
               'assets/products/SHOW Radiator Flush_i0adfk.webp',
             ],
             slug: 'radiator-flush',
@@ -508,10 +557,11 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
-              'assets/products/Rat Repellant_cpk0ap.webp',
+              'assets/products/Anti_Rat_Product-512_b2h9sm.webp',
               'assets/products/SHOW Rat Repellent_qn9tfh.webp',
               'assets/products/Rat Repellant_n18up7.webp',
             ],
@@ -531,10 +581,11 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
-              'assets/products/Rubberized Undercoating Product_nqtt5e.webp',
+              'assets/products/Rubberized_Undercoating_Product-512_1gaeh3.webp',
               'assets/products/SHOWRubberized Undercoating_2ay74u.jpg',
             ],
             slug: 'rubberized-undercoating',
@@ -553,10 +604,11 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
-              'assets/products/Rust Remover Product_t5llob.webp',
+              'assets/products/Rust_Remover_Product-512_mo28su.webp',
               'assets/products/SHOW Rust Remover_87fg61.webp',
             ],
             slug: 'rust-remover',
@@ -575,10 +627,11 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
-              'assets/products/Scratch Wax Product_jqnpvf.webp',
+              'assets/products/Scratch_Wax_Product-512_3p6uqp.webp',
               'assets/products/SHOW Scratch Wax_fxact3.webp',
             ],
             slug: 'scratch-wax',
@@ -597,10 +650,11 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
-              'assets/products/Shampoo Product 1_0eas90.webp',
+              'assets/products/Shampoo_Product_1-512_b1wuzy.webp',
               'assets/products/SHOW Automotive Shampoo_f7a871.webp',
             ],
             slug: 'premium-shampoo',
@@ -619,10 +673,11 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
-              'assets/products/Premium shampoo product_3s2c3g.webp',
+              'assets/products/Premium_Shampoo_Product-512_fz77tp.webp',
               'assets/products/SHOW Premium Shampoo_kgl9dd.webp',
             ],
             slug: 'premium-shampoo-tablet',
@@ -641,10 +696,11 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
-              'assets/products/Shine Booster product_nf58o6.webp',
+              'assets/products/Shine_Booster_product-512_hedee9.webp',
               'assets/products/SHOW Shine Booster_uqmk6q.webp',
             ],
             slug: 'shine-booster',
@@ -663,10 +719,11 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
-              'assets/products/tire polish product_21l28f.webp',
+              'assets/products/tire_polish_product-512_paexbq.webp',
               'assets/products/SHOW Tire Polish_6kknca.webp',
             ],
             slug: 'tire-polish',
@@ -685,10 +742,11 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
-              'assets/products/Tire Sealant Product_ya35a9.webp',
+              'assets/products/Tire_Sealant_Product-512_877ytj.webp',
               'assets/products/SHOW Tire Sealant_x4271a.webp',
             ],
             slug: 'tire-sealant',
@@ -707,10 +765,11 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
-              'assets/products/Water Spot remover Product_4ojlyd.webp',
+              'assets/products/Water_Spot_remover_Product-512_p75r90.webp',
               'assets/products/SHOW Water Spot Remover_b9isjd.webp',
             ],
             slug: 'water-spot-remover',
@@ -729,10 +788,11 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
+            brand,
           },
           {
             imgs: [
-              'assets/products/Wiper Fluid Product_0vdicz.webp',
+              'assets/products/Wiper_Fluid_Product-512_2pikpq.webp',
               'assets/products/SHOW Wiper Fluid_nspyqn.webp',
             ],
             slug: 'wiper-fluid',
@@ -751,6 +811,7 @@ export class ProductSeedService {
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
+            brand,
           },
         ]),
       );

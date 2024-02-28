@@ -17,7 +17,5 @@ export async function _generateSlug(name: string) {
     num++;
   }
 
-  console.log(uniqueSlug);
-
   return uniqueSlug.toString();
 }
