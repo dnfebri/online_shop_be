@@ -627,7 +627,6 @@ export class ProductBundlingService {
       [`lvl${i + 1}`]: +data,
     }));
     // const reward = Object.assign(productBundling.reward, ...newReward);
-    console.log(productBundling.reward, Object.assign({}, ...newReward));
 
     const rewardDeepDiff: any[] = deepDiffLib(
       {
