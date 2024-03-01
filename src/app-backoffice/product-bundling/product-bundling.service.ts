@@ -219,7 +219,7 @@ export class ProductBundlingService {
           category,
           sub_category,
           sub_sub_category,
-          reward,
+          // reward,
           bundling: dataBundling,
           brand: { id: brand?.id },
           coin_level,
@@ -623,31 +623,30 @@ export class ProductBundlingService {
       });
     }
 
-    const newReward = payload.reward.map((data, i) => ({
-      [`lvl${i + 1}`]: +data,
-    }));
-    // const reward = Object.assign(productBundling.reward, ...newReward);
+    // const newReward = payload.reward.map((data, i) => ({
+    //   [`lvl${i + 1}`]: +data,
+    // }));
 
-    const rewardDeepDiff: any[] = deepDiffLib(
-      {
-        reward: productBundling.reward,
-      },
-      {
-        reward: Object.assign({}, ...newReward),
-      },
-    );
+    // const rewardDeepDiff: any[] = deepDiffLib(
+    //   {
+    //     reward: productBundling.reward,
+    //   },
+    //   {
+    //     reward: Object.assign({}, ...newReward),
+    //   },
+    // );
 
-    if (rewardDeepDiff) {
-      const metaReward = rewardDeepDiff.map((value) => {
-        return { [value.path[1]]: `${value.lhs} -> ${value.rhs}` };
-      });
-      const combinedMeta = metaReward.reduce((acc, currentValue) => {
-        return { ...acc, ...currentValue };
-      }, {});
-      Object.assign(meta, {
-        reward: combinedMeta,
-      });
-    }
+    // if (rewardDeepDiff) {
+    //   const metaReward = rewardDeepDiff.map((value) => {
+    //     return { [value.path[1]]: `${value.lhs} -> ${value.rhs}` };
+    //   });
+    //   const combinedMeta = metaReward.reduce((acc, currentValue) => {
+    //     return { ...acc, ...currentValue };
+    //   }, {});
+    //   Object.assign(meta, {
+    //     reward: combinedMeta,
+    //   });
+    // }
 
     if (Object.values(meta).length <= 0) {
       return productBundling;
@@ -673,7 +672,7 @@ export class ProductBundlingService {
       productBundling.category = category;
       productBundling.sub_category = sub_category;
       productBundling.sub_sub_category = sub_sub_category;
-      productBundling.reward = Object.assign({}, ...newReward);
+      // productBundling.reward = Object.assign({}, ...newReward);
       productBundling.coin_level = Object.assign({}, ...newCoinLevel);
 
       await queryRunner.manager.update(Product, productBundling.id, {

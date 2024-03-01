@@ -122,13 +122,13 @@ export class BrandService {
     });
   }
 
-  async getRewardByBrand(brand_id: number) {
-    const { reward } = await this.productService.findOne({
-      brand: { id: brand_id },
-    });
+  // async getRewardByBrand(brand_id: number) {
+  //   const { reward } = await this.productService.findOne({
+  //     brand: { id: brand_id },
+  //   });
 
-    return reward;
-  }
+  //   return reward;
+  // }
 
   async updateReward(brand_id: number, payload: any, admin: Admin) {
     return await this.productService.updateRewardByBrand(

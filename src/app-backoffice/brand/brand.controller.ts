@@ -61,11 +61,11 @@ export class BrandController {
     return await this.brandService.update(id, payload, session);
   }
 
-  @Get('/reward-brand/:brand_id')
-  @HttpCode(HttpStatus.OK)
-  async getAllReward(@Param('brand_id') brand_id: number) {
-    return await this.brandService.getRewardByBrand(brand_id);
-  }
+  // @Get('/reward-brand/:brand_id')
+  // @HttpCode(HttpStatus.OK)
+  // async getAllReward(@Param('brand_id') brand_id: number) {
+  //   return await this.brandService.getRewardByBrand(brand_id);
+  // }
 
   @HttpCode(HttpStatus.OK)
   @Put('/reward/:brand_id')

@@ -30,7 +30,7 @@ import { ModuleName } from 'src/enums/module-name.enum';
 import { Brand } from 'src/entities/brand.entity';
 import { ACTION_TYPE } from 'src/enums/log.enum';
 import { getDeepDiff } from 'src/shared/utils/deep-diff.helper';
-import * as deepDiffLib from 'deep-diff';
+// import * as deepDiffLib from 'deep-diff';
 import { _generateSlug } from 'src/shared/utils/generate-slug';
 
 @Injectable()
@@ -149,7 +149,7 @@ export class ProductService {
           height: +payload.height,
           length: +payload.length,
           width: +payload.width,
-          reward,
+          // reward,
           category,
           sub_category,
           sub_sub_category,
@@ -338,9 +338,9 @@ export class ProductService {
 
     if (!sub_sub_category) throw new BadRequestException();
 
-    const newReward = payload.reward.map((data, i) => ({
-      [`lvl${i + 1}`]: +data,
-    }));
+    // const newReward = payload.reward.map((data, i) => ({
+    //   [`lvl${i + 1}`]: +data,
+    // }));
 
     const queryRunner = this.datasource.createQueryRunner();
     await queryRunner.connect();
@@ -388,32 +388,32 @@ export class ProductService {
       },
     );
 
-    const rewardDeepDiff: any[] = deepDiffLib(
-      {
-        reward: product.reward,
-      },
-      {
-        reward: Object.assign({}, ...newReward),
-      },
-    );
-    if (rewardDeepDiff) {
-      const metaReward = rewardDeepDiff.map((value) => {
-        return { [value.path[1]]: `${value.lhs} -> ${value.rhs}` };
-      });
-      const combinedMeta = metaReward.reduce((acc, currentValue) => {
-        return { ...acc, ...currentValue };
-      }, {});
-      Object.assign(meta, {
-        reward: combinedMeta,
-      });
-    }
+    // const rewardDeepDiff: any[] = deepDiffLib(
+    //   {
+    //     reward: product.reward,
+    //   },
+    //   {
+    //     reward: Object.assign({}, ...newReward),
+    //   },
+    // );
+    // if (rewardDeepDiff) {
+    //   const metaReward = rewardDeepDiff.map((value) => {
+    //     return { [value.path[1]]: `${value.lhs} -> ${value.rhs}` };
+    //   });
+    //   const combinedMeta = metaReward.reduce((acc, currentValue) => {
+    //     return { ...acc, ...currentValue };
+    //   }, {});
+    //   Object.assign(meta, {
+    //     reward: combinedMeta,
+    //   });
+    // }
 
     if (Object.values(meta).length <= 0) {
       await queryRunner.rollbackTransaction();
       return product;
     }
     try {
-      const reward = Object.assign(product.reward, ...newReward);
+      // const reward = Object.assign(product.reward, ...newReward);
       await queryRunner.manager.update(
         Product,
         { id: product.id },
@@ -433,7 +433,7 @@ export class ProductService {
           category,
           sub_category,
           sub_sub_category,
-          reward,
+          // reward,
         },
       );
 
