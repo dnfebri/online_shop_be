@@ -32,6 +32,7 @@ import { ACTION_TYPE } from 'src/enums/log.enum';
 import { getDeepDiff } from 'src/shared/utils/deep-diff.helper';
 // import * as deepDiffLib from 'deep-diff';
 import { _generateSlug } from 'src/shared/utils/generate-slug';
+import { BrandService } from '../brand/brand.service';
 
 @Injectable()
 export class ProductService {
@@ -42,6 +43,7 @@ export class ProductService {
     private categoryService: CategoriesService,
     private subCategoryService: SubCategoryService,
     private subSubCategoryService: SubSubCategoryService,
+    private brandService: BrandService,
     private readonly datasource: DataSource,
   ) {}
 
@@ -98,31 +100,40 @@ export class ProductService {
     const category = await this.categoryService.findOne({
       id: payload.category_id,
     });
+    if (!category) throw new BadRequestException();
+
     const sub_category = await this.subCategoryService.findOne({
       id: payload.sub_category_id,
     });
+    if (!sub_category) throw new BadRequestException();
+
     const sub_sub_category = await this.subSubCategoryService.findOne({
       id: payload.sub_sub_category_id,
     });
+    if (!sub_sub_category) throw new BadRequestException();
+
+    const brand = await this.brandService.findOne({ id: payload.brand_id });
+    if (!brand) throw new BadRequestException();
+
     const imagePaths = await Promise.all(
       payload.imgs.map(
         async (file) => (await this.fileService.uploadProductImg(file)).key,
       ),
     );
 
-    const rewardArray: string[] = String(payload.reward).split(',');
+    // const rewardArray: string[] = String(payload.reward).split(',');
 
-    const rewardFloatArray: number[] = rewardArray.map((value: string) =>
-      parseFloat(value),
-    );
+    // const rewardFloatArray: number[] = rewardArray.map((value: string) =>
+    //   parseFloat(value),
+    // );
 
-    const reward: { [key: string]: number } = {};
+    // const reward: { [key: string]: number } = {};
 
-    for (let i = 0; i <= 20; i++) {
-      Object.assign(reward, {
-        [`lvl${i + 1}`]: rewardFloatArray[i],
-      });
-    }
+    // for (let i = 0; i <= 20; i++) {
+    //   Object.assign(reward, {
+    //     [`lvl${i + 1}`]: rewardFloatArray[i],
+    //   });
+    // }
 
     const queryRunner = this.datasource.createQueryRunner();
     await queryRunner.connect();
@@ -149,6 +160,7 @@ export class ProductService {
           height: +payload.height,
           length: +payload.length,
           width: +payload.width,
+          brand,
           // reward,
           category,
           sub_category,
@@ -164,6 +176,7 @@ export class ProductService {
       await queryRunner.commitTransaction();
       return res;
     } catch (error) {
+      console.log(error);
       await queryRunner.rollbackTransaction();
       throw new InternalServerErrorException();
     } finally {
@@ -338,6 +351,9 @@ export class ProductService {
 
     if (!sub_sub_category) throw new BadRequestException();
 
+    const brand = await this.brandService.findOne({ id: +payload.brand_id });
+    if (!brand) throw new BadRequestException();
+
     // const newReward = payload.reward.map((data, i) => ({
     //   [`lvl${i + 1}`]: +data,
     // }));
@@ -368,6 +384,7 @@ export class ProductService {
         category: product.category.name,
         sub_category: product.sub_category.name,
         sub_sub_category: product.sub_sub_category.name,
+        brand: product.brand.name,
       },
       {
         name: payload.name,
@@ -385,6 +402,7 @@ export class ProductService {
         category: category.name,
         sub_category: sub_category.name,
         sub_sub_category: sub_sub_category.name,
+        brand: brand.name,
       },
     );
 
@@ -433,7 +451,7 @@ export class ProductService {
           category,
           sub_category,
           sub_sub_category,
-          // reward,
+          brand,
         },
       );
 

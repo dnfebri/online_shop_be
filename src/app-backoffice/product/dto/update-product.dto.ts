@@ -28,6 +28,10 @@ export class UpdateProductDto {
   @IsOptional()
   sub_description: string;
 
+  @ApiProperty({ required: false })
+  @IsOptional()
+  brand_id: string;
+
   @ApiProperty({ example: 'Carburator Cleaner', required: true })
   @IsNotEmpty()
   name: string;
@@ -101,10 +105,10 @@ export class UpdateProductDto {
   @IsNotEmpty()
   width: number;
 
-  @ApiProperty({
-    example: [8, 5, 4, 2, 1],
-    required: true,
-  })
-  @IsNotEmpty()
-  reward: number[];
+  // @ApiProperty({
+  //   example: [8, 5, 4, 2, 1],
+  //   required: true,
+  // })
+  // @IsNotEmpty()
+  // reward: number[];
 }

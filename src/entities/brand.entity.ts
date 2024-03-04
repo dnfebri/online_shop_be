@@ -11,6 +11,12 @@ export class Brand extends EntityHelper {
   @Column()
   name: string;
 
+  @Column()
+  url: string;
+
+  @Column()
+  logo: string;
+
   @Expose({ groups: ['admin'] })
   @Column({ type: 'json', nullable: true })
   reward: object;
