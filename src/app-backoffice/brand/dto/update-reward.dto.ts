@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsNotEmpty } from 'class-validator';
 
-export class UpdateRewardByCategoryDto {
+export class UpdateRewardByBrandDto {
   @ApiProperty({
     example: [
       10, 5, 3, 2, 1, 0.2, 0.2, 0.2, 0.2, 0.2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1,
@@ -10,5 +10,5 @@ export class UpdateRewardByCategoryDto {
     required: true,
   })
   @IsNotEmpty()
-  reward: number[];
+  reward: string[];
 }

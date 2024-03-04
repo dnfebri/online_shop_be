@@ -24,6 +24,7 @@ import { getDeepDiff } from 'src/shared/utils/deep-diff.helper';
 import { FileService } from 'src/core/file/file.service';
 import * as deepDiffLib from 'deep-diff';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
+import { UpdateRewardByBrandDto } from './dto/update-reward.dto';
 
 @Injectable()
 export class BrandService {
@@ -97,17 +98,9 @@ export class BrandService {
     payload: UpdateBrandDto,
     admin: Admin,
   ): Promise<Brand> {
-    const brand = await this.findOne({ id: id });
-    if (!brand) throw new NotFoundException();
     const queryRunner = this.datasource.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
-
-    const rewardArray: string[] = String(payload.reward).split(',');
-
-    const newReward = rewardArray.map((data, i) => ({
-      [`lvl${i + 1}`]: +data,
-    }));
 
     let logo;
     if (payload.img) {
@@ -116,7 +109,6 @@ export class BrandService {
 
     const curentBrand = await queryRunner.manager.findOneOrFail(Brand, {
       where: { id: id },
-      lock: { mode: 'pessimistic_write' },
     });
 
     const deepDeef = getDeepDiff(
@@ -127,32 +119,31 @@ export class BrandService {
         logo: payload.img ? logo : curentBrand.logo,
       },
     );
-    const rewardDeepDiff: any[] = deepDiffLib(
-      {
-        reward: brand.reward,
-      },
-      {
-        reward: Object.assign({}, ...newReward),
-      },
-    );
-    if (rewardDeepDiff) {
-      const metaReward = rewardDeepDiff.map((value) => {
-        return { [value.path[1]]: `${value.lhs} -> ${value.rhs}` };
-      });
-      const combinedMeta = metaReward.reduce((acc, currentValue) => {
-        return { ...acc, ...currentValue };
-      }, {});
-      Object.assign(deepDeef, {
-        reward: combinedMeta,
-      });
-    }
+    // const rewardDeepDiff: any[] = deepDiffLib(
+    //   {
+    //     reward: brand.reward,
+    //   },
+    //   {
+    //     reward: Object.assign({}, ...newReward),
+    //   },
+    // );
+    // if (rewardDeepDiff) {
+    //   const metaReward = rewardDeepDiff.map((value) => {
+    //     return { [value.path[1]]: `${value.lhs} -> ${value.rhs}` };
+    //   });
+    //   const combinedMeta = metaReward.reduce((acc, currentValue) => {
+    //     return { ...acc, ...currentValue };
+    //   }, {});
+    //   Object.assign(deepDeef, {
+    //     reward: combinedMeta,
+    //   });
+    // }
     if (Object.values(deepDeef).length <= 0) {
       await queryRunner.rollbackTransaction();
       return curentBrand;
     }
 
     try {
-      const reward = Object.assign(brand.reward, ...newReward);
       await queryRunner.manager.update(
         Brand,
         { id: id },
@@ -160,7 +151,6 @@ export class BrandService {
           name: payload.name,
           url: payload.url,
           logo: payload.img ? logo : curentBrand.logo,
-          reward,
         },
       );
       await queryRunner.manager.insert(AdminActivity, {
@@ -171,6 +161,61 @@ export class BrandService {
       });
       await queryRunner.commitTransaction();
       return curentBrand;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw new InternalServerErrorException();
+    } finally {
+      await queryRunner.release();
+    }
+  }
+
+  async updateReward(
+    id: number,
+    payload: UpdateRewardByBrandDto,
+    admin: Admin,
+  ) {
+    const rewardArray: string[] = String(payload.reward).split(',');
+
+    const newReward = rewardArray.map((data, i) => ({
+      [`lvl${i + 1}`]: +data,
+    }));
+
+    const queryRunner = this.datasource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    const brand = await queryRunner.manager.findOneOrFail(Brand, {
+      where: { id: id },
+    });
+
+    const rewardDeepDiff: any[] = deepDiffLib(
+      {
+        reward: brand.reward,
+      },
+      {
+        reward: Object.assign({}, ...newReward),
+      },
+    );
+    if (Object.values(rewardDeepDiff).length <= 0) {
+      await queryRunner.rollbackTransaction();
+      return brand;
+    }
+    try {
+      await queryRunner.manager.update(
+        Brand,
+        { id: id },
+        {
+          reward: newReward,
+        },
+      );
+      await queryRunner.manager.insert(AdminActivity, {
+        action: updateLog(ModuleName.BRAND, brand.name),
+        action_type: ACTION_TYPE.UPDATE,
+        meta: rewardDeepDiff,
+        admin,
+      });
+      await queryRunner.commitTransaction();
+      return brand;
     } catch (error) {
       await queryRunner.rollbackTransaction();
       throw new InternalServerErrorException();
@@ -194,14 +239,6 @@ export class BrandService {
     });
     return [data, count];
   }
-
-  // async getRewardByBrand(brand_id: number) {
-  //   const { reward } = await this.productService.findOne({
-  //     brand: { id: brand_id },
-  //   });
-
-  //   return reward;
-  // }
 
   async deleteBrand(id: number, admin: Admin): Promise<void> {
     const queryRunner = this.datasource.createQueryRunner();

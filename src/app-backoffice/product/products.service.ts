@@ -17,7 +17,6 @@ import { UpdateProductImgDto } from './dto/update-product-img.dto';
 import { SubCategoryService } from '../sub-category/sub-category.service';
 import { SubSubCategoryService } from '../sub-sub-category/sub-sub-category.service';
 import { UpdateProductStatusDto } from './dto/update-product-status.dto';
-import { UpdateRewardByCategoryDto } from '../brand/dto/update-reward.dto';
 import { UpdateProductStockDto } from './dto/update-product-stock.dto';
 import { Admin } from 'src/entities/admin.entity';
 import { AdminActivity } from 'src/entities/admin-activity.entity';
@@ -27,7 +26,6 @@ import {
   updateLog,
 } from 'src/shared/utils/log-action.helper';
 import { ModuleName } from 'src/enums/module-name.enum';
-import { Brand } from 'src/entities/brand.entity';
 import { ACTION_TYPE } from 'src/enums/log.enum';
 import { getDeepDiff } from 'src/shared/utils/deep-diff.helper';
 // import * as deepDiffLib from 'deep-diff';
@@ -288,44 +286,6 @@ export class ProductService {
     // const product = await this.findOne({ id });
     // Object.assign(product, { stock: product.stock + data.stock });
     // return await this.productRepository.save(product);
-  }
-
-  async updateRewardByBrand(
-    brand_id: number,
-    payload: UpdateRewardByCategoryDto,
-    admin: Admin,
-  ) {
-    const reward: { [key: string]: number } = {};
-
-    payload.reward.map((data, i) => {
-      Object.assign(reward, { [`lvl${i + 1}`]: data });
-    });
-    const queryRunner = this.datasource.createQueryRunner();
-    await queryRunner.connect();
-    await queryRunner.startTransaction();
-    const brand = await queryRunner.manager.findOneOrFail(Brand, {
-      where: { id: brand_id },
-      lock: { mode: 'pessimistic_write' },
-    });
-
-    try {
-      const query = `update product set reward = '${JSON.stringify(
-        reward,
-      )}' where brand_id = ${brand_id}`;
-      await queryRunner.manager.query(query);
-      await queryRunner.manager.insert(AdminActivity, {
-        action: updateLog(ModuleName.PRODUCT + ' reward by brand', brand.name),
-        action_type: ACTION_TYPE.UPDATE,
-        admin,
-      });
-      await queryRunner.commitTransaction();
-      return brand;
-    } catch (error) {
-      await queryRunner.rollbackTransaction();
-      throw new InternalServerErrorException();
-    } finally {
-      await queryRunner.release();
-    }
   }
 
   async update(

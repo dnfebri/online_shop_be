@@ -25,6 +25,7 @@ import { Admin } from 'src/entities/admin.entity';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { PaginationResultType } from 'src/shared/types/pagination-result.type';
 import { customPagination } from 'src/shared/utils/pagination';
+import { UpdateRewardByBrandDto } from './dto/update-reward.dto';
 
 @ApiBearerAuth()
 @UseGuards(AuthAdminGuard)
@@ -89,11 +90,15 @@ export class BrandController {
     return await this.brandService.update(id, payload, session);
   }
 
-  // @Get('/reward-brand/:brand_id')
-  // @HttpCode(HttpStatus.OK)
-  // async getAllReward(@Param('brand_id') brand_id: number) {
-  //   return await this.brandService.getRewardByBrand(brand_id);
-  // }
+  @Put('reward/:id')
+  @HttpCode(HttpStatus.OK)
+  async updateBrandReward(
+    @Param('id') id: number,
+    @SessionAdmin() session: Admin,
+    @Body() payload: UpdateRewardByBrandDto,
+  ): Promise<Brand> {
+    return await this.brandService.updateReward(id, payload, session);
+  }
 
   @HttpCode(HttpStatus.OK)
   @Delete(':id')
