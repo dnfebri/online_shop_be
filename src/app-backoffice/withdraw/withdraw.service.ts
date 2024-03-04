@@ -25,8 +25,8 @@ export class WithdrawService {
     user_id?: string;
     reference?: string;
     status?: WithdrawStatus;
-  }): Promise<Withdraw[]> {
-    return await this.WithdrawRepository.find({
+  }): Promise<[Withdraw[], number]> {
+    return await this.WithdrawRepository.findAndCount({
       skip: (option.page - 1) * option.limit,
       take: option.limit,
       select: {
