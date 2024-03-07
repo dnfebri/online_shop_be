@@ -4,16 +4,21 @@ import { CreateBalanceDto } from 'src/app-store/balance/dto/create-balance.dto';
 import { BalanceMutation } from 'src/entities/balance-mutation.entity';
 import { CoinMutation } from 'src/entities/coin-mutation.entity';
 import { CoinSettings } from 'src/entities/coin-settings.entity';
+import { Coin } from 'src/entities/coin.entity';
 import { OrderItem } from 'src/entities/order-item.entity';
+import { OrderLog } from 'src/entities/order-log.entity';
 import { Order } from 'src/entities/order.entity';
 import { Reward } from 'src/entities/reward.entity';
 import { User } from 'src/entities/user.entity';
 import { BalanceName, BalanceType, OrderStatus, RewardStatus } from 'src/enums';
+import { CoinStatus } from 'src/enums/coin.enum';
 import {
   DataSource,
+  IsNull,
   LessThan,
   LessThanOrEqual,
   MoreThan,
+  Not,
   QueryRunner,
 } from 'typeorm';
 
@@ -22,6 +27,20 @@ export class TasksService {
   constructor(private datasource: DataSource) {}
 
   private readonly logger = new Logger(TasksService.name);
+
+  private getDescriptionByStatus(status: OrderStatus) {
+    return {
+      [OrderStatus.PENDING]: 'Waiting for payment',
+      [OrderStatus.NEW]: 'Payment successfully made',
+      [OrderStatus.PREPARE]: 'Order being prepared',
+      [OrderStatus.SHIPPING]: 'Order in transit to destination',
+      [OrderStatus.RECIEVED]: 'Order received',
+      [OrderStatus.COMPLAINT]: 'Order in complaint stage',
+      [OrderStatus.COMPLETED]: 'Order completed',
+      [OrderStatus.CANCELED]: 'Order canceled',
+      default: `Status changed to ${status}.`,
+    }[status];
+  }
 
   private getDate() {
     const currentDate = new Date();
@@ -91,6 +110,39 @@ export class TasksService {
     }
   }
 
+  private async coinMutationV2(
+    auth: User,
+    queryRunner: QueryRunner,
+    payload: any,
+    coin_balance,
+  ) {
+    const user = await queryRunner.manager.findOneOrFail(User, {
+      where: { id: auth.id },
+      lock: { mode: 'pessimistic_write' },
+    });
+    let before;
+    coin_balance.map((coin_balance) => {
+      if (auth.id == coin_balance.id) {
+        before = coin_balance.value;
+      }
+    });
+
+    const after = +before + +payload.amount;
+
+    const coin = await queryRunner.manager.insert(CoinMutation, {
+      reference: payload.reference,
+      amount: payload.amount,
+      before: before,
+      after: after,
+      description: payload.description,
+      user: { id: user.id },
+    });
+
+    Object.assign(user, { coin: after });
+    await queryRunner.manager.save(user);
+    return coin;
+  }
+
   async coinMutation(auth: User, queryRunner: QueryRunner, payload: any) {
     const user = await queryRunner.manager.findOneOrFail(User, {
       where: { id: auth.id },
@@ -150,14 +202,105 @@ export class TasksService {
           lock: { mode: 'pessimistic_write' },
         });
 
+        let coinBalance: any[] = [];
+
         await Promise.all(
           orders.map(async (order: Order) => {
+            let isNotCheckout: number = order.amount;
             // update order
             order.status = OrderStatus.COMPLETED;
             await queryRunner.manager.save(order);
 
             await Promise.all(
               order.order_items.map(async (order_item: OrderItem) => {
+                const item = await queryRunner.manager.findOneOrFail(
+                  OrderItem,
+                  {
+                    select: {
+                      product: {
+                        bundling: Not(IsNull()),
+                        id: true,
+                        minimum_item_calculation: true,
+                      },
+                    },
+                    where: { id: order_item.id },
+                    relations: [
+                      'product',
+                      'coins',
+                      'coins.user',
+                      'coins.user_referral',
+                    ],
+                  },
+                );
+                if (
+                  item.product.bundling != null ||
+                  item.product.minimum_item_calculation != null
+                ) {
+                  if (item.product.bundling) {
+                    isNotCheckout = isNotCheckout - item.qty * item.price;
+                  }
+                  if (item.product.minimum_item_calculation) {
+                    isNotCheckout =
+                      isNotCheckout -
+                      Math.floor(
+                        item.qty / item.product.minimum_item_calculation,
+                      ) *
+                        item.product.minimum_item_calculation *
+                        item.price;
+                  }
+                  const coins = item.coins;
+                  if (coins)
+                    await Promise.all(
+                      coins.map(async (coin: Coin) => {
+                        // update order
+                        coin.status = CoinStatus.DISBURSE;
+                        await queryRunner.manager.save(coin);
+                        const matchingObjects = coinBalance.filter(
+                          (obj: any) => obj.id == coin.user.id,
+                        );
+                        if (matchingObjects.length > 0) {
+                          coinBalance = coinBalance.map((obj) =>
+                            obj.id === coin.user.id
+                              ? {
+                                  id: coin.user.id,
+                                  value: obj.value + obj.amount,
+                                  amount: coin.amount,
+                                }
+                              : obj,
+                          );
+                        } else {
+                          coinBalance.push({
+                            id: coin.user.id,
+                            value: coin.user.coin,
+                            amount: coin.amount,
+                          });
+                        }
+                        const reference = '#COIN-' + coin.id;
+                        await this.coinMutationV2(
+                          coin.user,
+                          queryRunner,
+                          {
+                            reference,
+                            amount: coin.amount,
+                            description:
+                              coin.user.id == coin.user_referral.id
+                                ? `Pembelian Produk ${item.name} (${
+                                    item.product.bundling
+                                      ? item.qty
+                                      : Math.floor(
+                                          item.qty /
+                                            item.product
+                                              .minimum_item_calculation,
+                                        ) *
+                                        item.product.minimum_item_calculation
+                                  }x)`
+                                : `Pembelian Produk ${item.name} (${item.qty}x) Dari Member`,
+                          },
+                          coinBalance,
+                        );
+                      }),
+                    );
+                }
                 await queryRunner.manager.update(
                   Reward,
                   { order_item: order_item.id, status: RewardStatus.NEW },
@@ -165,6 +308,91 @@ export class TasksService {
                 );
               }),
             );
+            const coins = await queryRunner.manager.find(Coin, {
+              where: {
+                order: {
+                  id: order.id,
+                },
+              },
+              select: {
+                order: {
+                  id: true,
+                  amount: true,
+                  order_items: {
+                    id: true,
+                    qty: true,
+                    // amount: true,
+                    price: true,
+                    product: {
+                      id: true,
+                      bundling: Not(IsNull()),
+                      minimum_item_calculation: true,
+                    },
+                  },
+                },
+              },
+              relations: [
+                'user',
+                'user_referral',
+                'order',
+                'order.order_items.product',
+              ],
+            });
+
+            if (coins.length > 0) {
+              await Promise.all(
+                coins.map(async (coin: Coin) => {
+                  coin.status = CoinStatus.DISBURSE;
+                  await queryRunner.manager.save(coin);
+
+                  const matchingObjects = coinBalance.filter(
+                    (obj: any) => obj.id == coin.user.id,
+                  );
+
+                  if (matchingObjects.length > 0) {
+                    coinBalance = coinBalance.map((obj) =>
+                      obj.id === coin.user.id
+                        ? {
+                            id: coin.user.id,
+                            value: obj.value + obj.amount,
+                            amount: coin.amount,
+                          }
+                        : obj,
+                    );
+                  } else {
+                    coinBalance.push({
+                      id: coin.user.id,
+                      value: coin.user.coin,
+                      amount: coin.amount,
+                    });
+                  }
+
+                  const reference = '#COIN-' + coin.id;
+                  await this.coinMutationV2(
+                    coin.user,
+                    queryRunner,
+                    {
+                      reference,
+                      amount: coin.amount,
+                      description:
+                        coin.user.id == coin.user_referral.id
+                          ? `Pembelian Produk Ecer Dengan Total Nilai Rp. ${isNotCheckout.toLocaleString(
+                              'id-ID',
+                            )}`
+                          : `Pembelian Produk Ecer Dengan Total Nilai Rp. ${isNotCheckout.toLocaleString(
+                              'id-ID',
+                            )} Dari Member`,
+                    },
+                    coinBalance,
+                  );
+                }),
+              );
+            }
+            await queryRunner.manager.insert(OrderLog, {
+              status: order.status,
+              description: this.getDescriptionByStatus(order.status),
+              order,
+            });
           }),
         );
 
