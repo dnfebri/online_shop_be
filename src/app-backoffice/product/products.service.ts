@@ -51,9 +51,10 @@ export class ProductService {
 
   async findManyWithPagination(
     paginationOptions: IPaginationOptions,
+    filter: { brand_id: number },
   ): Promise<[Product[], number]> {
     const [data, count] = await this.productRepository.findAndCount({
-      where: { bundling: IsNull() },
+      where: { bundling: IsNull(), brand: { id: filter.brand_id } },
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
       order: { id: 'DESC' },
@@ -61,11 +62,12 @@ export class ProductService {
     return [data, count];
   }
 
-  async searchProduct(context: string): Promise<Product[]> {
+  async searchProduct(context: string, brand_id: number): Promise<Product[]> {
     try {
       const product = await this.productRepository
         .createQueryBuilder('product')
         .where('product.name like :name', { name: `%${context}%` })
+        .andWhere('product.brand.id = :brand_id', { brand_id })
         .getMany();
       if (!product) throw new NotFoundException();
       return product;

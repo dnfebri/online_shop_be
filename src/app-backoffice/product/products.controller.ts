@@ -59,18 +59,23 @@ export class ProductsController {
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'page', required: true, example: 1 })
   @ApiQuery({ name: 'limit', required: true, example: 10 })
+  @ApiQuery({ name: 'brand_id', required: false, example: 1 })
   async findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
+    @Query('brand_id', new DefaultValuePipe(1), ParseIntPipe) brand_id: number,
   ): Promise<PaginationResultType<Product>> {
     if (limit > 50) {
       limit = 50;
     }
 
-    const [data, count] = await this.productService.findManyWithPagination({
-      page,
-      limit,
-    });
+    const [data, count] = await this.productService.findManyWithPagination(
+      {
+        page,
+        limit,
+      },
+      { brand_id },
+    );
     return customPagination(data, count, { page, limit });
   }
 
@@ -78,11 +83,12 @@ export class ProductsController {
     groups: ['admin', 'product'],
   })
   @HttpCode(HttpStatus.OK)
-  @Get('/search/:name')
+  @Get('/search/:name/:brand_id')
   async searchProductByName(
     @Param('name') name: string,
+    @Param('brand_id') brand_id: number,
   ): Promise<NullableType<Product[]>> {
-    return await this.productService.searchProduct(name);
+    return await this.productService.searchProduct(name, brand_id);
   }
 
   @SerializeOptions({
