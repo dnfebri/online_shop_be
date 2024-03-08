@@ -205,7 +205,7 @@ export class BrandService {
         Brand,
         { id: id },
         {
-          reward: newReward,
+          reward: Object.assign({}, ...newReward),
         },
       );
       await queryRunner.manager.insert(AdminActivity, {
