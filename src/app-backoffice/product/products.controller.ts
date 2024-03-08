@@ -63,7 +63,8 @@ export class ProductsController {
   async findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
-    @Query('brand_id', new DefaultValuePipe(1), ParseIntPipe) brand_id: number,
+    @Query('name') name: string,
+    @Query('brand_id') brand_id: number,
   ): Promise<PaginationResultType<Product>> {
     if (limit > 50) {
       limit = 50;
@@ -74,7 +75,7 @@ export class ProductsController {
         page,
         limit,
       },
-      { brand_id },
+      { brand_id, name },
     );
     return customPagination(data, count, { page, limit });
   }

@@ -9,6 +9,7 @@ import {
   Post,
   Put,
   Query,
+  SerializeOptions,
   UploadedFile,
   UseGuards,
   UseInterceptors,
@@ -70,6 +71,7 @@ export class BrandController {
     return await this.brandService.getAllBrand();
   }
 
+  @SerializeOptions({ groups: ['admin'] })
   @Get(':id')
   @HttpCode(HttpStatus.OK)
   async findOne(@Param('id') id: number): Promise<NullableType<Brand>> {

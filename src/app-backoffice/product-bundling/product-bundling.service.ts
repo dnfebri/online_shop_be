@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Product } from 'src/entities/product.entity';
-import { DataSource, In, IsNull, Not, Repository } from 'typeorm';
+import { DataSource, In, IsNull, Like, Not, Repository } from 'typeorm';
 import { CreateProductBundlingDto } from './dto/create-product-bundling.dto';
 import { CategoriesService } from '../categories/categories.service';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
@@ -73,6 +73,7 @@ export class ProductBundlingService {
 
   async getAllBundling(
     paginationOptions: IPaginationOptions,
+    filter: { name: string; brand_id: number | undefined },
   ): Promise<[Product[], number]> {
     const [data, count] = await this.productRepository.findAndCount({
       select: {
@@ -85,7 +86,11 @@ export class ProductBundlingService {
         price: true,
         stock: true,
       },
-      where: { bundling: Not(IsNull()) },
+      where: {
+        bundling: Not(IsNull()),
+        name: filter.name ? Like(`%${filter.name}%`) : filter.name,
+        brand: filter.brand_id ? { id: filter.brand_id } : undefined,
+      },
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
       order: { id: 'DESC' },

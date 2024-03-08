@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, IsNull, Repository } from 'typeorm';
+import { DataSource, IsNull, Like, Repository } from 'typeorm';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { CreateProductDto } from './dto/create-product.dto';
@@ -51,10 +51,14 @@ export class ProductService {
 
   async findManyWithPagination(
     paginationOptions: IPaginationOptions,
-    filter: { brand_id: number },
+    filter: { brand_id: number; name: string },
   ): Promise<[Product[], number]> {
     const [data, count] = await this.productRepository.findAndCount({
-      where: { bundling: IsNull(), brand: { id: filter.brand_id } },
+      where: {
+        bundling: IsNull(),
+        name: filter.name ? Like(`%${filter.name}%`) : filter.name,
+        brand: filter.brand_id ? { id: filter.brand_id } : undefined,
+      },
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
       order: { id: 'DESC' },
