@@ -59,6 +59,7 @@ export class ProductsController {
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'page', required: true, example: 1 })
   @ApiQuery({ name: 'limit', required: true, example: 10 })
+  @ApiQuery({ name: 'name', required: false, example: 'Petrol' })
   @ApiQuery({ name: 'brand_id', required: false, example: 1 })
   async findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
