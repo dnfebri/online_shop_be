@@ -699,6 +699,7 @@ export class OrdersService {
     await queryRunner.startTransaction();
     const order = await queryRunner.manager.findOneOrFail(Order, {
       where: { id: id },
+      relations: { shipping: true, order_items: true },
       lock: { mode: 'pessimistic_write' },
     });
     try {
@@ -760,6 +761,7 @@ export class OrdersService {
       await queryRunner.commitTransaction();
       return res;
     } catch (error) {
+      console.log(error);
       await queryRunner.rollbackTransaction();
       throw new InternalServerErrorException();
     } finally {
