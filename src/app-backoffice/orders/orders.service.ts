@@ -68,6 +68,11 @@ export class OrdersService {
       select: {
         user: { id: true, name: true },
         shipping: { id: true, courier: { logistic_name: true } },
+        order_items: { name: true, qty: true },
+        invoice: true,
+        amount: true,
+        total_amount: true,
+        audit_trail: { created_at: true },
       },
       where: {
         status: Not(
@@ -79,7 +84,7 @@ export class OrdersService {
           ]),
         ),
       },
-      relations: { user: true, shipping: true },
+      relations: { user: true, shipping: true, order_items: true },
     });
   }
 
