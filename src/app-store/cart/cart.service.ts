@@ -78,6 +78,7 @@ export class CartService {
       .createQueryBuilder('cart')
       .leftJoin('cart.product', 'product')
       .leftJoin('cart.variant', 'variant')
+      .leftJoin('product.brand', 'brand')
       .leftJoin('cart.flash_sale', 'flash_sale')
       .where('cart.user_id = :user', { user: user.id });
 
@@ -107,7 +108,7 @@ export class CartService {
         'IF(variant.id, variant.height, product.height) as height',
         'IF(variant.id, variant.width, product.width) as width',
         'IF(variant.id, variant.length, product.length) as length',
-        'IF(variant.id, variant.reward, product.reward) as reward',
+        'IF(variant.id, variant.reward, brand.reward) as reward',
       ]);
     }
 

@@ -71,9 +71,9 @@ export class Product extends EntityHelper {
   @Column({ unsigned: true })
   width: number;
 
-  @Expose({ groups: ['admin'] })
-  @Column({ type: 'json', nullable: true })
-  reward: object;
+  // @Expose({ groups: ['admin'] })
+  // @Column({ type: 'json', nullable: true })
+  // reward: object;
 
   // @Expose({ groups: ['admin'] })
   @Column({ type: 'json', nullable: true })

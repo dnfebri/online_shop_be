@@ -15,6 +15,10 @@ export class CreateProductDto {
   @IsNotEmpty()
   sub_sub_category_id: number;
 
+  @ApiProperty({ example: 1, required: true })
+  @IsNotEmpty()
+  brand_id: number;
+
   @ApiProperty({
     type: 'array',
     items: {
@@ -127,10 +131,10 @@ export class CreateProductDto {
   @IsNotEmpty()
   width: number;
 
-  @ApiProperty({
-    example: [8, 5, 4, 2, 1],
-    required: true,
-  })
-  @IsNotEmpty()
-  reward: string[];
+  // @ApiProperty({
+  //   example: [8, 5, 4, 2, 1],
+  //   required: true,
+  // })
+  // @IsNotEmpty()
+  // reward: string[];
 }

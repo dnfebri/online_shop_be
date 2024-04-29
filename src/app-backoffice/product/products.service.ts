@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, IsNull, Repository } from 'typeorm';
+import { DataSource, IsNull, Like, Repository } from 'typeorm';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { CreateProductDto } from './dto/create-product.dto';
@@ -17,7 +17,6 @@ import { UpdateProductImgDto } from './dto/update-product-img.dto';
 import { SubCategoryService } from '../sub-category/sub-category.service';
 import { SubSubCategoryService } from '../sub-sub-category/sub-sub-category.service';
 import { UpdateProductStatusDto } from './dto/update-product-status.dto';
-import { UpdateRewardByCategoryDto } from '../brand/dto/update-reward.dto';
 import { UpdateProductStockDto } from './dto/update-product-stock.dto';
 import { Admin } from 'src/entities/admin.entity';
 import { AdminActivity } from 'src/entities/admin-activity.entity';
@@ -27,11 +26,11 @@ import {
   updateLog,
 } from 'src/shared/utils/log-action.helper';
 import { ModuleName } from 'src/enums/module-name.enum';
-import { Brand } from 'src/entities/brand.entity';
 import { ACTION_TYPE } from 'src/enums/log.enum';
 import { getDeepDiff } from 'src/shared/utils/deep-diff.helper';
-import * as deepDiffLib from 'deep-diff';
+// import * as deepDiffLib from 'deep-diff';
 import { _generateSlug } from 'src/shared/utils/generate-slug';
+import { BrandService } from '../brand/brand.service';
 
 @Injectable()
 export class ProductService {
@@ -42,6 +41,7 @@ export class ProductService {
     private categoryService: CategoriesService,
     private subCategoryService: SubCategoryService,
     private subSubCategoryService: SubSubCategoryService,
+    private brandService: BrandService,
     private readonly datasource: DataSource,
   ) {}
 
@@ -51,9 +51,14 @@ export class ProductService {
 
   async findManyWithPagination(
     paginationOptions: IPaginationOptions,
+    filter: { brand_id: number; name: string },
   ): Promise<[Product[], number]> {
     const [data, count] = await this.productRepository.findAndCount({
-      where: { bundling: IsNull() },
+      where: {
+        bundling: IsNull(),
+        name: filter.name ? Like(`%${filter.name}%`) : filter.name,
+        brand: filter.brand_id ? { id: filter.brand_id } : undefined,
+      },
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
       order: { id: 'DESC' },
@@ -61,11 +66,12 @@ export class ProductService {
     return [data, count];
   }
 
-  async searchProduct(context: string): Promise<Product[]> {
+  async searchProduct(context: string, brand_id: number): Promise<Product[]> {
     try {
       const product = await this.productRepository
         .createQueryBuilder('product')
         .where('product.name like :name', { name: `%${context}%` })
+        .andWhere('product.brand.id = :brand_id', { brand_id })
         .getMany();
       if (!product) throw new NotFoundException();
       return product;
@@ -98,31 +104,40 @@ export class ProductService {
     const category = await this.categoryService.findOne({
       id: payload.category_id,
     });
+    if (!category) throw new BadRequestException();
+
     const sub_category = await this.subCategoryService.findOne({
       id: payload.sub_category_id,
     });
+    if (!sub_category) throw new BadRequestException();
+
     const sub_sub_category = await this.subSubCategoryService.findOne({
       id: payload.sub_sub_category_id,
     });
+    if (!sub_sub_category) throw new BadRequestException();
+
+    const brand = await this.brandService.findOne({ id: payload.brand_id });
+    if (!brand) throw new BadRequestException();
+
     const imagePaths = await Promise.all(
       payload.imgs.map(
         async (file) => (await this.fileService.uploadProductImg(file)).key,
       ),
     );
 
-    const rewardArray: string[] = String(payload.reward).split(',');
+    // const rewardArray: string[] = String(payload.reward).split(',');
 
-    const rewardFloatArray: number[] = rewardArray.map((value: string) =>
-      parseFloat(value),
-    );
+    // const rewardFloatArray: number[] = rewardArray.map((value: string) =>
+    //   parseFloat(value),
+    // );
 
-    const reward: { [key: string]: number } = {};
+    // const reward: { [key: string]: number } = {};
 
-    for (let i = 0; i <= 20; i++) {
-      Object.assign(reward, {
-        [`lvl${i + 1}`]: rewardFloatArray[i],
-      });
-    }
+    // for (let i = 0; i <= 20; i++) {
+    //   Object.assign(reward, {
+    //     [`lvl${i + 1}`]: rewardFloatArray[i],
+    //   });
+    // }
 
     const queryRunner = this.datasource.createQueryRunner();
     await queryRunner.connect();
@@ -149,7 +164,8 @@ export class ProductService {
           height: +payload.height,
           length: +payload.length,
           width: +payload.width,
-          reward,
+          brand,
+          // reward,
           category,
           sub_category,
           sub_sub_category,
@@ -164,6 +180,7 @@ export class ProductService {
       await queryRunner.commitTransaction();
       return res;
     } catch (error) {
+      console.log(error);
       await queryRunner.rollbackTransaction();
       throw new InternalServerErrorException();
     } finally {
@@ -277,44 +294,6 @@ export class ProductService {
     // return await this.productRepository.save(product);
   }
 
-  async updateRewardByBrand(
-    brand_id: number,
-    payload: UpdateRewardByCategoryDto,
-    admin: Admin,
-  ) {
-    const reward: { [key: string]: number } = {};
-
-    payload.reward.map((data, i) => {
-      Object.assign(reward, { [`lvl${i + 1}`]: data });
-    });
-    const queryRunner = this.datasource.createQueryRunner();
-    await queryRunner.connect();
-    await queryRunner.startTransaction();
-    const brand = await queryRunner.manager.findOneOrFail(Brand, {
-      where: { id: brand_id },
-      lock: { mode: 'pessimistic_write' },
-    });
-
-    try {
-      const query = `update product set reward = '${JSON.stringify(
-        reward,
-      )}' where brand_id = ${brand_id}`;
-      await queryRunner.manager.query(query);
-      await queryRunner.manager.insert(AdminActivity, {
-        action: updateLog(ModuleName.PRODUCT + ' reward by brand', brand.name),
-        action_type: ACTION_TYPE.UPDATE,
-        admin,
-      });
-      await queryRunner.commitTransaction();
-      return brand;
-    } catch (error) {
-      await queryRunner.rollbackTransaction();
-      throw new InternalServerErrorException();
-    } finally {
-      await queryRunner.release();
-    }
-  }
-
   async update(
     payload: UpdateProductDto,
     id: number,
@@ -338,9 +317,12 @@ export class ProductService {
 
     if (!sub_sub_category) throw new BadRequestException();
 
-    const newReward = payload.reward.map((data, i) => ({
-      [`lvl${i + 1}`]: +data,
-    }));
+    const brand = await this.brandService.findOne({ id: +payload.brand_id });
+    if (!brand) throw new BadRequestException();
+
+    // const newReward = payload.reward.map((data, i) => ({
+    //   [`lvl${i + 1}`]: +data,
+    // }));
 
     const queryRunner = this.datasource.createQueryRunner();
     await queryRunner.connect();
@@ -368,6 +350,7 @@ export class ProductService {
         category: product.category.name,
         sub_category: product.sub_category.name,
         sub_sub_category: product.sub_sub_category.name,
+        brand: product.brand.name,
       },
       {
         name: payload.name,
@@ -385,35 +368,36 @@ export class ProductService {
         category: category.name,
         sub_category: sub_category.name,
         sub_sub_category: sub_sub_category.name,
+        brand: brand.name,
       },
     );
 
-    const rewardDeepDiff: any[] = deepDiffLib(
-      {
-        reward: product.reward,
-      },
-      {
-        reward: Object.assign({}, ...newReward),
-      },
-    );
-    if (rewardDeepDiff) {
-      const metaReward = rewardDeepDiff.map((value) => {
-        return { [value.path[1]]: `${value.lhs} -> ${value.rhs}` };
-      });
-      const combinedMeta = metaReward.reduce((acc, currentValue) => {
-        return { ...acc, ...currentValue };
-      }, {});
-      Object.assign(meta, {
-        reward: combinedMeta,
-      });
-    }
+    // const rewardDeepDiff: any[] = deepDiffLib(
+    //   {
+    //     reward: product.reward,
+    //   },
+    //   {
+    //     reward: Object.assign({}, ...newReward),
+    //   },
+    // );
+    // if (rewardDeepDiff) {
+    //   const metaReward = rewardDeepDiff.map((value) => {
+    //     return { [value.path[1]]: `${value.lhs} -> ${value.rhs}` };
+    //   });
+    //   const combinedMeta = metaReward.reduce((acc, currentValue) => {
+    //     return { ...acc, ...currentValue };
+    //   }, {});
+    //   Object.assign(meta, {
+    //     reward: combinedMeta,
+    //   });
+    // }
 
     if (Object.values(meta).length <= 0) {
       await queryRunner.rollbackTransaction();
       return product;
     }
     try {
-      const reward = Object.assign(product.reward, ...newReward);
+      // const reward = Object.assign(product.reward, ...newReward);
       await queryRunner.manager.update(
         Product,
         { id: product.id },
@@ -433,7 +417,7 @@ export class ProductService {
           category,
           sub_category,
           sub_sub_category,
-          reward,
+          brand,
         },
       );
 
