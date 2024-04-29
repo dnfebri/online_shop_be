@@ -34,6 +34,8 @@ async function bootstrap() {
       'https://admin.magnercare.com',
       'https://magnercare.vercel.app',
       'https://admin-magnercare.vercel.app',
+      'http://localhost:3000',
+      'http://localhost:3232',
     ],
   });
   app.useGlobalFilters(new HttpExceptionFilter());
