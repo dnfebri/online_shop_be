@@ -1,7 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class NewBrand1709519155258 implements MigrationInterface {
-  name = 'NewBrand1709519155258';
+export class NewBrand1714380790387 implements MigrationInterface {
+  name = 'NewBrand1714380790387';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`ALTER TABLE \`product\` DROP COLUMN \`reward\``);
