@@ -119,25 +119,17 @@ export class BrandService {
         logo: payload.img ? logo : curentBrand.logo,
       },
     );
-    // const rewardDeepDiff: any[] = deepDiffLib(
-    //   {
-    //     reward: brand.reward,
-    //   },
-    //   {
-    //     reward: Object.assign({}, ...newReward),
-    //   },
-    // );
-    // if (rewardDeepDiff) {
-    //   const metaReward = rewardDeepDiff.map((value) => {
-    //     return { [value.path[1]]: `${value.lhs} -> ${value.rhs}` };
-    //   });
-    //   const combinedMeta = metaReward.reduce((acc, currentValue) => {
-    //     return { ...acc, ...currentValue };
-    //   }, {});
-    //   Object.assign(deepDeef, {
-    //     reward: combinedMeta,
-    //   });
-    // }
+
+    // Fungsi untuk mengonversi daftar menjadi objek
+    function convertToObject(list: string[]): { [key: string]: number } {
+      return Object.fromEntries(
+        list.map((num, index) => [`lvl${index + 1}`, +num]),
+      );
+    }
+
+    // Memanggil fungsi untuk mengonversi
+    const rewardConvert = convertToObject(String(payload.reward).split(','));
+
     if (Object.values(deepDeef).length <= 0) {
       await queryRunner.rollbackTransaction();
       return curentBrand;
@@ -151,6 +143,7 @@ export class BrandService {
           name: payload.name,
           url: payload.url,
           logo: payload.img ? logo : curentBrand.logo,
+          reward: rewardConvert,
         },
       );
       await queryRunner.manager.insert(AdminActivity, {
