@@ -51,16 +51,16 @@ async function bootstrap() {
 
   // Swagger AUth
   if (process.env.NODE_ENV !== 'development') {
-    app.enableCors({
-      origin: [
-        configService.getOrThrow('app.frontendDomain', { infer: true }),
-        'https://bbmhemat.co.id/',
-        'https://bbiz.co.id/',
-        'https://admin.magnercare.com',
-        'https://magnercare.vercel.app',
-        'https://admin-magnercare.vercel.app',
-      ],
-    });
+    // app.enableCors({
+    //   origin: [
+    //     configService.getOrThrow('app.frontendDomain', { infer: true }),
+    //     'https://bbmhemat.co.id/',
+    //     'https://bbiz.co.id/',
+    //     'https://admin.magnercare.com',
+    //     'https://magnercare.vercel.app',
+    //     'https://admin-magnercare.vercel.app',
+    //   ],
+    // });
     app.use(
       ['/docs'],
       basicAuth({
