@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, MinLength } from 'class-validator';
+import { IsNotEmpty, IsOptional, MinLength } from 'class-validator';
 
 export class AuthRegisterLoginDto {
   // @ApiProperty({ example: 'test@example.com' })
@@ -26,6 +26,6 @@ export class AuthRegisterLoginDto {
   name: string;
 
   @ApiProperty({ example: 'R4X68O5NMR' })
-  @IsNotEmpty()
+  @IsOptional()
   referral: string;
 }
