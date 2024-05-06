@@ -55,6 +55,7 @@ async function bootstrap() {
       origin: [
         configService.getOrThrow('app.frontendDomain', { infer: true }),
         'https://bbmhemat.co.id/',
+        'https://bbiz.co.id/',
         'https://admin.magnercare.com',
         'https://magnercare.vercel.app',
         'https://admin-magnercare.vercel.app',
