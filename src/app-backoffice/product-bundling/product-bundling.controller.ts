@@ -53,17 +53,24 @@ export class ProductBundlingController {
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'page', required: true, example: 1 })
   @ApiQuery({ name: 'limit', required: true, example: 10 })
+  @ApiQuery({ name: 'name', required: false, example: 'petrol' })
+  @ApiQuery({ name: 'brand_id', required: false, example: 1 })
   async getAllBundling(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
+    @Query('name') name: string,
+    @Query('brand_id') brand_id: number,
   ): Promise<PaginationResultType<Product>> {
     if (limit > 50) {
       limit = 50;
     }
-    const [data, count] = await this.productBundlingService.getAllBundling({
-      page,
-      limit,
-    });
+    const [data, count] = await this.productBundlingService.getAllBundling(
+      {
+        page,
+        limit,
+      },
+      { name, brand_id },
+    );
     return customPagination(data, count, { page, limit });
   }
 

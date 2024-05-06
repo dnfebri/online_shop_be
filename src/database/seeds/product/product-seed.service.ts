@@ -43,7 +43,12 @@ export class ProductSeedService {
 
     if (!countProduct && !countBrand) {
       const brand = await this.repositoryBrand.save(
-        this.repositoryBrand.create({ name: 'Magnercare' }),
+        this.repositoryBrand.create({
+          name: 'Magnercare',
+          reward,
+          logo: 'logo.png',
+          url: 'magnercare.com',
+        }),
       );
       await this.repository.save(
         this.repository.create([
@@ -64,7 +69,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
@@ -87,7 +92,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
@@ -110,7 +115,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
@@ -134,7 +139,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
@@ -158,7 +163,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
@@ -181,7 +186,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
@@ -204,7 +209,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
@@ -228,7 +233,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
@@ -252,7 +257,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
@@ -276,7 +281,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
@@ -299,7 +304,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
@@ -322,7 +327,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
@@ -345,7 +350,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
@@ -368,7 +373,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
@@ -391,7 +396,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
@@ -414,7 +419,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
@@ -437,7 +442,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
@@ -460,7 +465,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 1 },
             sub_sub_category: { id: 1 },
@@ -483,7 +488,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
@@ -506,7 +511,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
@@ -530,7 +535,7 @@ export class ProductSeedService {
             height: 1,
             width: 1,
             length: 1,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
@@ -553,7 +558,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
@@ -577,7 +582,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
@@ -600,7 +605,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
@@ -623,7 +628,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
@@ -646,7 +651,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
@@ -669,7 +674,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
@@ -692,7 +697,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
@@ -715,7 +720,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
@@ -738,7 +743,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
@@ -761,7 +766,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
@@ -784,7 +789,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },
@@ -807,7 +812,7 @@ export class ProductSeedService {
             height: 5,
             width: 5,
             length: 5,
-            reward: reward,
+
             category: { id: 1 },
             sub_category: { id: 2 },
             sub_sub_category: { id: 1 },

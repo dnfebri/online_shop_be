@@ -4,7 +4,6 @@ import { Product } from 'src/entities/product.entity';
 import { NullableType } from 'src/shared/types/nullable.type';
 import { Repository } from 'typeorm';
 import { FilterProductDto } from './dto/filter-product.dto';
-import { CategoryService } from '../category/category.service';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
 
 @Injectable()
@@ -12,7 +11,6 @@ export class ProductService {
   constructor(
     @InjectRepository(Product)
     private productRepository: Repository<Product>,
-    private readonly categoryService: CategoryService,
   ) {}
 
   findOne(fields: EntityCondition<Product>): Promise<NullableType<Product>> {

@@ -648,7 +648,10 @@ export class CheckoutService {
           //end create order items
 
           //referral depth level, default 20
-          const referral = await this.referralService.rootTree(user.id);
+          const referral = await this.referralService.rootTree(
+            user.id,
+            Object.values(item.reward).length,
+          );
 
           referral.forEach(async (referral) => {
             //create reward

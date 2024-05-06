@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Product } from 'src/entities/product.entity';
-import { DataSource, In, IsNull, Not, Repository } from 'typeorm';
+import { DataSource, In, IsNull, Like, Not, Repository } from 'typeorm';
 import { CreateProductBundlingDto } from './dto/create-product-bundling.dto';
 import { CategoriesService } from '../categories/categories.service';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
@@ -73,6 +73,7 @@ export class ProductBundlingService {
 
   async getAllBundling(
     paginationOptions: IPaginationOptions,
+    filter: { name: string; brand_id: number | undefined },
   ): Promise<[Product[], number]> {
     const [data, count] = await this.productRepository.findAndCount({
       select: {
@@ -85,7 +86,11 @@ export class ProductBundlingService {
         price: true,
         stock: true,
       },
-      where: { bundling: Not(IsNull()) },
+      where: {
+        bundling: Not(IsNull()),
+        name: filter.name ? Like(`%${filter.name}%`) : filter.name,
+        brand: filter.brand_id ? { id: filter.brand_id } : undefined,
+      },
       skip: (paginationOptions.page - 1) * paginationOptions.limit,
       take: paginationOptions.limit,
       order: { id: 'DESC' },
@@ -219,7 +224,7 @@ export class ProductBundlingService {
           category,
           sub_category,
           sub_sub_category,
-          reward,
+          // reward,
           bundling: dataBundling,
           brand: { id: brand?.id },
           coin_level,
@@ -623,31 +628,30 @@ export class ProductBundlingService {
       });
     }
 
-    const newReward = payload.reward.map((data, i) => ({
-      [`lvl${i + 1}`]: +data,
-    }));
-    // const reward = Object.assign(productBundling.reward, ...newReward);
+    // const newReward = payload.reward.map((data, i) => ({
+    //   [`lvl${i + 1}`]: +data,
+    // }));
 
-    const rewardDeepDiff: any[] = deepDiffLib(
-      {
-        reward: productBundling.reward,
-      },
-      {
-        reward: Object.assign({}, ...newReward),
-      },
-    );
+    // const rewardDeepDiff: any[] = deepDiffLib(
+    //   {
+    //     reward: productBundling.reward,
+    //   },
+    //   {
+    //     reward: Object.assign({}, ...newReward),
+    //   },
+    // );
 
-    if (rewardDeepDiff) {
-      const metaReward = rewardDeepDiff.map((value) => {
-        return { [value.path[1]]: `${value.lhs} -> ${value.rhs}` };
-      });
-      const combinedMeta = metaReward.reduce((acc, currentValue) => {
-        return { ...acc, ...currentValue };
-      }, {});
-      Object.assign(meta, {
-        reward: combinedMeta,
-      });
-    }
+    // if (rewardDeepDiff) {
+    //   const metaReward = rewardDeepDiff.map((value) => {
+    //     return { [value.path[1]]: `${value.lhs} -> ${value.rhs}` };
+    //   });
+    //   const combinedMeta = metaReward.reduce((acc, currentValue) => {
+    //     return { ...acc, ...currentValue };
+    //   }, {});
+    //   Object.assign(meta, {
+    //     reward: combinedMeta,
+    //   });
+    // }
 
     if (Object.values(meta).length <= 0) {
       return productBundling;
@@ -673,7 +677,7 @@ export class ProductBundlingService {
       productBundling.category = category;
       productBundling.sub_category = sub_category;
       productBundling.sub_sub_category = sub_sub_category;
-      productBundling.reward = Object.assign({}, ...newReward);
+      // productBundling.reward = Object.assign({}, ...newReward);
       productBundling.coin_level = Object.assign({}, ...newCoinLevel);
 
       await queryRunner.manager.update(Product, productBundling.id, {

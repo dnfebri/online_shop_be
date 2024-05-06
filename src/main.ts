@@ -27,15 +27,6 @@ async function bootstrap() {
   });
   useContainer(app.select(AppModule), { fallbackOnErrors: true });
   const configService = app.get(ConfigService<AllConfigType>);
-  app.enableCors({
-    origin: [
-      configService.getOrThrow('app.frontendDomain', { infer: true }),
-      'https://bbmhemat.co.id/',
-      'https://admin.magnercare.com',
-      'https://magnercare.vercel.app',
-      'https://admin-magnercare.vercel.app',
-    ],
-  });
   app.useGlobalFilters(new HttpExceptionFilter());
 
   app.enableShutdownHooks();
@@ -60,6 +51,15 @@ async function bootstrap() {
 
   // Swagger AUth
   if (process.env.NODE_ENV !== 'development') {
+    app.enableCors({
+      origin: [
+        configService.getOrThrow('app.frontendDomain', { infer: true }),
+        'https://bbmhemat.co.id/',
+        'https://admin.magnercare.com',
+        'https://magnercare.vercel.app',
+        'https://admin-magnercare.vercel.app',
+      ],
+    });
     app.use(
       ['/docs'],
       basicAuth({
