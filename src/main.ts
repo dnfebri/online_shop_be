@@ -20,6 +20,7 @@ import { AuthAppleModule } from './auth-socials/auth-apple/auth-apple.module';
 import { AuthGoogleModule } from './auth-socials/auth-google/auth-google.module';
 import * as basicAuth from 'express-basic-auth';
 import { AuthUserModule } from './auth/auth-user.module';
+import { BacklinkModules } from './app-backlink/module';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -116,6 +117,29 @@ async function bootstrap() {
         .build(),
       {
         include: BackofficeModules,
+      },
+    ),
+    {
+      swaggerOptions: {
+        persistAuthorization: true,
+      },
+    },
+  );
+
+  // Backlink Swagger
+  SwaggerModule.setup(
+    'docs/backlink',
+    app,
+    SwaggerModule.createDocument(
+      app,
+      new DocumentBuilder()
+        .setTitle('API Backoffce')
+        .setDescription('API Backoffce docs')
+        .setVersion('1.0')
+        .addBearerAuth()
+        .build(),
+      {
+        include: BacklinkModules,
       },
     ),
     {
