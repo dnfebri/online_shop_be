@@ -41,7 +41,7 @@ import { WebhookModule } from 'src/webhook/webhook.module';
 import { ScheduleModule } from '@nestjs/schedule';
 import { TasksModule } from 'src/task/task.module';
 import { SocketModule } from 'src/socket/socket.module';
-import { BacklinkModules } from 'src/app-backlink/module';
+import { BackLinkModules } from 'src/app-backlink/module';
 
 @Module({
   imports: [
@@ -121,7 +121,7 @@ import { BacklinkModules } from 'src/app-backlink/module';
     MailModule,
     ...BackofficeModules,
     ...StoreModules,
-    ...BacklinkModules,
+    ...BackLinkModules,
     WebhookModule,
     VendorModule,
     AppCacheModule,

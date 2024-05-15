@@ -20,7 +20,7 @@ import { AuthAppleModule } from './auth-socials/auth-apple/auth-apple.module';
 import { AuthGoogleModule } from './auth-socials/auth-google/auth-google.module';
 import * as basicAuth from 'express-basic-auth';
 import { AuthUserModule } from './auth/auth-user.module';
-import { BacklinkModules } from './app-backlink/module';
+import { BackLinkModules } from './app-backlink/module';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -139,7 +139,7 @@ async function bootstrap() {
         .addBearerAuth()
         .build(),
       {
-        include: BacklinkModules,
+        include: BackLinkModules,
       },
     ),
     {
