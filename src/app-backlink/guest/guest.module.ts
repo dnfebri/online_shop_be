@@ -6,6 +6,7 @@ import { ProductModule } from 'src/app-store/product/product.module';
 import { CartModule } from 'src/app-store/cart/cart.module';
 import { AddressModule } from 'src/app-store/address/address.module';
 import { CheckoutModule } from 'src/app-store/checkout/checkout.module';
+import { OrderModule } from 'src/app-store/order/order.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { CheckoutModule } from 'src/app-store/checkout/checkout.module';
     CartModule,
     AddressModule,
     CheckoutModule,
+    OrderModule,
   ],
   providers: [GuestService],
   controllers: [GuestController],

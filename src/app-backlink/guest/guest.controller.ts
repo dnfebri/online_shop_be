@@ -7,6 +7,7 @@ import {
   NotFoundException,
   Param,
   Post,
+  Query,
   SerializeOptions,
 } from '@nestjs/common';
 import { GuestService } from './guest.service';
@@ -24,6 +25,10 @@ import { Checkout } from 'src/app-store/checkout/checkout.interface';
 import { CheckoutService } from 'src/app-store/checkout/checkout.service';
 import { CreateCheckoutGuestDto } from './dto/create-checkout-guest.dto';
 import { PricingCheckoutGuestDto } from './dto/pricing-checkout-guest.dto';
+import { Order } from 'src/entities/order.entity';
+import { NullableType } from 'src/shared/types/nullable.type';
+import { OrderService } from 'src/app-store/order/order.service';
+import { GetOrderInvoiceDto } from './dto/get-order-invoice.dto';
 
 @ApiTags('Guest')
 @Controller({
@@ -38,6 +43,7 @@ export class GuestController {
     private readonly addressService: AddressService,
     private readonly cartService: CartService,
     private readonly checkoutService: CheckoutService,
+    private readonly orderService: OrderService,
   ) {}
 
   @SerializeOptions({
@@ -107,7 +113,7 @@ export class GuestController {
     return okTransform(await this.checkoutService.checkout(payload, user));
   }
 
-  @Post('/shipping/rate')
+  @Post('shipping/rate')
   async shippingRates(
     @Body() payload: PricingCheckoutGuestDto,
   ): Promise<OkResponse<any>> {
@@ -118,5 +124,20 @@ export class GuestController {
       throw new NotFoundException(`User not found`);
     }
     return okTransform(await this.checkoutService.shippingRates(payload, user));
+  }
+
+  @Get('order')
+  async findInvoice(
+    @Query() payload: GetOrderInvoiceDto,
+  ): Promise<OkResponse<NullableType<Order>>> {
+    const user = await this.userService.findOne({
+      phone: payload.phone,
+    });
+    if (!user) {
+      throw new NotFoundException(`User not found`);
+    }
+    return okTransform(
+      await this.orderService.findOneByInvoice(payload.invoice, user),
+    );
   }
 }
