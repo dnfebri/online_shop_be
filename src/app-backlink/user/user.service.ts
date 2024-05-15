@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from 'src/entities/user.entity';
 import { EntityCondition } from 'src/shared/types/entity-condition.type';
@@ -17,6 +21,17 @@ export class UserService {
 
   async findOne(condition: EntityCondition<User>): Promise<NullableType<User>> {
     const user = await this.userRepository.findOne({ where: condition });
+    return user;
+  }
+
+  async findUser(
+    condition: EntityCondition<User>,
+  ): Promise<NullableType<User>> {
+    const user = await this.userRepository.findOne({ where: condition });
+
+    if (!user) {
+      throw new NotFoundException(`User not found`);
+    }
     return user;
   }
 

@@ -1,9 +1,11 @@
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
   HttpStatus,
   NotFoundException,
+  Param,
   Post,
   SerializeOptions,
 } from '@nestjs/common';
@@ -15,6 +17,13 @@ import { User } from 'src/entities/user.entity';
 import { AddressCreateDto } from './dto/address-create.dto';
 import { AddressService } from 'src/app-store/address/address.service';
 import { UserService } from '../user/user.service';
+import { Address } from 'src/entities/address.entity';
+import { CartInterface } from 'src/app-store/cart/cart.interface';
+import { CartService } from 'src/app-store/cart/cart.service';
+import { Checkout } from 'src/app-store/checkout/checkout.interface';
+import { CheckoutService } from 'src/app-store/checkout/checkout.service';
+import { CreateCheckoutGuestDto } from './dto/create-checkout-guest.dto';
+import { PricingCheckoutGuestDto } from './dto/pricing-checkout-guest.dto';
 
 @ApiTags('Guest')
 @Controller({
@@ -27,6 +36,8 @@ export class GuestController {
     private guestService: GuestService,
     private readonly userService: UserService,
     private readonly addressService: AddressService,
+    private readonly cartService: CartService,
+    private readonly checkoutService: CheckoutService,
   ) {}
 
   @SerializeOptions({
@@ -42,14 +53,70 @@ export class GuestController {
 
   @Post('address/add')
   @HttpCode(HttpStatus.OK)
-  async createAddress(@Body() addressCreateDto: AddressCreateDto) {
+  async createAddress(
+    @Body() addressCreateDto: AddressCreateDto,
+  ): Promise<OkResponse<Address>> {
     const user = await this.userService.findOne({
       phone: addressCreateDto.phone,
     });
     if (!user) {
       throw new NotFoundException(`User not found`);
     }
-    return await this.addressService.create(addressCreateDto, user);
-    // return okTransform('oke');
+    return okTransform(
+      await this.addressService.create(addressCreateDto, user),
+    );
+  }
+
+  @Get('cart/:phone')
+  async getCart(
+    @Param('phone') phone: string,
+  ): Promise<OkResponse<CartInterface[]>> {
+    const user = await this.userService.findOne({
+      phone: phone,
+    });
+    if (!user) {
+      throw new NotFoundException(`User not found`);
+    }
+    return okTransform(await this.cartService.getAll(user));
+  }
+
+  @Get('checkout/:phone')
+  async getCheckout(
+    @Param('phone') phone: string,
+  ): Promise<OkResponse<Checkout>> {
+    const user = await this.userService.findOne({
+      phone: phone,
+    });
+    if (!user) {
+      throw new NotFoundException(`User not found`);
+    }
+    return okTransform(await this.checkoutService.getCurrent(user));
+  }
+
+  @Post('checkout/:phone')
+  async checkout(
+    @Body() payload: CreateCheckoutGuestDto,
+    @Param('phone') phone: string,
+  ): Promise<OkResponse<object>> {
+    const user = await this.userService.findOne({
+      phone: phone,
+    });
+    if (!user) {
+      throw new NotFoundException(`User not found`);
+    }
+    return okTransform(await this.checkoutService.checkout(payload, user));
+  }
+
+  @Post('/shipping/rate')
+  async shippingRates(
+    @Body() payload: PricingCheckoutGuestDto,
+  ): Promise<OkResponse<any>> {
+    const user = await this.userService.findOne({
+      phone: payload.phone,
+    });
+    if (!user) {
+      throw new NotFoundException(`User not found`);
+    }
+    return okTransform(await this.checkoutService.shippingRates(payload, user));
   }
 }
