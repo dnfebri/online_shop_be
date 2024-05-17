@@ -7,6 +7,8 @@ import { CartModule } from 'src/app-store/cart/cart.module';
 import { AddressModule } from 'src/app-store/address/address.module';
 import { CheckoutModule } from 'src/app-store/checkout/checkout.module';
 import { OrderModule } from 'src/app-store/order/order.module';
+import { AuthUserModule } from 'src/auth/auth-user.module';
+import { JwtModule } from '@nestjs/jwt';
 
 @Module({
   imports: [
@@ -16,6 +18,8 @@ import { OrderModule } from 'src/app-store/order/order.module';
     AddressModule,
     CheckoutModule,
     OrderModule,
+    JwtModule,
+    AuthUserModule,
   ],
   providers: [GuestService],
   controllers: [GuestController],
