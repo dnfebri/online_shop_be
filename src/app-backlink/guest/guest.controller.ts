@@ -83,7 +83,7 @@ export class GuestController {
     if (!user) {
       throw new NotFoundException(`User not found`);
     }
-    return okTransform(await this.cartService.getAll(user));
+    return okTransform(await this.cartService.getAll(user, false, true));
   }
 
   @Get('checkout/:phone')
