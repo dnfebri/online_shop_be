@@ -71,7 +71,6 @@ export class GuestService {
       return { token: token, user };
     }
 
-    const { token } = await this.authUserService.getTokenByPhone(payload.phone);
     const userCreate = await this.userService.create({
       name: payload.name,
       phone: payload.phone,
@@ -79,6 +78,9 @@ export class GuestService {
       referral: payload.referral,
       status: UserStatus.ACTIVE,
     });
+    const { token } = await this.authUserService.getTokenByPhone(
+      userCreate.phone,
+    );
 
     productQtyArray.forEach(async (qty, index) => {
       await this.cartService.create(
