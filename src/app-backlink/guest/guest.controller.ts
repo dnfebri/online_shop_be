@@ -50,6 +50,20 @@ export class GuestController {
     private readonly orderService: OrderService,
   ) {}
 
+  @Get(':phone')
+  async getCart(
+    @Param('phone') phone: string,
+  ): Promise<OkResponse<NullableType<{ token: string; user: User }>>> {
+    const user = await this.userService.findOne({
+      phone: phone,
+    });
+    if (!user) {
+      throw new NotFoundException(`User not found`);
+    }
+    return okTransform(await this.authUserService.getTokenByPhone(phone));
+    // return okTransform(await this.cartService.getAll(user, false, true));
+  }
+
   @SerializeOptions({
     groups: ['me'],
   })
@@ -74,70 +88,40 @@ export class GuestController {
     );
   }
 
-  @Get(':phone')
-  async getCart(
-    @Param('phone') phone: string,
-  ): Promise<OkResponse<NullableType<User>>> {
-    const user = await this.userService.findOne({
-      phone: phone,
-    });
-    if (!user) {
-      throw new NotFoundException(`User not found`);
-    }
-    return okTransform(await this.authUserService.me(user));
-    // return okTransform(await this.cartService.getAll(user, false, true));
-  }
-
   @Get('checkout/:phone')
-  async getCheckout(
-    @Param('phone') phone: string,
-  ): Promise<OkResponse<Checkout>> {
-    const user = await this.userService.findOne({
-      phone: phone,
-    });
-    if (!user) {
-      throw new NotFoundException(`User not found`);
-    }
+  @ApiBearerAuth()
+  @UseGuards(AuthUserGuard)
+  async getCheckout(@SessionUser() user: User): Promise<OkResponse<Checkout>> {
     return okTransform(await this.checkoutService.getCurrent(user));
   }
 
-  @Post('checkout/:phone')
-  async checkout(
-    @Body() payload: CreateCheckoutGuestDto,
-    @Param('phone') phone: string,
-  ): Promise<OkResponse<object>> {
-    const user = await this.userService.findOne({
-      phone: phone,
-    });
-    if (!user) {
-      throw new NotFoundException(`User not found`);
-    }
-    return okTransform(await this.checkoutService.checkout(payload, user));
-  }
-
   @Post('shipping/rate')
+  @ApiBearerAuth()
+  @UseGuards(AuthUserGuard)
   async shippingRates(
+    @SessionUser() user: User,
     @Body() payload: PricingCheckoutGuestDto,
   ): Promise<OkResponse<any>> {
-    const user = await this.userService.findOne({
-      phone: payload.phone,
-    });
-    if (!user) {
-      throw new NotFoundException(`User not found`);
-    }
     return okTransform(await this.checkoutService.shippingRates(payload, user));
   }
 
+  @Post('checkout/:phone')
+  @ApiBearerAuth()
+  @UseGuards(AuthUserGuard)
+  async checkout(
+    @SessionUser() user: User,
+    @Body() payload: CreateCheckoutGuestDto,
+  ): Promise<OkResponse<object>> {
+    return okTransform(await this.checkoutService.checkout(payload, user));
+  }
+
   @Get('order')
+  @ApiBearerAuth()
+  @UseGuards(AuthUserGuard)
   async findInvoice(
+    @SessionUser() user: User,
     @Query() payload: GetOrderInvoiceDto,
   ): Promise<OkResponse<NullableType<Order>>> {
-    const user = await this.userService.findOne({
-      phone: payload.phone,
-    });
-    if (!user) {
-      throw new NotFoundException(`User not found`);
-    }
     return okTransform(
       await this.orderService.findOneByInvoice(payload.invoice, user),
     );

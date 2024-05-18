@@ -702,4 +702,34 @@ export class AuthUserService {
   async logout(token: string): Promise<void> {
     await this.cacheService.remove(formatString(CACHE_KEY_AUTH.SESSION, token));
   }
+
+  async getTokenByPhone(phone: string): Promise<{ token: string; user: User }> {
+    const user = await this.usersService.findOne({
+      phone,
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('Data is invalid');
+    }
+
+    const token = this.jwtService.sign({
+      id: user.id,
+      access: 'user',
+    });
+
+    await this.cacheService.set(
+      formatString(CACHE_KEY_AUTH.SESSION, user.id),
+      true,
+      parseTimeToSeconds(this.config.sessionExpires ?? '1h'),
+    );
+
+    this.eventEmitter.emit(
+      AUTH_EVENT.AUTH_VERIFIED,
+      new UserVerifiedEvent(user, token),
+    );
+    return {
+      token: token,
+      user,
+    };
+  }
 }

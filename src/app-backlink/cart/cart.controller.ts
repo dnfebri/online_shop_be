@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  SerializeOptions,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
@@ -24,15 +25,18 @@ import { BuyAgainDTO } from './dto/buy-again.dto';
 @UseGuards(AuthUserGuard)
 @ApiTags('Cart')
 @Controller({
-  path: 'carts',
+  path: 'guest/carts',
   version: '1',
 })
 export class CartController {
   constructor(private readonly cartService: CartService) {}
 
   @Get()
+  @SerializeOptions({
+    groups: ['me'],
+  })
   async find(@SessionUser() user: User): Promise<OkResponse<CartInterface[]>> {
-    return okTransform(await this.cartService.getAll(user));
+    return okTransform(await this.cartService.getAll(user, false, true));
   }
 
   @Post()

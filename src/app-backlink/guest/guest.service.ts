@@ -12,16 +12,14 @@ import { CartService } from 'src/app-store/cart/cart.service';
 import { User } from 'src/entities/user.entity';
 import { JwtService } from '@nestjs/jwt';
 import { CacheService } from 'src/core/cache/cache.service';
-import { formatString } from 'src/shared/utils/string';
-import { CACHE_KEY_AUTH } from 'src/shared/constants';
-import { parseTimeToSeconds } from 'src/shared/utils/date';
-// import { CustomStatusException } from 'src/shared/exceptions/custom.exception';
+import { AuthUserService } from 'src/auth/auth-user.service';
 
 @Injectable()
 export class GuestService {
   constructor(
     private readonly jwtService: JwtService,
     private cacheService: CacheService,
+    private readonly authUserService: AuthUserService,
     private readonly userService: UserService,
     private readonly productService: ProductService,
     private readonly cartService: CartService,
@@ -58,16 +56,7 @@ export class GuestService {
     }
 
     if (user) {
-      // const token = this.jwtService.sign({
-      //   id: user.id,
-      //   name: user.name,
-      //   access: 'user',
-      // });
-      await this.cacheService.set(
-        formatString(CACHE_KEY_AUTH.SESSION, user.id),
-        true,
-        parseTimeToSeconds('1h'),
-      );
+      const { token } = await this.authUserService.getTokenByPhone(user.phone);
 
       products.forEach(async (product, index) => {
         await this.cartService.create(
@@ -79,9 +68,10 @@ export class GuestService {
         );
       });
 
-      return { token: 'kosong', user };
+      return { token: token, user };
     }
 
+    const { token } = await this.authUserService.getTokenByPhone(payload.phone);
     const userCreate = await this.userService.create({
       name: payload.name,
       phone: payload.phone,
@@ -89,17 +79,6 @@ export class GuestService {
       referral: payload.referral,
       status: UserStatus.ACTIVE,
     });
-
-    const token = this.jwtService.sign({
-      id: userCreate.id,
-      name: userCreate.name,
-      access: 'user',
-    });
-    await this.cacheService.set(
-      formatString(CACHE_KEY_AUTH.SESSION, userCreate.id),
-      true,
-      parseTimeToSeconds('1h'),
-    );
 
     productQtyArray.forEach(async (qty, index) => {
       await this.cartService.create(
