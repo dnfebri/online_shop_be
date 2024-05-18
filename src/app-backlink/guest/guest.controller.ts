@@ -88,7 +88,7 @@ export class GuestController {
     );
   }
 
-  @Get('checkout/:phone')
+  @Get('get/checkout')
   @ApiBearerAuth()
   @UseGuards(AuthUserGuard)
   async getCheckout(@SessionUser() user: User): Promise<OkResponse<Checkout>> {
@@ -105,7 +105,7 @@ export class GuestController {
     return okTransform(await this.checkoutService.shippingRates(payload, user));
   }
 
-  @Post('checkout/:phone')
+  @Post('checkout')
   @ApiBearerAuth()
   @UseGuards(AuthUserGuard)
   async checkout(
