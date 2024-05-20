@@ -27,7 +27,7 @@ export class GuestService {
 
   async createOrder(
     payload: OrderCreateDto,
-  ): Promise<{ token: string; user: User }> {
+  ): Promise<{ token: string; user: User; status: number }> {
     const productQtyArray = payload.quantity;
     const user = await this.userService.findOne({
       phone: payload.phone,
@@ -68,7 +68,7 @@ export class GuestService {
         );
       });
 
-      return { token: token, user };
+      return { token: token, user, status: 200 };
     }
 
     const userCreate = await this.userService.create({
@@ -92,6 +92,6 @@ export class GuestService {
       );
     });
 
-    return { token, user: userCreate };
+    return { token, user: userCreate, status: 201 };
   }
 }
