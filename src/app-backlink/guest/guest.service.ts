@@ -14,6 +14,9 @@ import { AuthUserService } from 'src/auth/auth-user.service';
 import { AddressCreateDto } from './dto/address-create.dto';
 import { AddressService } from 'src/app-store/address/address.service';
 import { Address } from 'src/entities/address.entity';
+import { AUTH_EVENT } from 'src/shared/constants/events/auth';
+import { UserVerifiedEvent } from 'src/auth/events';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 @Injectable()
 export class GuestService {
@@ -23,6 +26,7 @@ export class GuestService {
     private readonly userService: UserService,
     private readonly productService: ProductService,
     private readonly cartService: CartService,
+    private eventEmitter: EventEmitter2,
   ) {}
 
   async createOrder(
@@ -91,6 +95,11 @@ export class GuestService {
         userCreate,
       );
     });
+
+    this.eventEmitter.emit(
+      AUTH_EVENT.AUTH_VERIFIED,
+      new UserVerifiedEvent(userCreate, token),
+    );
 
     return { token, user: userCreate };
   }
