@@ -20,7 +20,6 @@ import { AddressCreateDto } from './dto/address-create.dto';
 import { AddressService } from 'src/app-store/address/address.service';
 import { UserService } from '../user/user.service';
 import { Address } from 'src/entities/address.entity';
-import { CartService } from 'src/app-store/cart/cart.service';
 import { Checkout } from 'src/app-store/checkout/checkout.interface';
 import { CheckoutService } from 'src/app-store/checkout/checkout.service';
 import { CreateCheckoutGuestDto } from './dto/create-checkout-guest.dto';
@@ -45,7 +44,6 @@ export class GuestController {
     private readonly authUserService: AuthUserService,
     private readonly userService: UserService,
     private readonly addressService: AddressService,
-    private readonly cartService: CartService,
     private readonly checkoutService: CheckoutService,
     private readonly orderService: OrderService,
   ) {}
@@ -84,7 +82,7 @@ export class GuestController {
     @Body() addressCreateDto: AddressCreateDto,
   ): Promise<OkResponse<Address>> {
     return okTransform(
-      await this.addressService.create(addressCreateDto, user),
+      await this.guestService.createAddress(addressCreateDto, user),
     );
   }
 

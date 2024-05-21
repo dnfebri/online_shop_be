@@ -10,15 +10,15 @@ import { ProductService } from 'src/app-store/product/prodcut.service';
 import { UserStatus } from 'src/enums';
 import { CartService } from 'src/app-store/cart/cart.service';
 import { User } from 'src/entities/user.entity';
-import { JwtService } from '@nestjs/jwt';
-import { CacheService } from 'src/core/cache/cache.service';
 import { AuthUserService } from 'src/auth/auth-user.service';
+import { AddressCreateDto } from './dto/address-create.dto';
+import { AddressService } from 'src/app-store/address/address.service';
+import { Address } from 'src/entities/address.entity';
 
 @Injectable()
 export class GuestService {
   constructor(
-    private readonly jwtService: JwtService,
-    private cacheService: CacheService,
+    private readonly addressService: AddressService,
     private readonly authUserService: AuthUserService,
     private readonly userService: UserService,
     private readonly productService: ProductService,
@@ -93,5 +93,10 @@ export class GuestService {
     });
 
     return { token, user: userCreate };
+  }
+
+  async createAddress(payload: AddressCreateDto, user: User): Promise<Address> {
+    const address = await this.addressService.create(payload, user);
+    return await this.addressService.updateDefault(address.id, user);
   }
 }

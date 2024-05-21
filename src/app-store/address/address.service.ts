@@ -136,6 +136,23 @@ export class AddressService {
     return this.addressRepository.save(address);
   }
 
+  async updateDefault(id: number, user: User): Promise<Address> {
+    const address = await this.findOne({ id: id, user: { id: user.id } });
+    if (!address) {
+      throw new BadRequestException('Address not found');
+    }
+    await this.addressRepository
+      .createQueryBuilder()
+      .update(Address)
+      .set({ is_default: false })
+      .where({ user: { id: user.id } })
+      .execute();
+
+    Object.assign(address, { is_default: true });
+
+    return await this.addressRepository.save(address);
+  }
+
   async delete(id: number, user: User): Promise<Address> {
     const address = await this.findOne({ id: id, user: { id: user.id } });
 
