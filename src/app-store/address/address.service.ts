@@ -59,8 +59,8 @@ export class AddressService {
       const destination = {
         address: createAddressDto.address,
         direction: createAddressDto.direction,
-        lat: createAddressDto.lat,
-        lng: createAddressDto.lng,
+        lat: createAddressDto.lat.toString(),
+        lng: createAddressDto.lng.toString(),
         area_id: data.id,
         area_name: data.name,
         city_id: data.city.id,
@@ -113,8 +113,8 @@ export class AddressService {
       const destination = {
         address: updateAddressDto.address,
         direction: updateAddressDto.direction,
-        lat: updateAddressDto.lat,
-        lng: updateAddressDto.lng,
+        lat: updateAddressDto.lat.toString(),
+        lng: updateAddressDto.lng.toString(),
         area_id: data.id,
         area_name: data.name,
         city_id: data.city.id,
