@@ -17,7 +17,6 @@ import { OrderCreateDto } from './dto/order-crete.dto';
 import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
 import { User } from 'src/entities/user.entity';
 import { AddressCreateDto } from './dto/address-create.dto';
-import { AddressService } from 'src/app-store/address/address.service';
 import { UserService } from '../user/user.service';
 import { Address } from 'src/entities/address.entity';
 import { Checkout } from 'src/app-store/checkout/checkout.interface';
@@ -43,7 +42,6 @@ export class GuestController {
     private guestService: GuestService,
     private readonly authUserService: AuthUserService,
     private readonly userService: UserService,
-    private readonly addressService: AddressService,
     private readonly checkoutService: CheckoutService,
     private readonly orderService: OrderService,
   ) {}
