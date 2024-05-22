@@ -72,8 +72,10 @@ export class GuestController {
   async createOrder(
     @Body() payload: OrderCreateDto,
   ): Promise<OkResponse<{ token: string; user: User }>> {
-    const { status, ...data } = await this.guestService.createOrder(payload);
-    return okTransform(data, 'Success', status);
+    const { status, message, ...data } = await this.guestService.createOrder(
+      payload,
+    );
+    return okTransform(data, message, status);
   }
 
   @Post('address/add')
