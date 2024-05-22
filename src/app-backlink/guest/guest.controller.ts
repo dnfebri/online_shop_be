@@ -115,14 +115,9 @@ export class GuestController {
   }
 
   @Get('order')
-  @ApiBearerAuth()
-  @UseGuards(AuthUserGuard)
   async findInvoice(
-    @SessionUser() user: User,
     @Query() payload: GetOrderInvoiceDto,
   ): Promise<OkResponse<NullableType<Order>>> {
-    return okTransform(
-      await this.orderService.findOneByInvoice(payload.invoice, user),
-    );
+    return okTransform(await this.orderService.findByInvoice(payload.invoice));
   }
 }
