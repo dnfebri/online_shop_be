@@ -14,9 +14,11 @@ import { AuthUserService } from 'src/auth/auth-user.service';
 import { AddressCreateDto } from './dto/address-create.dto';
 import { AddressService } from 'src/app-store/address/address.service';
 import { Address } from 'src/entities/address.entity';
-import { AUTH_EVENT } from 'src/shared/constants/events/auth';
-import { UserVerifiedEvent } from 'src/auth/events';
+import { GuestOrderEvent } from 'src/auth/events';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { CreateCheckoutGuestDto } from './dto/create-checkout-guest.dto';
+import { CheckoutService } from 'src/app-store/checkout/checkout.service';
+import { MSGEVEN } from 'src/shared/constants/events/message';
 
 @Injectable()
 export class GuestService {
@@ -26,6 +28,7 @@ export class GuestService {
     private readonly userService: UserService,
     private readonly productService: ProductService,
     private readonly cartService: CartService,
+    private readonly checkoutService: CheckoutService,
     private eventEmitter: EventEmitter2,
   ) {}
 
@@ -101,11 +104,6 @@ export class GuestService {
       );
     });
 
-    this.eventEmitter.emit(
-      AUTH_EVENT.AUTH_VERIFIED,
-      new UserVerifiedEvent(userCreate, token),
-    );
-
     return {
       token,
       user: userCreate,
@@ -117,5 +115,15 @@ export class GuestService {
   async createAddress(payload: AddressCreateDto, user: User): Promise<Address> {
     const address = await this.addressService.create(payload, user);
     return await this.addressService.updateDefault(address.id, user);
+  }
+
+  async checkout(payload: CreateCheckoutGuestDto, user: User) {
+    const invoice: any = await this.checkoutService.checkout(payload, user);
+
+    this.eventEmitter.emit(
+      MSGEVEN.GUEST_ORDER,
+      new GuestOrderEvent(user, invoice.invoice as string),
+    );
+    return invoice;
   }
 }

@@ -46,7 +46,7 @@ export class GuestController {
     private readonly orderService: OrderService,
   ) {}
 
-  @Get(':phone')
+  @Get('me/:phone')
   async getCart(
     @Param('phone') phone: string,
   ): Promise<OkResponse<NullableType<{ token: string; user: User }>>> {
@@ -111,7 +111,7 @@ export class GuestController {
     @SessionUser() user: User,
     @Body() payload: CreateCheckoutGuestDto,
   ): Promise<OkResponse<object>> {
-    return okTransform(await this.checkoutService.checkout(payload, user));
+    return okTransform(await this.guestService.checkout(payload, user));
   }
 
   @Get('order')
