@@ -10,19 +10,23 @@ import { ProductService } from 'src/app-store/product/prodcut.service';
 import { UserStatus } from 'src/enums';
 import { CartService } from 'src/app-store/cart/cart.service';
 import { User } from 'src/entities/user.entity';
-import { JwtService } from '@nestjs/jwt';
-import { CacheService } from 'src/core/cache/cache.service';
 import { AuthUserService } from 'src/auth/auth-user.service';
+import { AddressCreateDto } from './dto/address-create.dto';
+import { AddressService } from 'src/app-store/address/address.service';
+import { Address } from 'src/entities/address.entity';
+import { AUTH_EVENT } from 'src/shared/constants/events/auth';
+import { UserVerifiedEvent } from 'src/auth/events';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 @Injectable()
 export class GuestService {
   constructor(
-    private readonly jwtService: JwtService,
-    private cacheService: CacheService,
+    private readonly addressService: AddressService,
     private readonly authUserService: AuthUserService,
     private readonly userService: UserService,
     private readonly productService: ProductService,
     private readonly cartService: CartService,
+    private eventEmitter: EventEmitter2,
   ) {}
 
   async createOrder(
@@ -97,11 +101,21 @@ export class GuestService {
       );
     });
 
+    this.eventEmitter.emit(
+      AUTH_EVENT.AUTH_VERIFIED,
+      new UserVerifiedEvent(userCreate, token),
+    );
+
     return {
       token,
       user: userCreate,
       status: 201,
       message: 'User has been created',
     };
+  }
+
+  async createAddress(payload: AddressCreateDto, user: User): Promise<Address> {
+    const address = await this.addressService.create(payload, user);
+    return await this.addressService.updateDefault(address.id, user);
   }
 }
