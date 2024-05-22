@@ -27,6 +27,7 @@ import { UpdateUserDto } from './update-user.dto';
 import { Order } from 'src/entities/order.entity';
 import { SessionAdmin } from 'src/shared/decorators/admin.decorator';
 import { Admin } from 'src/entities/admin.entity';
+import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
 
 @ApiBearerAuth()
 @ApiTags('User')
@@ -628,5 +629,22 @@ export class UserController {
     @SessionAdmin() admin: Admin,
   ): Promise<User> {
     return await this.userService.bookmarkLeader(id, isLeader, admin);
+  }
+
+  @Put('update/:phone')
+  @ApiBody({
+    schema: {
+      properties: {
+        newPhone: {
+          type: 'string',
+        },
+      },
+    },
+  })
+  async delete(
+    @Param('phone') phone: string,
+    @Body('newPhone') newPhone: string,
+  ): Promise<OkResponse<object>> {
+    return okTransform(await this.userService.updateUserPhone(phone, newPhone));
   }
 }
