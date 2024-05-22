@@ -725,10 +725,6 @@ export class AuthUserService {
       parseTimeToSeconds(this.config.sessionExpires ?? '1h'),
     );
 
-    this.eventEmitter.emit(
-      AUTH_EVENT.AUTH_VERIFIED,
-      new UserVerifiedEvent(user, token),
-    );
     return {
       token: token,
       user,
