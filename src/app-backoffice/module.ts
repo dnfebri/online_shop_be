@@ -32,6 +32,7 @@ import { CoinModule } from './coin/coin.module';
 import { CoinReedemsModule } from './coin-reedems/coin-reedems.module';
 import { CoinRewardsModule } from './coin-rewards/coin-rewards.module';
 import { CoinEventModule } from './coin-event/coin-event.module';
+import { MembershipUserModule } from './membership-user/membership-user.module';
 
 export const BackofficeModules = [
   AuthAdminModule,
@@ -48,6 +49,7 @@ export const BackofficeModules = [
   SettingModule,
   NotificationTemplateModule,
   UserBackofficeModule,
+  MembershipUserModule,
   BalanceModule,
   RewardModule,
   WithdrawModule,
