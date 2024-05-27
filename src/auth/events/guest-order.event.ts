@@ -1,10 +1,12 @@
 import { User } from 'src/entities/user.entity';
 
 export class GuestOrderEvent {
-  data: User;
+  user: User;
   invoice: string;
-  constructor(data: User, invoice: string) {
-    this.data = data;
+  feDomain: string;
+  constructor(data: User, invoice: string, feDomain: string) {
+    this.user = data;
     this.invoice = invoice;
+    this.feDomain = feDomain;
   }
 }

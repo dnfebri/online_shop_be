@@ -8,6 +8,7 @@ import {
   Param,
   Post,
   Query,
+  Req,
   SerializeOptions,
   UseGuards,
 } from '@nestjs/common';
@@ -30,6 +31,7 @@ import { GetOrderInvoiceDto } from './dto/get-order-invoice.dto';
 import { AuthUserGuard } from 'src/shared/guards/auth.guard';
 import { SessionUser } from 'src/shared/decorators/user.decorator';
 import { AuthUserService } from 'src/auth/auth-user.service';
+import { Request } from 'express';
 
 @ApiTags('Guest')
 @Controller({
@@ -110,8 +112,11 @@ export class GuestController {
   async checkout(
     @SessionUser() user: User,
     @Body() payload: CreateCheckoutGuestDto,
+    @Req() req: Request,
   ): Promise<OkResponse<object>> {
-    return okTransform(await this.guestService.checkout(payload, user));
+    return okTransform(
+      await this.guestService.checkout(payload, user, req.headers.origin),
+    );
   }
 
   @Get('order')

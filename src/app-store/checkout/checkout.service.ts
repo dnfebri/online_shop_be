@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common';
 
 import { User } from 'src/entities/user.entity';
@@ -58,6 +59,7 @@ import { CoinEvent } from 'src/entities/coin-event.entity';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { MSGEVEN } from 'src/shared/constants/events/message';
 import { CheckoutPaidEvent } from 'src/auth/events/chekcout-paid.event';
+import { BrandService } from 'src/app-backoffice/brand/brand.service';
 
 @Injectable()
 export class CheckoutService {
@@ -74,6 +76,7 @@ export class CheckoutService {
     private readonly referralService: ReferralService,
     private readonly notificationGateway: SocketService,
     private readonly coinService: CoinService,
+    private readonly brandService: BrandService,
     private datasource: DataSource,
   ) {}
 
@@ -384,6 +387,12 @@ export class CheckoutService {
     let courier: any;
 
     const order_items: OrderItem[] = [];
+
+    const brand = await this.brandService.findOne({
+      id: 1,
+    });
+    if (!brand?.reward)
+      throw new NotFoundException(`Reward ${brand?.name} not yet set`);
 
     //validation
     const user = await this.userService.findOne({ id: auth.id });

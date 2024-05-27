@@ -19,6 +19,8 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { CreateCheckoutGuestDto } from './dto/create-checkout-guest.dto';
 import { CheckoutService } from 'src/app-store/checkout/checkout.service';
 import { MSGEVEN } from 'src/shared/constants/events/message';
+import { ConfigService } from '@nestjs/config';
+import { AllConfigType } from 'src/shared/config/config.type';
 
 @Injectable()
 export class GuestService {
@@ -29,6 +31,7 @@ export class GuestService {
     private readonly productService: ProductService,
     private readonly cartService: CartService,
     private readonly checkoutService: CheckoutService,
+    private configService: ConfigService<AllConfigType>,
     private eventEmitter: EventEmitter2,
   ) {}
 
@@ -117,12 +120,26 @@ export class GuestService {
     return await this.addressService.updateDefault(address.id, user);
   }
 
-  async checkout(payload: CreateCheckoutGuestDto, user: User) {
+  async checkout(
+    payload: CreateCheckoutGuestDto,
+    user: User,
+    feDomain?: string,
+  ) {
     const invoice: any = await this.checkoutService.checkout(payload, user);
+
+    const domain = feDomain
+      ? feDomain
+      : this.configService.get('app.frontendDomain', {
+          infer: true,
+        });
 
     this.eventEmitter.emit(
       MSGEVEN.GUEST_ORDER,
-      new GuestOrderEvent(user, invoice.invoice as string),
+      new GuestOrderEvent(
+        user,
+        invoice.invoice as string,
+        domain ?? 'localhost',
+      ),
     );
     return invoice;
   }

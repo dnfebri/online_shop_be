@@ -5,12 +5,15 @@ import { NotificationTemplateService } from 'src/app-backoffice/notification-tem
 import { NOTIFICATION_TEMPLATE } from 'src/enums';
 import { MSGEVEN } from 'src/shared/constants/events/message';
 import { GuestOrderEvent } from '../events';
+import { ConfigService } from '@nestjs/config';
+import { AllConfigType } from 'src/shared/config/config.type';
 
 @Injectable()
 export class GuestOrderListener {
   constructor(
     private readonly whatsappService: EasywaService,
     private readonly templateService: NotificationTemplateService,
+    private configService: ConfigService<AllConfigType>,
   ) {}
 
   @OnEvent(MSGEVEN.GUEST_ORDER)
@@ -21,13 +24,21 @@ export class GuestOrderListener {
       })
       .then((result) => result?.template ?? '');
 
-    const newTemplate = template.replace(
-      '[user]',
-      `${event.data.name}, Invoice : ${event.invoice}`,
-    );
+    const newTemplate = template
+      .replace('[name]', `${event.user.name}`)
+      .replace('[invoice]', `${event.invoice}`)
+      .replace('[link]', `${event.feDomain}/order/${event.invoice}`)
+      .replace(
+        '[online_store]',
+        `${this.configService.get('app.frontendDomain', {
+          infer: true,
+        })}`,
+      )
+      .split('[phone]')
+      .join(event.user.phone);
     await this.whatsappService.sendMessage({
       message: newTemplate,
-      number: event.data.phone,
+      number: event.user.phone,
       type: 'sync',
     });
   }
