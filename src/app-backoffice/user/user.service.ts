@@ -1439,4 +1439,14 @@ export class UserService {
 
     return Number(data[0].count) ?? 0;
   }
+
+  async updateUserPhone(phone: string, newPhone: string) {
+    const user = await this.findOne({ phone });
+    const checkPhone = await this.userRepository.findOne({
+      where: { phone: newPhone },
+    });
+    if (checkPhone)
+      throw new NotFoundException('User with phone already exist');
+    return await this.userRepository.update(user.id, { phone: newPhone });
+  }
 }
