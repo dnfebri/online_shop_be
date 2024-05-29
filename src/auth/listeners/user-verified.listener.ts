@@ -17,7 +17,7 @@ export class UserVerifiedListener {
   async handleUserVerifiedEvent(event: UserVerifiedEvent) {
     const template = await this.templateService
       .findBy({
-        key: NOTIFICATION_TEMPLATE.MEMBERSHIP_ACTIVATED,
+        key: NOTIFICATION_TEMPLATE.USER_VERIFIED,
       })
       .then((result) => result?.template ?? '');
     await this.whatsappService.sendMessage({

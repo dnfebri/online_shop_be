@@ -59,8 +59,8 @@ export class AddressService {
       const destination = {
         address: createAddressDto.address,
         direction: createAddressDto.direction,
-        lat: createAddressDto.lat,
-        lng: createAddressDto.lng,
+        lat: createAddressDto.lat.toString(),
+        lng: createAddressDto.lng.toString(),
         area_id: data.id,
         area_name: data.name,
         city_id: data.city.id,
@@ -113,8 +113,8 @@ export class AddressService {
       const destination = {
         address: updateAddressDto.address,
         direction: updateAddressDto.direction,
-        lat: updateAddressDto.lat,
-        lng: updateAddressDto.lng,
+        lat: updateAddressDto.lat.toString(),
+        lng: updateAddressDto.lng.toString(),
         area_id: data.id,
         area_name: data.name,
         city_id: data.city.id,
@@ -134,6 +134,23 @@ export class AddressService {
     Object.assign(address, updateAddressDto);
 
     return this.addressRepository.save(address);
+  }
+
+  async updateDefault(id: number, user: User): Promise<Address> {
+    const address = await this.findOne({ id: id, user: { id: user.id } });
+    if (!address) {
+      throw new BadRequestException('Address not found');
+    }
+    await this.addressRepository
+      .createQueryBuilder()
+      .update(Address)
+      .set({ is_default: false })
+      .where({ user: { id: user.id } })
+      .execute();
+
+    Object.assign(address, { is_default: true });
+
+    return await this.addressRepository.save(address);
   }
 
   async delete(id: number, user: User): Promise<Address> {

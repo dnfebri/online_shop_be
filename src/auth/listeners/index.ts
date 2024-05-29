@@ -4,6 +4,7 @@ import { UserResetPasswordListener } from './user-reset-password.listener';
 import { UserRegisteredListener } from './user-registered.listener';
 import { MembershipActivatedListener } from './membership-activated.listener';
 import { CheckoutPaidListener } from './checkout-paid.listener';
+import { GuestOrderListener } from './guest-order.listener';
 
 export const AuthListener: Provider[] = [
   UserRegisteredListener,
@@ -11,4 +12,5 @@ export const AuthListener: Provider[] = [
   UserResetPasswordListener,
   MembershipActivatedListener,
   CheckoutPaidListener,
+  GuestOrderListener,
 ];

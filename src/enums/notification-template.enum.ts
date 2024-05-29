@@ -4,4 +4,5 @@ export enum NOTIFICATION_TEMPLATE {
   USER_RESET_PASSWORD = 'user.reset_password',
   MEMBERSHIP_ACTIVATED = 'membership.activated',
   CHECKOUT_PAID = 'checkout.paid',
+  GUEST_ORDER = 'guest.order',
 }
