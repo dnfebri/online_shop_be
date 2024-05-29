@@ -1,0 +1,128 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  NotFoundException,
+  Param,
+  Post,
+  Query,
+  Req,
+  SerializeOptions,
+  UseGuards,
+} from '@nestjs/common';
+import { GuestService } from './guest.service';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { OrderCreateDto } from './dto/order-crete.dto';
+import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
+import { User } from 'src/entities/user.entity';
+import { AddressCreateDto } from './dto/address-create.dto';
+import { UserService } from '../user/user.service';
+import { Address } from 'src/entities/address.entity';
+import { Checkout } from 'src/app-store/checkout/checkout.interface';
+import { CheckoutService } from 'src/app-store/checkout/checkout.service';
+import { CreateCheckoutGuestDto } from './dto/create-checkout-guest.dto';
+import { PricingCheckoutGuestDto } from './dto/pricing-checkout-guest.dto';
+import { Order } from 'src/entities/order.entity';
+import { NullableType } from 'src/shared/types/nullable.type';
+import { OrderService } from 'src/app-store/order/order.service';
+import { GetOrderInvoiceDto } from './dto/get-order-invoice.dto';
+import { AuthUserGuard } from 'src/shared/guards/auth.guard';
+import { SessionUser } from 'src/shared/decorators/user.decorator';
+import { AuthUserService } from 'src/auth/auth-user.service';
+import { Request } from 'express';
+
+@ApiTags('Guest')
+@Controller({
+  path: 'backlink/guest',
+  version: '1',
+})
+@Controller('guest')
+export class GuestController {
+  constructor(
+    private guestService: GuestService,
+    private readonly authUserService: AuthUserService,
+    private readonly userService: UserService,
+    private readonly checkoutService: CheckoutService,
+    private readonly orderService: OrderService,
+  ) {}
+
+  @Get('me/:phone')
+  async getCart(
+    @Param('phone') phone: string,
+  ): Promise<OkResponse<NullableType<{ token: string; user: User }>>> {
+    const user = await this.userService.findOne({
+      phone: phone,
+    });
+    if (!user) {
+      throw new NotFoundException(`User not found`);
+    }
+    return okTransform(await this.authUserService.getTokenByPhone(phone));
+    // return okTransform(await this.cartService.getAll(user, false, true));
+  }
+
+  @SerializeOptions({
+    groups: ['me'],
+  })
+  @Post()
+  @HttpCode(HttpStatus.OK)
+  async createOrder(
+    @Body() payload: OrderCreateDto,
+  ): Promise<OkResponse<{ token: string; user: User }>> {
+    const { status, message, ...data } = await this.guestService.createOrder(
+      payload,
+    );
+    return okTransform(data, message, status);
+  }
+
+  @Post('address/add')
+  @ApiBearerAuth()
+  @UseGuards(AuthUserGuard)
+  @HttpCode(HttpStatus.OK)
+  async createAddress(
+    @SessionUser() user: User,
+    @Body() addressCreateDto: AddressCreateDto,
+  ): Promise<OkResponse<Address>> {
+    return okTransform(
+      await this.guestService.createAddress(addressCreateDto, user),
+    );
+  }
+
+  @Get('get/checkout')
+  @ApiBearerAuth()
+  @UseGuards(AuthUserGuard)
+  async getCheckout(@SessionUser() user: User): Promise<OkResponse<Checkout>> {
+    return okTransform(await this.checkoutService.getCurrent(user));
+  }
+
+  @Post('shipping/rate')
+  @ApiBearerAuth()
+  @UseGuards(AuthUserGuard)
+  async shippingRates(
+    @SessionUser() user: User,
+    @Body() payload: PricingCheckoutGuestDto,
+  ): Promise<OkResponse<any>> {
+    return okTransform(await this.checkoutService.shippingRates(payload, user));
+  }
+
+  @Post('checkout')
+  @ApiBearerAuth()
+  @UseGuards(AuthUserGuard)
+  async checkout(
+    @SessionUser() user: User,
+    @Body() payload: CreateCheckoutGuestDto,
+    @Req() req: Request,
+  ): Promise<OkResponse<object>> {
+    return okTransform(
+      await this.guestService.checkout(payload, user, req.headers.origin),
+    );
+  }
+
+  @Get('order')
+  async findInvoice(
+    @Query() payload: GetOrderInvoiceDto,
+  ): Promise<OkResponse<NullableType<Order>>> {
+    return okTransform(await this.orderService.findByInvoice(payload.invoice));
+  }
+}

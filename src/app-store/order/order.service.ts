@@ -142,6 +142,21 @@ export class OrderService {
     });
   }
 
+  async findByInvoice(invoice: string): Promise<NullableType<Order>> {
+    return await this.orderRepository.findOne({
+      where: {
+        invoice: invoice,
+      },
+      relations: [
+        'order_items.product',
+        'order_logs',
+        'payment',
+        'payment.payment',
+        'shipping',
+      ],
+    });
+  }
+
   async checkNewOrder(auth: User) {
     const query = `SELECT COUNT(*) as order_total FROM ${this.db}.order WHERE order.user_id = '${auth.id}' AND order.status NOT IN('${OrderStatus.NEW}','${OrderStatus.PENDING}','${OrderStatus.COMPLAINT}','${OrderStatus.CANCELED}')`;
     return this.orderRepository.query(query);

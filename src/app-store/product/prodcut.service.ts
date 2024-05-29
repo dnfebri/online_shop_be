@@ -223,4 +223,10 @@ export class ProductService {
 
     return [data, +count[0].count];
   }
+
+  async findIn(fields: EntityCondition<Product>): Promise<Product[]> {
+    return await this.productRepository.find({
+      where: fields,
+    });
+  }
 }
