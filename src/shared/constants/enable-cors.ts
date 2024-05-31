@@ -5,4 +5,5 @@ export const ENABLE_CORS = [
   'https://magnercare.vercel.app',
   'https://admin-magnercare.vercel.app',
   'https://bbmhemat.info',
+  'https://admin.bbizengine.id',
 ];
