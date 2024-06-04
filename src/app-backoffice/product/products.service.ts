@@ -96,6 +96,22 @@ export class ProductService {
     return product;
   }
 
+  async findMany(condition: EntityCondition<Product>): Promise<Product[]> {
+    const product = await this.productRepository.find({
+      where: condition,
+      relations: {
+        variants: true,
+        category: true,
+        sub_category: true,
+        sub_sub_category: true,
+      },
+    });
+    if (!product) {
+      throw new NotFoundException('cant find product');
+    }
+    return product;
+  }
+
   async create(payload: CreateProductDto, admin: Admin): Promise<Product> {
     if (!payload.imgs?.length) {
       throw new BadRequestException('Need minimum 1 image for product');

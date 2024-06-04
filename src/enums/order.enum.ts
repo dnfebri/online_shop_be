@@ -7,4 +7,5 @@ export enum OrderStatus {
   COMPLAINT = 'complaint',
   COMPLETED = 'completed',
   CANCELED = 'canceled',
+  CONVENIENCE_STORE = 'cstore',
 }
