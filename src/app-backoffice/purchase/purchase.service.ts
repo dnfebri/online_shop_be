@@ -73,19 +73,17 @@ export class PurchaseService {
       use_insurance: false,
       buy_products: [
         { productId: 4, qty: 1 },
-        { productId: 2, qty: 2 },
+        { productId: 2, qty: 10 },
       ],
     };
-    const products = payload.buy_products.map((item) => item.productId);
-    const qtys = payload.buy_products.map((item) => item.qty);
+    const products = payload.buy_products
+      .map((item) => item.productId)
+      .filter((e) => e !== undefined);
+    const qtys = payload.buy_products
+      .map((item) => item.qty)
+      .filter((e) => e !== undefined);
     if (products.length !== qtys.length)
-      throw new BadRequestException({
-        mesagge: 'products and qtys must be same length',
-        exaple: [
-          { productId: 4, qty: 1 },
-          { productId: 2, qty: 2 },
-        ],
-      });
+      throw new BadRequestException('make sure productId and qty have values');
 
     const order_items: OrderItem[] = [];
     const total_amount = payload.amount + 10000 + 1000;
