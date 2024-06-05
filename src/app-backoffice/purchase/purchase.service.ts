@@ -26,19 +26,19 @@ export class PurchaseService {
     private readonly paymentService: PaymentsService,
   ) {}
 
-  getFillProduct(product: Product): TTemporaryCart {
+  getFillProduct(product: Product, qty: number): TTemporaryCart {
     const payloadVarian_id = 1;
     product.variants.length > 0 &&
       product.variants?.map((variant) => {
         if (variant.id === payloadVarian_id) {
           return {
             product_id: product.id,
-            qty: 1,
+            qty: qty,
             img: product.imgs[0],
             name: product.name,
             price: product.price,
             note: 'product.note',
-            amount: product.price * 1,
+            amount: product.price * qty,
             weight: product.weight,
             height: product.height,
             width: product.width,
@@ -50,12 +50,12 @@ export class PurchaseService {
       });
     return {
       product_id: product.id,
-      qty: 1,
+      qty: qty,
       img: product.imgs[0],
       name: product.name,
       price: product.price,
       note: 'product.note',
-      amount: product.price * 1,
+      amount: product.price * qty,
       weight: product.weight,
       height: product.height,
       width: product.width,
@@ -68,15 +68,35 @@ export class PurchaseService {
     const payload = {
       name: 'tung',
       phone: '08983981500',
-      onlineStore: 'Tokopedia',
+      cstore: 'Tokopedia',
       amount: 110000,
       use_insurance: false,
+      buy_products: [
+        { productId: 4, qty: 1 },
+        { productId: 2, qty: 2 },
+      ],
     };
+    const products = payload.buy_products.map((item) => item.productId);
+    const qtys = payload.buy_products.map((item) => item.qty);
+    if (products.length !== qtys.length)
+      throw new BadRequestException({
+        mesagge: 'products and qtys must be same length',
+        exaple: [
+          { productId: 4, qty: 1 },
+          { productId: 2, qty: 2 },
+        ],
+      });
+
     const order_items: OrderItem[] = [];
     const total_amount = payload.amount + 10000 + 1000;
-    const findProducts = await this.productService.findMany({ id: In([2, 3]) });
+    const findProducts = await this.productService.findMany({
+      id: In(products),
+    });
     const temporaryCart = findProducts.map((product) => {
-      return this.getFillProduct(product);
+      const qty = payload.buy_products.find(
+        (q) => q.productId === product.id,
+      )?.qty;
+      return this.getFillProduct(product, qty ?? 0);
     });
     const payment = await this.paymentService.findOne({
       id: 14,
@@ -105,7 +125,7 @@ export class PurchaseService {
 
       await queryRunner.manager.insert(OrderLog, {
         status: order.status,
-        description: `Purchase from ${payload.onlineStore}`,
+        description: `Purchase from ${payload.cstore}`,
         order,
       });
 
