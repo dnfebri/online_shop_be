@@ -17,12 +17,16 @@ export class CreatePaymentDto {
   @Type(() => Buffer)
   img?: Express.Multer.File;
 
-  @ApiProperty({ example: PaymentProvider.XENDIT })
+  @ApiProperty({
+    example: `${PaymentProvider.XENDIT}|${PaymentProvider.TOKOPEDIA}`,
+  })
   @IsNotEmpty()
   @IsEnum(PaymentProvider)
   provider: PaymentProvider;
 
-  @ApiProperty({ example: PaymentGroup.E_WALLET })
+  @ApiProperty({
+    example: `${PaymentGroup.E_WALLET}|${PaymentGroup.CONVENIENCE_STORE}`,
+  })
   @IsNotEmpty()
   @IsEnum(PaymentGroup)
   group: PaymentGroup;
