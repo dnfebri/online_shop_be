@@ -17,6 +17,7 @@ import { OrderItem } from 'src/entities/order-item.entity';
 import { OrderPayment } from 'src/entities/order-payment.entity';
 import { PaymentsService } from '../payments/payments.service';
 import { OrderShipping } from 'src/entities/order-shipping.entity';
+import { CreatePurchaseDto } from './dto/create-purchase.dto';
 
 @Injectable()
 export class PurchaseService {
@@ -95,18 +96,7 @@ export class PurchaseService {
     );
   }
 
-  async createOrder(): Promise<object> {
-    const payload = {
-      name: 'tung',
-      phone: '08983981500',
-      cstore: 'Tokopedia',
-      use_insurance: false,
-      payment_id: 14,
-      buy_products: [
-        { productId: 4, qty: 1 },
-        { productId: 2, qty: 10 },
-      ],
-    };
+  async createOrder(payload: CreatePurchaseDto): Promise<object> {
     const products = payload.buy_products
       .map((item) => item.productId)
       .filter((e) => e !== undefined);
@@ -138,7 +128,6 @@ export class PurchaseService {
       throw new BadRequestException('invalid Payment');
     }
 
-    // const carts = await this.productService.findMany({ id: In([2, 3]) });
     const queryRunner = this.datasource.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
@@ -157,7 +146,7 @@ export class PurchaseService {
 
       await queryRunner.manager.insert(OrderLog, {
         status: order.status,
-        description: `Purchase from ${payload.cstore}`,
+        description: `Purchase from ${payment.name}`,
         order,
       });
 

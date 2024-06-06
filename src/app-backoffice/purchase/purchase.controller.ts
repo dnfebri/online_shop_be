@@ -1,9 +1,10 @@
-import { Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
 import { PurchaseService } from './purchase.service';
 import { OkResponse, okTransform } from 'src/shared/utils/ok-response';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthAdminGuard } from 'src/shared/guards/auth.guard';
 import { Product } from 'src/entities/product.entity';
+import { CreatePurchaseDto } from './dto/create-purchase.dto';
 
 @ApiBearerAuth()
 @UseGuards(AuthAdminGuard)
@@ -26,7 +27,9 @@ export class PurchaseController {
   }
 
   @Post('create-order')
-  async createOrder(): Promise<OkResponse<object>> {
-    return okTransform(await this.purchaseService.createOrder());
+  async createOrder(
+    @Body() payload: CreatePurchaseDto,
+  ): Promise<OkResponse<object>> {
+    return okTransform(await this.purchaseService.createOrder(payload));
   }
 }
