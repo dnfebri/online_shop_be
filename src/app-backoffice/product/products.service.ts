@@ -6,7 +6,10 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, IsNull, Like, Repository } from 'typeorm';
-import { EntityCondition } from 'src/shared/types/entity-condition.type';
+import {
+  EntityCondition,
+  EntityConditionSelect,
+} from 'src/shared/types/entity-condition.type';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
@@ -45,8 +48,10 @@ export class ProductService {
     private readonly datasource: DataSource,
   ) {}
 
-  async getAllActiveProduct(): Promise<Product[]> {
-    return await this.productRepository.find({ where: { is_active: true } });
+  async getAllActiveProduct(
+    condition?: EntityCondition<Product>,
+  ): Promise<Product[]> {
+    return await this.productRepository.find({ where: condition });
   }
 
   async findManyWithPagination(
@@ -96,7 +101,10 @@ export class ProductService {
     return product;
   }
 
-  async findMany(condition: EntityCondition<Product>): Promise<Product[]> {
+  async findMany(
+    condition: EntityCondition<Product>,
+    select?: EntityConditionSelect<Product>,
+  ): Promise<Product[]> {
     const product = await this.productRepository.find({
       where: condition,
       relations: {
@@ -105,6 +113,7 @@ export class ProductService {
         sub_category: true,
         sub_sub_category: true,
       },
+      select,
     });
     if (!product) {
       throw new NotFoundException('cant find product');

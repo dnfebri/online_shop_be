@@ -23,7 +23,7 @@ export class PurchaseService {
   constructor(
     private datasource: DataSource,
     private readonly productService: ProductService,
-    private readonly paymentService: PaymentsService,
+    private readonly paymentsService: PaymentsService,
   ) {}
 
   getFillProduct(product: Product, qty: number): TTemporaryCart {
@@ -64,13 +64,44 @@ export class PurchaseService {
     };
   }
 
+  async makeOrderRequest() {
+    return await this.paymentsService.findMany(
+      { group: PaymentGroup.CONVENIENCE_STORE },
+      { id: 'DESC' },
+      {
+        id: true,
+        name: true,
+        provider: true,
+        group: true,
+        code: true,
+        img: true,
+        fee_flat: true,
+        fee_percentage: true,
+      },
+    );
+  }
+
+  async getAllProduct(): Promise<Product[]> {
+    return await this.productService.findMany(
+      { is_active: true },
+      {
+        id: true,
+        slug: true,
+        name: true,
+        stock: true,
+        variants: true,
+        flash_sale: true,
+      },
+    );
+  }
+
   async createOrder(): Promise<object> {
     const payload = {
       name: 'tung',
       phone: '08983981500',
       cstore: 'Tokopedia',
-      amount: 110000,
       use_insurance: false,
+      payment_id: 14,
       buy_products: [
         { productId: 4, qty: 1 },
         { productId: 2, qty: 10 },
@@ -86,7 +117,6 @@ export class PurchaseService {
       throw new BadRequestException('make sure productId and qty have values');
 
     const order_items: OrderItem[] = [];
-    const total_amount = payload.amount + 10000 + 1000;
     const findProducts = await this.productService.findMany({
       id: In(products),
     });
@@ -96,8 +126,12 @@ export class PurchaseService {
       )?.qty;
       return this.getFillProduct(product, qty ?? 0);
     });
-    const payment = await this.paymentService.findOne({
-      id: 14,
+    const total_amount = temporaryCart.reduce(
+      (sum, item) => sum + item.amount,
+      0,
+    );
+    const payment = await this.paymentsService.findOne({
+      id: payload.payment_id,
       group: PaymentGroup.CONVENIENCE_STORE,
     });
     if (!payment) {
@@ -115,7 +149,7 @@ export class PurchaseService {
           invoice: ulid(),
           payment_fee: 0,
           shipping_fee: 0,
-          amount: payload.amount,
+          amount: total_amount,
           total_amount,
           status: OrderStatus.CONVENIENCE_STORE,
         }),
