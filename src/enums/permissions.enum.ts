@@ -43,6 +43,7 @@ export enum PERMISSIONS {
   PAYMENT = 'payment',
   NOTIFICATION = 'notification',
   ORDER = 'order',
+  PURCHASE_ORDER = 'purchase-order',
   BALANCE = 'balance',
   WITHDRAW = 'withdraw',
   REWARD = 'reward',

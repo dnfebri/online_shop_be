@@ -7,3 +7,9 @@ export interface OrderFilter extends IPaginationOptions {
   status?: OrderStatus;
   created_at?: Date[];
 }
+
+export interface TPurcaseOrderFilter extends IPaginationOptions {
+  invoice?: string;
+  status?: OrderStatus;
+  created_at?: Date[];
+}
