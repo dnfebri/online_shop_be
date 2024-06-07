@@ -127,6 +127,30 @@ export class PurchaseService {
     if (!payment) {
       throw new BadRequestException('invalid Payment');
     }
+    const courier = {
+      logistic: {
+        id: payment.id,
+        name: payment.name,
+        logo_url: payment.img,
+        code: payment.code,
+        company_name: payment.name,
+      },
+      rate: {
+        id: 4,
+        name: `Pembelian Di ${payment.name}`,
+        type: 'Manual',
+        description: `Pembelian Di ${payment.name}`,
+        full_description: '',
+        is_hubless: true,
+        is_drop_off: false,
+      },
+      min_day: 2,
+      max_day: 3,
+      total_price: 0,
+      insurance_fee: 0,
+      must_use_insurance: false,
+      courier_hash: 'local:MARKETPLACE_ONLINE',
+    };
 
     const queryRunner = this.datasource.createQueryRunner();
     await queryRunner.connect();
@@ -258,6 +282,15 @@ export class PurchaseService {
           phone_number: payload.phone,
         },
         is_insurance: payload.use_insurance,
+        courier: {
+          logistic_logo_url: courier.logistic.logo_url,
+          logistic_name: courier.logistic.name,
+          rate_id: courier.rate.id,
+          rate_name: courier.rate.name,
+          rate_type: courier.rate.type,
+          min_day: courier.min_day,
+          max_day: courier.max_day,
+        },
         // destination: address.destination,
         // fee: courier.total_price,
         // insurance_fee: courier.insurance_fee,

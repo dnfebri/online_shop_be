@@ -149,7 +149,7 @@ export class OrdersService {
           user: true,
         },
         where: {
-          user: { name: Like(`%${filter.user ?? ''}%`) },
+          user: { name: filter.user ? Like(`%${filter.user}%`) : undefined },
           invoice: Like(`%${filter.invoice ?? ''}%`),
           status: filter.status,
           audit_trail: {
@@ -226,7 +226,7 @@ export class OrdersService {
         },
         where: {
           invoice: Like(`%${filter.invoice ?? ''}%`),
-          status: filter.status,
+          status: OrderStatus.CONVENIENCE_STORE,
           audit_trail: {
             created_at: filter.created_at && Between(startDate, endDate),
           },
