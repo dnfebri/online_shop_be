@@ -90,6 +90,7 @@ export class PurchaseService {
         slug: true,
         name: true,
         imgs: true,
+        price: true,
         stock: true,
         variants: true,
         flash_sale: true,
