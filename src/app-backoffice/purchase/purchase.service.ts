@@ -89,6 +89,7 @@ export class PurchaseService {
         id: true,
         slug: true,
         name: true,
+        imgs: true,
         stock: true,
         variants: true,
         flash_sale: true,
