@@ -18,7 +18,7 @@ import {
   QueryRunner,
   Repository,
 } from 'typeorm';
-import { OrderFilter } from './order.interface';
+import { OrderFilter, TPurcaseOrderFilter } from './order.interface';
 import {
   BalanceName,
   BalanceType,
@@ -149,9 +149,84 @@ export class OrdersService {
           user: true,
         },
         where: {
-          user: { name: Like(`%${filter.user ?? ''}%`) },
+          user: { name: filter.user ? Like(`%${filter.user}%`) : undefined },
           invoice: Like(`%${filter.invoice ?? ''}%`),
           status: filter.status,
+          audit_trail: {
+            created_at: filter.created_at && Between(startDate, endDate),
+          },
+        },
+        order: { id: 'desc' },
+      });
+      return [data, count];
+    } catch (error) {
+      throw new InternalServerErrorException();
+    }
+  }
+
+  async findManyWithPaginationPurchaseOrder(
+    filter: TPurcaseOrderFilter,
+  ): Promise<[Order[], number]> {
+    let startDate;
+    let endDate;
+    if (filter.created_at) {
+      const parts = filter.created_at[0].toString().split(/[/\s:]+/);
+      const parts2 = filter.created_at[1].toString().split(/[/\s:]+/);
+
+      const formattedDate =
+        parts[2] +
+        '-' +
+        parts[1] +
+        '-' +
+        parts[0] +
+        ' ' +
+        parts[3] +
+        ':' +
+        parts[4];
+
+      const formattedDate2 =
+        parts2[2] +
+        '-' +
+        parts2[1] +
+        '-' +
+        parts2[0] +
+        ' ' +
+        parts2[3] +
+        ':' +
+        parts2[4];
+
+      startDate = formattedDate + ':00.000000';
+      endDate = formattedDate2 + ':00.000000';
+    }
+
+    try {
+      const [data, count] = await this.ordersRepository.findAndCount({
+        skip: (filter.page - 1) * filter.limit,
+        take: filter.limit,
+        select: {
+          user: { id: true, name: true, phone: true },
+          payment: { name: true, status: true },
+          shipping: {
+            reference_id: true,
+            is_cod: true,
+            is_insurance: true,
+            insurance_fee: true,
+            fee: true,
+            courier: {
+              logistic_logo_url: true,
+              logistic_name: true,
+              rate_name: true,
+            },
+          },
+        },
+        relations: {
+          payment: true,
+          shipping: true,
+          user: true,
+        },
+        where: {
+          invoice: Like(`%${filter.invoice ?? ''}%`),
+          status: OrderStatus.CONVENIENCE_STORE,
           audit_trail: {
             created_at: filter.created_at && Between(startDate, endDate),
           },
