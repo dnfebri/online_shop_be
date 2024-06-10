@@ -38,10 +38,12 @@ export enum PERMISSIONS {
   LOG = 'log',
 
   CATEGORY = 'category',
+  BRAND = 'brand',
   PRODUCT = 'product',
   PAYMENT = 'payment',
   NOTIFICATION = 'notification',
   ORDER = 'order',
+  PURCHASE_ORDER = 'purchase-order',
   BALANCE = 'balance',
   WITHDRAW = 'withdraw',
   REWARD = 'reward',

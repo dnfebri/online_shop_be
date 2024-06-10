@@ -49,7 +49,7 @@ export class ProductsController {
   @Get('/all-active-product')
   @HttpCode(HttpStatus.OK)
   async getAllActiveProduct(): Promise<Product[]> {
-    return await this.productService.getAllActiveProduct();
+    return await this.productService.getAllActiveProduct({ is_active: true });
   }
 
   @SerializeOptions({

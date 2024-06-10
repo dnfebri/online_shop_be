@@ -8,6 +8,9 @@ export enum PaymentStatus {
 export enum PaymentProvider {
   XENDIT = 'xendit',
   BALANCE = 'balance',
+  TOKOPEDIA = 'tokopedia',
+  SHOPEE = 'shopee',
+  LAZADA = 'lazada',
 }
 
 export enum PaymentGroup {
