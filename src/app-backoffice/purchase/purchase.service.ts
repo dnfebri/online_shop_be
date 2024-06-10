@@ -123,7 +123,7 @@ export class PurchaseService {
       0,
     );
     const payment = await this.paymentsService.findOne({
-      id: payload.payment_id,
+      id: +payload.payment_id,
       group: PaymentGroup.CONVENIENCE_STORE,
     });
     if (!payment) {
