@@ -88,6 +88,7 @@ export class ProductService {
         category: true,
         sub_category: true,
         sub_sub_category: true,
+        brand: true,
       },
     });
     if (!product) {
@@ -299,6 +300,7 @@ export class ProductService {
     id: number,
     admin: Admin,
   ): Promise<Product> {
+    console.log(payload);
     const category = await this.categoryService.findOne({
       id: payload.category_id,
     });
@@ -350,7 +352,7 @@ export class ProductService {
         category: product.category.name,
         sub_category: product.sub_category.name,
         sub_sub_category: product.sub_sub_category.name,
-        brand: product.brand.name,
+        brand: brand.name,
       },
       {
         name: payload.name,
