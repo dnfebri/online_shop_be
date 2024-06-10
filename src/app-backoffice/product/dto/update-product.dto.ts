@@ -28,7 +28,7 @@ export class UpdateProductDto {
   @IsOptional()
   sub_description: string;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ required: false, example: 1 })
   @IsOptional()
   brand_id: string;
 
