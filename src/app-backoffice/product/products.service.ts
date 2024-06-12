@@ -325,7 +325,6 @@ export class ProductService {
     id: number,
     admin: Admin,
   ): Promise<Product> {
-    console.log(payload);
     const category = await this.categoryService.findOne({
       id: payload.category_id,
     });
@@ -357,7 +356,12 @@ export class ProductService {
     const product = await queryRunner.manager.findOneOrFail(Product, {
       where: { id: id },
       lock: { mode: 'pessimistic_write' },
-      relations: { category: true, sub_category: true, sub_sub_category: true },
+      relations: {
+        category: true,
+        sub_category: true,
+        sub_sub_category: true,
+        brand: true,
+      },
     });
 
     const meta = getDeepDiff(
@@ -377,7 +381,7 @@ export class ProductService {
         category: product.category.name,
         sub_category: product.sub_category.name,
         sub_sub_category: product.sub_sub_category.name,
-        brand: brand.name,
+        brand: product.brand.name,
       },
       {
         name: payload.name,
@@ -444,7 +448,7 @@ export class ProductService {
           category,
           sub_category,
           sub_sub_category,
-          brand,
+          brand: brand,
         },
       );
 
