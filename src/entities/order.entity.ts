@@ -50,7 +50,7 @@ export class Order extends EntityHelper {
   })
   shipping: OrderShipping;
 
-  @ManyToOne(() => User, (user) => user.orders, { nullable: false })
+  @ManyToOne(() => User, (user) => user.orders, { nullable: true })
   user: User;
 
   @OneToMany(() => OrderItem, (orderItem) => orderItem.order, {

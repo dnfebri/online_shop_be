@@ -7,7 +7,11 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Not, Repository } from 'typeorm';
 import { CreatePaymentDto } from './dto/create-payments.dto';
-import { EntityCondition } from 'src/shared/types/entity-condition.type';
+import {
+  EntityCondition,
+  EntityConditionOrder,
+  EntityConditionSelect,
+} from 'src/shared/types/entity-condition.type';
 import { UpdatePaymentDto } from './dto/update-payments.dto';
 import { IPaginationOptions } from 'src/shared/types/pagination-options';
 import { Payment } from 'src/entities/payment.entity';
@@ -94,10 +98,16 @@ export class PaymentsService {
     return payment;
   }
 
-  async findMany(condition?: EntityCondition<Payment>): Promise<Payment[]> {
+  async findMany(
+    condition?: EntityCondition<Payment>,
+    byOrder?: EntityConditionOrder<Payment>,
+    select?: EntityConditionSelect<Payment>,
+  ): Promise<Payment[]> {
     try {
       return await this.paymentRepository.find({
         where: condition,
+        order: byOrder,
+        select: select,
       });
     } catch (error) {
       throw new InternalServerErrorException();

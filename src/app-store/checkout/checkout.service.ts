@@ -8,7 +8,7 @@ import {
 import { User } from 'src/entities/user.entity';
 import { Checkout, CourierData } from './checkout.interface';
 import { CartService } from '../cart/cart.service';
-import { DataSource, MoreThan, QueryRunner } from 'typeorm';
+import { DataSource, In, MoreThan, Not, QueryRunner } from 'typeorm';
 import { UsersService } from '../user/users.service';
 import { PaymentService } from '../payment/payment.service';
 import { CreateCheckoutDto } from './dto/create-checkout.dto';
@@ -83,6 +83,7 @@ export class CheckoutService {
   async getCurrent(user: User): Promise<Checkout> {
     const payments = await this.paymentService.findMany({
       is_active: true,
+      group: Not(In([PaymentGroup.CONVENIENCE_STORE])),
     });
     const carts = await this.cartService.getAll(user, true);
     const address = await this.addressService.getAll(user);
