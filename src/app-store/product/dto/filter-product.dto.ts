@@ -20,7 +20,11 @@ export class FilterProductDto {
 
   @ApiProperty({ example: 1, required: false })
   @IsOptional()
-  ob: number;
+  brand: number;
+
+  @ApiProperty({ example: 'ASC | DESC', required: false })
+  @IsOptional()
+  ob: string;
 
   @ApiProperty({ example: 100000, required: false })
   @IsOptional()

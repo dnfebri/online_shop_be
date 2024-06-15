@@ -20,11 +20,13 @@ import { CoinReedemModule } from './coin-reedem/coin-reedem.module';
 import { CoinRewardsModule } from './coin-rewards/coin-rewards.module';
 import { CoinModule } from './coin/coin.module';
 import { CoinRewardCategoryModule } from './coin-reward-category/coin-reward-category.module';
+import { FiltersComponentModule } from './filters-component/filters-component.module';
 
 export const StoreModules = [
   RegionModule,
   AddressModule,
   ProductModule,
+  FiltersComponentModule,
   CartModule,
   CheckoutModule,
   OrderModule,

@@ -114,10 +114,11 @@ export class ProductService {
       product.andWhere('product.price <= :pmax', { pmax: filter.pmax });
     }
 
-    if (filter.ob == 2) {
-      product.orderBy('product.price', 'ASC');
-    } else if (filter.ob == 3) {
-      product.orderBy('product.price', 'DESC');
+    if (
+      filter.ob !== undefined &&
+      (filter.ob === 'ASC' || filter.ob === 'DESC')
+    ) {
+      product.orderBy('product.price', filter.ob);
     } else {
       product.orderBy('product.id', 'DESC');
     }
@@ -178,15 +179,10 @@ export class ProductService {
           ? 'AND p.sub_sub_category_id = ' + filter.sub_sub_category_id
           : ''
       }
+      ${filter.brand ? 'AND p.brand_id = ' + filter.brand : ''}
       ${filter.pmin ? 'AND p.price >= ' + filter.pmin : ''}
       ${filter.pmax ? 'AND p.price <= ' + filter.pmax : ''}
-      ORDER BY ${
-        filter.ob == 2
-          ? 'p.price ASC'
-          : filter.ob == 3
-          ? 'p.price DESC'
-          : 'p.id DESC'
-      }
+      ORDER BY ${filter.ob ? 'p.price ' + filter.ob : 'p.id DESC'}
       LIMIT ${limit} OFFSET ${(page - 1) * limit};
     `);
 
@@ -210,15 +206,10 @@ export class ProductService {
           ? 'AND p.sub_sub_category_id = ' + filter.sub_sub_category_id
           : ''
       }
+      ${filter.brand ? 'AND p.brand_id = ' + filter.brand : ''}
       ${filter.pmin ? 'AND p.price >= ' + filter.pmin : ''}
       ${filter.pmax ? 'AND p.price <= ' + filter.pmax : ''}
-      ORDER BY ${
-        filter.ob == 2
-          ? 'p.price ASC'
-          : filter.ob == 3
-          ? 'p.price DESC'
-          : 'p.id ASC'
-      };
+      ORDER BY ${filter.ob ? 'p.price ' + filter.ob : 'p.id ASC'};
     `);
 
     return [data, +count[0].count];
