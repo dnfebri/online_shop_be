@@ -88,15 +88,15 @@ export class UpdateProductBundlingDto {
   @IsNotEmpty()
   width: number;
 
-  @ApiProperty({
-    example: [
-      10, 5, 3, 2, 1, 0.2, 0.2, 0.2, 0.2, 0.2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1,
-      0.1, 0.1, 0.1, 0.1,
-    ],
-    required: true,
-  })
-  @IsNotEmpty()
-  reward: string[];
+  // @ApiProperty({
+  //   example: [
+  //     10, 5, 3, 2, 1, 0.2, 0.2, 0.2, 0.2, 0.2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1,
+  //     0.1, 0.1, 0.1, 0.1,
+  //   ],
+  //   required: true,
+  // })
+  // @IsNotEmpty()
+  // reward: string[];
 
   @ApiProperty({
     example: [8, 5, 4, 2, 1],
