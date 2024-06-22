@@ -46,7 +46,11 @@ export class UserController {
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'page', required: true, example: 1 })
   @ApiQuery({ name: 'limit', required: true, example: 10 })
-  @ApiQuery({ name: 'orderBy', required: true, example: 'balance' })
+  @ApiQuery({
+    name: 'orderBy',
+    required: true,
+    example: 'balance | audit_trail.created_at | name',
+  })
   @ApiQuery({ name: 'sort', required: true, example: 'DESC' })
   async findAll(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
@@ -82,7 +86,11 @@ export class UserController {
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'page', required: true, example: 1 })
   @ApiQuery({ name: 'limit', required: true, example: 10 })
-  @ApiQuery({ name: 'orderBy', required: true, example: 'balance' })
+  @ApiQuery({
+    name: 'orderBy',
+    required: true,
+    example: 'balance | audit_trail.created_at | name',
+  })
   @ApiQuery({ name: 'sort', required: true, example: 'DESC' })
   async findUserOneMonthWithoutOrders(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
@@ -133,7 +141,11 @@ export class UserController {
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'page', required: true, example: 1 })
   @ApiQuery({ name: 'limit', required: true, example: 10 })
-  @ApiQuery({ name: 'orderBy', required: true, example: 'balance' })
+  @ApiQuery({
+    name: 'orderBy',
+    required: true,
+    example: 'balance | audit_trail.created_at | name',
+  })
   @ApiQuery({ name: 'sort', required: true, example: 'DESC' })
   async findMembership(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
@@ -171,7 +183,11 @@ export class UserController {
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'page', required: true, example: 1 })
   @ApiQuery({ name: 'limit', required: true, example: 10 })
-  @ApiQuery({ name: 'orderBy', required: true, example: 'balance' })
+  @ApiQuery({
+    name: 'orderBy',
+    required: true,
+    example: 'balance | audit_trail.created_at | name',
+  })
   @ApiQuery({ name: 'sort', required: true, example: 'DESC' })
   async findNewRegisters(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
@@ -197,7 +213,11 @@ export class UserController {
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'page', required: true, example: 1 })
   @ApiQuery({ name: 'limit', required: true, example: 10 })
-  @ApiQuery({ name: 'orderBy', required: true, example: 'balance' })
+  @ApiQuery({
+    name: 'orderBy',
+    required: true,
+    example: 'balance | audit_trail.created_at | name',
+  })
   @ApiQuery({ name: 'sort', required: true, example: 'DESC' })
   async findUserWithoutOrders(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
@@ -224,7 +244,11 @@ export class UserController {
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'page', required: true, example: 1 })
   @ApiQuery({ name: 'limit', required: true, example: 10 })
-  @ApiQuery({ name: 'orderBy', required: true, example: 'balance' })
+  @ApiQuery({
+    name: 'orderBy',
+    required: true,
+    example: 'balance | audit_trail.created_at | name',
+  })
   @ApiQuery({ name: 'sort', required: true, example: 'DESC' })
   async findCustomers(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
@@ -250,7 +274,11 @@ export class UserController {
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'page', required: true, example: 1 })
   @ApiQuery({ name: 'limit', required: true, example: 10 })
-  @ApiQuery({ name: 'orderBy', required: true, example: 'balance' })
+  @ApiQuery({
+    name: 'orderBy',
+    required: true,
+    example: 'balance | audit_trail.created_at | name',
+  })
   @ApiQuery({ name: 'sort', required: true, example: 'DESC' })
   async findActiveCustomers(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
@@ -277,7 +305,11 @@ export class UserController {
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'page', required: true, example: 1 })
   @ApiQuery({ name: 'limit', required: true, example: 10 })
-  @ApiQuery({ name: 'orderBy', required: true, example: 'balance' })
+  @ApiQuery({
+    name: 'orderBy',
+    required: true,
+    example: 'balance | audit_trail.created_at | name',
+  })
   @ApiQuery({ name: 'sort', required: true, example: 'DESC' })
   async findNewMembership(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
@@ -304,7 +336,11 @@ export class UserController {
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'page', required: true, example: 1 })
   @ApiQuery({ name: 'limit', required: true, example: 10 })
-  @ApiQuery({ name: 'orderBy', required: true, example: 'balance' })
+  @ApiQuery({
+    name: 'orderBy',
+    required: true,
+    example: 'balance | audit_trail.created_at | name',
+  })
   @ApiQuery({ name: 'sort', required: true, example: 'DESC' })
   async findActiveMembership(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
@@ -331,7 +367,11 @@ export class UserController {
   @HttpCode(HttpStatus.OK)
   @ApiQuery({ name: 'page', required: true, example: 1 })
   @ApiQuery({ name: 'limit', required: true, example: 10 })
-  @ApiQuery({ name: 'orderBy', required: true, example: 'balance' })
+  @ApiQuery({
+    name: 'orderBy',
+    required: true,
+    example: 'balance | audit_trail.created_at | name',
+  })
   @ApiQuery({ name: 'sort', required: true, example: 'DESC' })
   async findLeaders(
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,

@@ -289,7 +289,7 @@ export class UserService {
       const [data, count] = await this.userRepository.findAndCount({
         where: {
           status: UserStatus.ACTIVE,
-          audit_trail: { created_at: Between(startDateTime, endDateTime) },
+          // audit_trail: { created_at: Between(startDateTime, endDateTime) },
         },
         skip: (paginationOptions.page - 1) * paginationOptions.limit,
         take: paginationOptions.limit,
@@ -358,7 +358,7 @@ export class UserService {
         take: paginationOptions.limit,
         relations: ['user', 'user.membership', 'user.orders', 'user.parent'],
         where: {
-          audit_trail: { created_at: Between(startDateTime, endDateTime) },
+          // audit_trail: { created_at: Between(startDateTime, endDateTime) },
         },
         order: { user: { [sort.orderBy]: sort.sort } },
       });
@@ -453,10 +453,10 @@ export class UserService {
           'last_orders',
           'user.id = last_orders.user_id',
         )
-        .andWhere('last_order_date BETWEEN :startDate AND :endDate', {
-          startDate: startDateTime,
-          endDate: endDateTime,
-        })
+        // .andWhere('last_order_date BETWEEN :startDate AND :endDate', {
+        //   startDate: startDateTime,
+        //   endDate: endDateTime,
+        // })
         .orderBy(`user.${sort.orderBy}`, sort.sort)
         .skip((paginationOptions.page - 1) * paginationOptions.limit)
         .take(paginationOptions.limit)
