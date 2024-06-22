@@ -194,19 +194,19 @@ export class ProductBundlingService {
         });
       }
 
-      const rewardArray: string[] = String(payload.reward).split(',');
+      // const rewardArray: string[] = String(payload.reward).split(',');
 
-      const rewardFloatArray: number[] = rewardArray.map((value: string) =>
-        parseFloat(value),
-      );
+      // const rewardFloatArray: number[] = rewardArray.map((value: string) =>
+      //   parseFloat(value),
+      // );
 
-      const reward: { [key: string]: number } = {};
+      // const reward: { [key: string]: number } = {};
 
-      for (let i = 0; i <= 20; i++) {
-        Object.assign(reward, {
-          [`lvl${i + 1}`]: rewardFloatArray[i],
-        });
-      }
+      // for (let i = 0; i <= 20; i++) {
+      //   Object.assign(reward, {
+      //     [`lvl${i + 1}`]: rewardFloatArray[i],
+      //   });
+      // }
 
       const coinLevelArray: string[] = String(payload.coin_level).split(',');
 

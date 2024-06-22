@@ -118,12 +118,12 @@ export class CreateProductBundlingDto {
   @IsNotEmpty()
   coin_level: string[];
 
-  @ApiProperty({
-    example: [8, 5, 4, 2, 1],
-    required: true,
-  })
-  @IsNotEmpty()
-  reward: string[];
+  // @ApiProperty({
+  //   example: [8, 5, 4, 2, 1],
+  //   required: true,
+  // })
+  // @IsNotEmpty()
+  // reward: string[];
 
   @ApiProperty({
     example: { '18': 5, '19': 2, '20': 3 },
