@@ -1,7 +1,6 @@
 import {
   BadRequestException,
   Injectable,
-  InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
 
@@ -1039,7 +1038,7 @@ export class CheckoutService {
       return { invoice: order.invoice };
     } catch (error) {
       await queryRunner.rollbackTransaction();
-      throw new InternalServerErrorException('checkout transaction error');
+      throw new BadRequestException(error);
     } finally {
       await queryRunner.release();
     }
