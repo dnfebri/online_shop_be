@@ -830,6 +830,9 @@ export class OrdersService {
       // return payload;
 
       const shipper = await this.shipperService.createOrder(payload);
+      if (shipper.status === 500) {
+        throw new Error(JSON.stringify(shipper.response));
+      }
 
       order.shipping.reference_id = shipper.order_id;
       const res = await queryRunner.manager.save(order.shipping);
@@ -843,7 +846,7 @@ export class OrdersService {
     } catch (error) {
       console.log(error);
       await queryRunner.rollbackTransaction();
-      throw new InternalServerErrorException();
+      throw new BadRequestException(error);
     } finally {
       await queryRunner.release();
     }
